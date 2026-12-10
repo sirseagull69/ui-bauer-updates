@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UI-Bauer</title>
+<meta name="claude:search" content="UI-Bauer: ein Werkzeug, das aus einer kurzen Beschreibung eine fertige Oberfläche als HTML baut. Man tippt unten einen Auftrag, sieht beim Bauen ein buntes Punktraster und einen Bauplan, bekommt die Vorschau für Desktop oder Handy in Hell oder Dunkel, findet frühere Oberflächen im Verlauf und kopiert den Code als HTML, React oder Vue. Dazu eine Einstellungsseite. Dunkle Oberfläche mit Seitenleiste. Auch bekannt als UI-Generator, Prompt-zu-UI, Mockup-Bauer.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Plan (bewusst nur dunkel): Seitenleiste mit Verlauf, rechts Punktraster-Fläche mit Auftragsblase, Geräterahmen, Bauplan-Karte und Eingabe unten. Farbe nur in Logo-Punkten, Bau-Animation und Akzent. */
+:root{color-scheme:dark;--bg:#0C0C0E;--side:#111114;--card:#151518;--chip:#1D1D22;--on:#2A2A31;--line:#26262C;--line2:#33333A;--ink:#E9E9EC;--mute:#A0A0A8;--acc:#FF8A5C;--ok:#4DC8E6;
+--f-d:"Space Grotesk",Inter,sans-serif;--f-b:Inter,system-ui,sans-serif}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:400 15px/1.45 var(--f-b)}
+button,input{font:inherit;color:inherit}button{appearance:none;cursor:pointer}
+[hidden]{display:none!important}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.app{min-height:100%;display:flex;flex-wrap:wrap}
+.cap{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.pill{min-height:44px;padding:0 16px;border:1px solid var(--line2);border-radius:22px;background:transparent;color:var(--mute);font-size:14px;font-weight:500}
+.pill[aria-pressed="true"]{background:var(--on);border-color:var(--on);color:var(--ink)}
+.solid{min-height:44px;padding:0 16px;border:0;border-radius:12px;background:var(--ink);color:var(--bg);font-size:14px;font-weight:600}
+.line{min-height:44px;padding:0 16px;border:1px solid var(--line2);border-radius:12px;background:none;font-size:14px;font-weight:500}
+button:disabled{opacity:.45;cursor:not-allowed}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+
+<style>
+aside{flex:1 1 260px;padding:20px 16px;display:flex;flex-direction:column;gap:20px;background:var(--side);border-right:1px solid var(--line);min-width:0}
+.logo{display:flex;align-items:center;gap:12px;padding:0 8px;min-height:44px;font:600 18px var(--f-d);letter-spacing:-.01em}
+.logo svg{width:26px;height:26px;flex:none}
+.ld{transform-box:fill-box;transform-origin:center;animation:ld 2.4s ease-in-out infinite}
+@keyframes ld{0%,100%{transform:scale(.65);opacity:.5}50%{transform:scale(1.15);opacity:1}}
+#new{display:flex;align-items:center;gap:10px}
+#new svg,.nav svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.hist{display:flex;flex-direction:column;gap:4px;min-height:0}
+.hist .cap{padding:0 8px 4px}
+#hist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;max-height:46vh;overflow-y:auto}
+#hist li{display:flex;align-items:center;gap:2px;border-radius:10px}
+#hist li.cur{background:var(--chip)}
+#hist button{flex:1;min-width:0;min-height:44px;padding:0 12px;border:0;border-radius:10px;background:none;color:var(--mute);font-size:14px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#hist button:hover{color:var(--ink)}
+#hist button[aria-current="true"]{color:var(--ink);font-weight:500}
+#hist .del{flex:none;width:36px;min-height:36px;padding:0;margin-right:4px;border-radius:8px;display:grid;place-items:center;opacity:.35}
+#hist li:hover .del,#hist .del:focus-visible{opacity:1}
+#hist .del:hover{background:#3A2620;color:#FF9B78}
+#hist .del svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+#hist small{margin-left:8px;font-size:11px;opacity:.7}
+.empty{padding:0 12px;font-size:13px;color:var(--mute)}
+#inst:not([hidden])+.nav,#updNow:not([hidden])+.nav,#inst:not([hidden])+#updNow{margin-top:0!important}
+.nav{margin-top:auto;min-height:44px;padding:0 12px;border-radius:10px;color:var(--ink);font-size:14px;font-weight:500;text-decoration:none;display:flex;align-items:center;gap:10px}
+.nav[aria-current="page"]{background:var(--chip)}
+</style>
+<aside>
+  <div class="logo"><svg viewBox="0 0 28 28" aria-hidden="true"><circle class="ld" cx="7" cy="7" r="3.2" fill="#FF7A4D"/><circle class="ld" style="animation-delay:.3s" cx="21" cy="7" r="2.6" fill="#F062B4"/><circle class="ld" style="animation-delay:.6s" cx="21" cy="21" r="3.2" fill="#4DC8E6"/><circle class="ld" style="animation-delay:.9s" cx="7" cy="21" r="2.6" fill="#7C8CFF"/><circle class="ld" style="animation-delay:1.2s" cx="14" cy="14" r="1.8" fill="#E9E9EC"/></svg>UI-Bauer</div>
+  <button class="solid" id="new" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Neue Oberfläche</button>
+  <div class="hist"><span class="cap">Verlauf</span><ol id="hist"></ol><p class="empty" id="histEmpty" hidden>Noch nichts gebaut.</p></div>
+  <button class="line" id="inst" type="button" hidden style="margin-top:auto">Als App installieren</button>
+  <button class="line" id="updNow" type="button" hidden style="margin-top:auto;border-color:var(--acc);color:var(--acc)">Update bereit: neu starten</button>
+  <a class="nav" id="navSet" href="#einstellungen"><svg viewBox="0 0 24 24" aria-hidden="true" style="stroke-width:1.8"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Einstellungen</a>
+</aside>
+
+<style>
+main{flex:999 1 560px;min-width:0;padding:28px 24px;display:flex;flex-direction:column;align-items:center;background-image:radial-gradient(#1C1C21 1px,transparent 1px);background-size:24px 24px}
+.col{flex:1;width:100%;max-width:960px;display:flex;flex-direction:column;gap:24px}
+#bubble{align-self:flex-end;max-width:80%;padding:14px 20px;background:var(--chip);border-radius:24px 24px 6px 24px;overflow-wrap:anywhere}
+.work{display:flex;flex-wrap:wrap;align-items:flex-start;gap:24px}
+.fw{flex:999 1 420px;min-width:0;display:flex;justify-content:center}
+#frame{position:relative;width:100%;max-width:100%;aspect-ratio:16/10;border-radius:36px;overflow:hidden;background:var(--card);box-shadow:0 0 0 1px var(--line),0 30px 80px rgba(0,0,0,.5);transition:width .3s}
+#frame.phone{width:300px;aspect-ratio:9/16}
+#frame.big{position:fixed;inset:16px;width:auto;aspect-ratio:auto;z-index:50;border-radius:20px;box-shadow:0 0 0 100vmax rgba(0,0,0,.82)}
+#frame.big.phone{inset:16px auto;left:50%;transform:translateX(-50%);height:calc(100% - 32px);width:auto;aspect-ratio:9/16}
+#closeBig{position:fixed;top:28px;right:28px;z-index:51;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+#frame.quiet{aspect-ratio:auto;background:none;box-shadow:none;border-radius:0}
+#frame.quiet #idle{position:static;padding:0 0 4px;font-size:13px}
+#frame.quiet #idle b{font:500 15px var(--f-b);color:var(--mute);margin:0}
+.col.idle{justify-content:center;gap:14px}.col.idle form{margin-top:0}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+#pv{position:absolute;left:0;top:0;border:0;background:#fff;transform-origin:0 0;animation:in .7s ease-out both}
+@keyframes in{from{opacity:0}to{opacity:1}}
+#idle{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--mute)}
+#idle b{display:block;font:600 22px var(--f-d);color:var(--ink);margin-bottom:6px}
+#card{flex:1 1 220px;padding:20px;background:var(--card);border:1px solid var(--line);border-radius:24px;display:flex;flex-direction:column;gap:16px;min-width:0}
+.st{display:flex;align-items:center;gap:10px;min-height:24px;font:600 16px var(--f-d)}
+.st svg{width:18px;height:18px;fill:none;stroke:var(--ok);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.dots{display:flex;gap:4px}.dots i{width:6px;height:6px;border-radius:50%}
+.pulse{animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:.3;transform:scale(.8)}50%{opacity:1;transform:scale(1)}}
+#plan{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px}
+#plan li{display:flex;align-items:center;gap:12px;font-size:14px;color:var(--mute)}
+#plan li::before{content:"";flex:none;width:14px;height:14px;border-radius:50%;border:2px solid #4A4A52}
+#plan li.done::before{background:var(--ok);border-color:var(--ok)}
+#plan li.act{color:var(--ink);font-weight:600}
+#plan li.act::before{border-color:var(--acc);animation:pulse 1.2s ease-in-out infinite}
+.acts{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+#msg{font-size:13px;color:var(--mute);overflow-wrap:anywhere}#msg.bad{color:#FF9B78}
+form{margin-top:auto;padding:12px;display:flex;flex-direction:column;gap:8px;background:#17171B;border:1px solid var(--line);border-radius:28px;box-shadow:0 20px 50px rgba(0,0,0,.4)}
+.in{display:flex;align-items:center;gap:8px;padding-left:12px}
+#ask{flex:1;min-width:0;height:44px;padding:0;border:0;background:none;font-size:16px;outline:0}
+#ask::placeholder{color:var(--mute)}
+#go{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:var(--ink);color:var(--bg);display:flex;align-items:center;justify-content:center}
+#go svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.opts{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.bar{width:1px;height:24px;background:var(--line);margin:0 4px}
+</style>
+<main id="vBuild">
+<div class="col">
+  <div id="bubble" hidden></div>
+  <div class="work">
+    <div class="fw"><div id="frame">
+      <canvas id="cv" role="img" aria-label="Die Oberfläche wird gebaut" hidden></canvas>
+      <iframe id="pv" title="Vorschau der gebauten Oberfläche" sandbox="allow-scripts" hidden></iframe>
+      <div id="idle"><div><b id="idleH">Was soll ich bauen?</b><span id="idleP">Beschreib unten die Oberfläche und drück Enter.</span></div></div>
+    </div></div>
+    <button class="solid" id="closeBig" type="button" hidden>Schließen</button>
+    <div id="card" hidden>
+      <div class="st" id="stGen"><span class="dots" aria-hidden="true"><i class="pulse" style="background:#FF7A4D"></i><i class="pulse" style="background:#F062B4;animation-delay:.2s"></i><i class="pulse" style="background:#7C8CFF;animation-delay:.4s"></i></span><span>Wird gebaut</span></div>
+      <div class="st" id="stDone" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Fertig gebaut</span></div>
+      <ol id="plan"><li>Beschreibung verstanden</li><li>Layout planen</li><li>Bausteine setzen</li><li>Feinschliff</li></ol>
+      <div class="acts" id="acts" hidden>
+        <button class="solid" id="again" type="button">Nochmal bauen</button>
+        <button class="line" id="big" type="button">Groß ansehen</button>
+        <button class="line" id="copy" type="button">Code kopieren</button>
+      </div>
+      <div id="msg" role="status" aria-live="polite"></div>
+    </div>
+  </div>
+  <form id="f">
+    <div class="in">
+      <input id="ask" type="text" aria-label="Beschreibe die Oberfläche" placeholder="Beschreibe, was ich bauen soll" autocomplete="off">
+      <button id="go" type="submit" aria-label="Bauen"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="goIcon" d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+    </div>
+    <div class="opts"><span id="cDev" class="opts" role="group" aria-label="Gerät"></span><span class="bar" aria-hidden="true"></span><span id="cTheme" class="opts" role="group" aria-label="Stil"></span></div>
+  </form>
+</div>
+</main>
+
+<style>
+#vSet{padding:40px 24px}
+.scol{width:100%;max-width:720px;display:flex;flex-direction:column;gap:20px}
+.scol h1{margin:0 0 8px;font:600 32px/1.2 var(--f-d);letter-spacing:-.02em}
+.sec{padding:8px 24px;background:var(--card);border:1px solid var(--line);border-radius:24px}
+.sec h2{margin:16px 0 4px;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.rw{min-height:64px;padding:8px 0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line)}
+.rw:last-child{border-bottom:0}
+.rw>span:first-child{font-weight:500}.rw small{display:block;font-size:13px;font-weight:400;color:var(--mute)}
+.sw{flex:none;width:56px;height:44px;padding:0;border:0;background:none;display:flex;align-items:center}
+.sw i{width:52px;height:30px;padding:3px;border-radius:15px;background:var(--line2);display:flex}
+.sw i::after{content:"";width:24px;height:24px;border-radius:50%;background:var(--ink);transition:transform .2s}
+.sw[aria-pressed="true"] i{background:var(--acc)}.sw[aria-pressed="true"] i::after{background:var(--bg);transform:translateX(22px)}
+.rng{display:flex;align-items:center;gap:12px}.rng span{font-size:13px;color:var(--mute);min-width:64px;text-align:right}
+#speed{width:180px;height:24px;margin:0;accent-color:var(--acc)}
+#wipe{border-color:#5A3A30;color:#FF9B78}
+</style>
+<main id="vSet" hidden>
+<div class="scol">
+  <h1>Einstellungen</h1>
+  <section class="sec"><h2>Standard für neue Oberflächen</h2>
+    <div class="rw"><span>Gerät</span><span id="sDev" class="opts" role="group" aria-label="Gerät"></span></div>
+    <div class="rw"><span>Stil</span><span id="sTheme" class="opts" role="group" aria-label="Stil"></span></div>
+    <div class="rw" id="rwModel" hidden><span>Modell<small>Standard nimmt das Modell, das in Claude Code eingestellt ist.</small></span><span id="sModel" class="opts" role="group" aria-label="Modell"></span></div>
+    <div class="rw"><span>Code-Format<small>Gilt für „Code kopieren“. React und Vue übersetzt Claude beim ersten Kopieren.</small></span><span id="sCode" class="opts" role="group" aria-label="Code-Format"></span></div>
+  </section>
+  <section class="sec"><h2>Bau-Animation</h2>
+    <div class="rw"><span>Punktraster beim Bauen zeigen<small>Aus: nur der Bauplan läuft mit.</small></span><button class="sw" id="swAnim" type="button" aria-label="Punktraster beim Bauen zeigen"><i></i></button></div>
+    <label class="rw"><span>Tempo</span><span class="rng"><span id="speedL"></span><input id="speed" type="range" min="1" max="3" step="1"></span></label>
+  </section>
+  <section class="sec"><h2>Verlauf</h2>
+    <div class="rw"><span>Gebaute Oberflächen speichern<small>Gespeichert wird nur in diesem Browser.</small></span><button class="sw" id="swHist" type="button" aria-label="Gebaute Oberflächen speichern"><i></i></button></div>
+    <div class="rw"><span>Verlauf löschen</span><button class="line" id="wipe" type="button">Alles löschen</button></div>
+  </section>
+  <section class="sec" id="secApp" hidden><h2>App</h2>
+    <div class="rw"><span>Version <span id="appVer"></span><small id="updState">Updates kommen automatisch.</small></span><button class="line" id="updBtn" type="button">Nach Updates suchen</button></div>
+  </section>
+</div>
+</main>
+</div>
+
+<script>
+const EXAMPLE = '<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>'
++':root{--bg:#F4F3EF;--card:#fff;--ink:#1B1B1D;--mu:#5C5C63;--ln:#D5D4CF}html[data-theme="dark"]{--bg:#111114;--card:#1D1D22;--ink:#F1F1F3;--mu:#A9A9B2;--ln:#3A3A42}'
++'*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:16px;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif}'
++'form{width:100%;max-width:340px;padding:24px;background:var(--card);border-radius:20px;box-shadow:0 12px 40px rgba(0,0,0,.14);display:flex;flex-direction:column;gap:12px}'
++'h1{margin:0;font-size:22px;line-height:1.2;letter-spacing:-.01em}label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--mu)}'
++'input{height:44px;padding:0 12px;border:1px solid var(--ln);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-size:15px}'
++'button{margin-top:4px;height:48px;border:0;border-radius:12px;background:var(--ink);color:var(--card);font:inherit;font-weight:600;cursor:pointer}'
++'</style></head><body><form onsubmit="return false"><h1>Willkommen zurück</h1><label>E-Mail<input type="email"></label><label>Passwort<input type="password"></label><button>Anmelden</button></form></body></html>';
+
+const RULES = 'Du bist ein preisgekrönter UI-Designer und Frontend-Entwickler. Baue die beschriebene Oberfläche als EIN vollständiges HTML-Dokument, das aussieht wie ein fertiges Produkt.\n'
++'Regeln:\n- Antworte NUR mit dem HTML, beginnend mit <!DOCTYPE html>. Kein Markdown, keine Erklärung.\n'
++'- CSS und JavaScript inline. Keine externen Dateien, Schriften, Bilder oder Bibliotheken. Grafiken als Inline-SVG oder CSS.\n'
++'- Hell UND Dunkel: alle Farben als CSS-Variablen in :root (heller Modus) und unter html[data-theme="dark"] überschrieben. Nirgends feste Farben außerhalb dieser Variablen. Kein prefers-color-scheme.\n'
++'- Realistische Beispielinhalte auf Deutsch, kein Lorem ipsum.\n- Responsiv von 360px bis Desktop. Bedienelemente reagieren sinnvoll (Tabs, Schalter, Hover, Fokus).\n'
++'- Kein alert/confirm/prompt, keine Formular-Submits ohne preventDefault.\n'
++'- Gestaltung mit Anspruch: klare Farbidee mit einem starken Akzent, selbstbewusste Typografie mit deutlicher Hierarchie, großzügige Abstände, Tiefe durch Ebenen und Schatten, feine Übergänge, Inline-SVG-Icons statt Emojis.\n\nAuftrag: ';
+
+const $ = id => document.getElementById(id);
+const KEY = 'ui-bauer.v2', OLD = 'ui-bauer.v1';
+let D = {builds:[], set:{device:'desktop', theme:'light', code:'html', anim:true, speed:2, hist:true}, wiped:false};
+try {
+  const s = JSON.parse(localStorage.getItem(KEY));
+  if (s && s.set){ D = s; D.builds = D.builds || []; }
+  else { // Fassungen aus der ersten Version übernehmen
+    const o = JSON.parse(localStorage.getItem(OLD));
+    if (o && o.versions) D.builds = o.versions.filter(v => !v.example && v.html).reverse().map((v,i) => ({id:'o'+i, ask:String(v.label||'Oberfläche').replace(/^↳ /,''), html:v.html}));
+  }
+} catch(e){}
+if (!D.builds.length && !D.wiped) D.builds = [{id:'bsp', ask:'Ein Login-Fenster mit E-Mail, Passwort und einem großen Button', html:EXAMPLE, example:true}];
+function save(){ try { localStorage.setItem(KEY, JSON.stringify({builds:D.builds.filter(b => !b.temp).slice(0,12), set:D.set, wiped:D.wiped})); } catch(e){} }
+
+const autoDark = () => !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+const resolve = t => t === 'auto' ? (autoDark() ? 'dark' : 'light') : t;
+let cur = D.builds[0] ? D.builds[0].id : null, phase = cur ? 'done' : 'idle', step = 0, ask = '';
+let note = null, device = D.set.device, theme = resolve(D.set.theme), busy = null, raf = 0, t0 = 0;
+const build = () => D.builds.find(b => b.id === cur);
+
+function chips(el, rows, val, pick){
+  el.textContent = '';
+  rows.forEach(r => { const b = document.createElement('button'); b.type = 'button'; b.className = 'pill'; b.textContent = r[1];
+    b.setAttribute('aria-pressed', r[0] === val); b.onclick = () => pick(r[0]); el.append(b); });
+}
+const DEV = [['desktop','Desktop'],['phone','Handy']], TH = [['light','Hell'],['dark','Dunkel']];
+function themed(html){
+  return /<html/i.test(html) ? html.replace(/<html([^>]*)>/i, (m,a) => '<html' + a.replace(/\sdata-theme=("[^"]*"|'[^']*')/i,'') + ' data-theme="' + theme + '">') : html;
+}
+function fit(){
+  const f = $('frame'), W = device === 'phone' ? 390 : (f.classList.contains('big') ? Math.max(f.clientWidth, 1100) : 1280), s = f.clientWidth / W; if (!s) return;
+  const p = $('pv'); p.style.width = W + 'px'; p.style.height = (f.clientHeight / s) + 'px'; p.style.transform = 'scale(' + s + ')';
+}
+function msg(t, bad){ $('msg').textContent = t || ''; $('msg').className = bad ? 'bad' : ''; }
+function renderHist(){
+  const ol = $('hist'); ol.textContent = '';
+  D.builds.forEach(b => { const li = document.createElement('li'), bt = document.createElement('button'); bt.type = 'button'; bt.textContent = b.ask; bt.title = b.ask;
+    if (b.example){ const s = document.createElement('small'); s.textContent = 'Beispiel'; bt.append(s); }
+    const on = b.id === cur && phase === 'done'; bt.setAttribute('aria-current', on); if (on) li.className = 'cur';
+    bt.onclick = () => { if (busy) return; cur = b.id; phase = 'done'; msg(''); location.hash = 'bauen'; render(true); };
+    const del = document.createElement('button'); del.type = 'button'; del.className = 'del'; del.setAttribute('aria-label', 'Löschen: ' + b.ask); del.title = 'Löschen';
+    del.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+    del.onclick = () => { if (busy) return; const was = b.id === cur; D.builds = D.builds.filter(x => x !== b); if (!D.builds.length) D.wiped = true;
+      if (was){ cur = D.builds[0] ? D.builds[0].id : null; phase = cur ? 'done' : 'idle'; msg(''); } save(); render(was); };
+    li.append(bt, del); ol.append(li); });
+  $('histEmpty').hidden = D.builds.length > 0;
+}
+function render(reload){
+  const b = build(), gen = phase === 'gen', done = phase === 'done' && b;
+  $('bubble').hidden = phase === 'idle'; $('bubble').textContent = gen ? ask : (b ? b.ask : '');
+  $('frame').classList.toggle('phone', device === 'phone');
+  $('cv').hidden = !(gen && D.set.anim); $('pv').hidden = !done; $('idle').hidden = done || (gen && D.set.anim);
+  $('frame').classList.toggle('quiet', phase === 'idle'); $('frame').parentNode.parentNode.parentNode.classList.toggle('idle', phase === 'idle');
+  $('idleH').textContent = gen ? 'Wird gebaut' : (note ? note[0] : 'Was soll ich bauen?');
+  $('idleP').textContent = gen ? 'Der Bauplan rechts läuft mit.' : (note ? note[1] : '');
+  $('card').hidden = phase === 'idle'; $('stGen').hidden = !gen; $('stDone').hidden = gen; $('acts').hidden = gen;
+  [...$('plan').children].forEach((li,i) => { const s = done ? 4 : step; li.className = i < s ? 'done' : (i === s ? 'act' : ''); });
+  $('copy').textContent = b && b.conv && b.conv[D.set.code] ? ({react:'React',vue:'Vue'}[D.set.code]) + '-Code kopieren' : 'Code kopieren';
+  $('go').setAttribute('aria-label', gen ? 'Abbrechen' : 'Bauen');
+  $('goIcon').setAttribute('d', gen ? 'M7 7h10v10H7z' : 'M12 19V5M6 11l6-6 6 6');
+  chips($('cDev'), DEV, device, v => { device = v; render(); });
+  chips($('cTheme'), TH, theme, v => { theme = v; render(true); });
+  if (done && reload) $('pv').srcdoc = themed(b.html);
+  renderHist(); requestAnimationFrame(fit);
+  if (gen && D.set.anim && !raf) loop();
+}
+function renderSet(){
+  const S = D.set, set = (k,v) => { S[k] = v; if (k === 'device') device = v; if (k === 'theme') theme = resolve(v); save(); renderSet(); render(k === 'theme'); };
+  chips($('sDev'), DEV, S.device, v => set('device', v));
+  chips($('sTheme'), TH.concat([['auto','Automatisch']]), S.theme, v => set('theme', v));
+  chips($('sCode'), [['html','HTML und CSS'],['react','React'],['vue','Vue']], S.code, v => set('code', v));
+  if (window.bauer){ $('rwModel').hidden = false; chips($('sModel'), [['','Standard'],['sonnet','Sonnet'],['opus','Opus'],['haiku','Haiku']], S.model || '', v => set('model', v)); }
+  $('swAnim').setAttribute('aria-pressed', S.anim); $('swAnim').onclick = () => set('anim', !S.anim);
+  $('swHist').setAttribute('aria-pressed', S.hist); $('swHist').onclick = () => set('hist', !S.hist);
+  $('speed').value = S.speed; $('speedL').textContent = ['Ruhig','Normal','Schnell'][S.speed - 1];
+  $('speed').oninput = e => set('speed', Number(e.target.value));
+}
+
+// Punktraster: die Punkte zeichnen Layouts vor, füllen sie und polieren am Ende
+const TPL = {
+  desktop:[
+    [[.05,.08,.17,.84],[.25,.08,.70,.12],[.25,.25,.21,.26],[.495,.25,.21,.26],[.74,.25,.21,.26],[.25,.56,.70,.36]],
+    [[.05,.08,.90,.11],[.05,.24,.52,.50],[.61,.24,.34,.23],[.61,.51,.34,.23],[.05,.79,.28,.13],[.36,.79,.28,.13],[.67,.79,.28,.13]],
+    [[.28,.10,.44,.80],[.34,.19,.32,.10],[.34,.35,.32,.10],[.34,.49,.32,.10],[.34,.67,.32,.13]]
+  ],
+  phone:[
+    [[.10,.06,.80,.08],[.10,.17,.80,.25],[.10,.45,.80,.09],[.10,.57,.80,.09],[.10,.69,.80,.09],[.10,.85,.80,.08]],
+    [[.10,.06,.80,.08],[.10,.18,.38,.20],[.52,.18,.38,.20],[.10,.41,.38,.20],[.52,.41,.38,.20],[.10,.68,.80,.10],[.10,.85,.80,.08]]
+  ]
+};
+const HUES = [18, 322, 190, 238, 280];
+let stepAt = {}, seed = 0;
+function paint(T, t2, t3){
+  const cv = $('cv'), w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  if (cv.width !== Math.round(w*dpr) || cv.height !== Math.round(h*dpr)){ cv.width = Math.round(w*dpr); cv.height = Math.round(h*dpr); }
+  const ctx = cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0); ctx.globalCompositeOperation = 'source-over'; ctx.filter = 'none'; ctx.clearRect(0,0,w,h);
+  const gap = 9, rowH = gap*0.866, sm = (a,b,x) => { const u = Math.max(0, Math.min(1, (x-a)/(b-a))); return u*u*(3-2*u); };
+  const CY = 5.2, locked = t2 >= 0;
+  const cyc = Math.floor((locked ? t2 : T) / CY), ct = T - cyc*CY;
+  const fade = locked ? 1 : 1 - sm(CY - 0.9, CY - 0.1, ct);
+  const list = TPL[device] || TPL.desktop, rects = list[(seed + cyc) % list.length].map(r => [r[0]*w, r[1]*h, r[2]*w, r[3]*h]);
+  const sweep = t3 >= 0 ? ((T - t3) * 0.55) % 1.7 - 0.35 : -9;
+  let row = 0;
+  for (let y = rowH; y < h; y += rowH, row++){
+    const off = row % 2 ? gap/2 : 0, ny = y/h;
+    for (let x = gap/2 + off; x < w; x += gap){
+      const nx = x/w;
+      const v = Math.sin(nx*3.1 + T*0.55 + Math.sin(ny*2.3 - T*0.35)*1.5)*0.5 + Math.sin((nx+ny)*4.2 - T*0.7 + Math.sin(nx*1.7 + T*0.28)*1.3)*0.32 + Math.sin(ny*5.0 + T*0.45 + nx*2.0)*0.18;
+      const a0 = sm(0.38, 0.95, (v+1)/2) * sm(0, 0.14, Math.min(nx, 1-nx, ny, 1-ny));
+      const u = 0.5 + 0.5*Math.sin(nx*2.4 - ny*1.6 + T*0.3 + v*0.9);
+      let a = a0 * (locked ? 0.2 : 0.2 + 0.25*(1 - fade)), hue = (190 + 190*u) % 360, lit = 58, rad = -1, k = -1;
+      for (let i = rects.length - 1; i >= 0; i--){ const r = rects[i]; if (x >= r[0] && x <= r[0]+r[2] && y >= r[1] && y <= r[1]+r[3]){ k = i; break; } }
+      if (k >= 0){
+        const r = rects[k], lx = x - r[0], ly = y - r[1], rw = r[2], rh = r[3], d = Math.min(lx, ly, rw-lx, rh-ly);
+        const prog = Math.max(0, Math.min(1, (ct - 0.4 - k*0.32) / 0.9));
+        hue = (HUES[k % HUES.length] + 30*(u - 0.5) + 360) % 360;
+        if (d < gap*0.95){ // Rand: wird einmal rundherum gezeichnet
+          const p = (d === ly ? lx : d === rw-lx ? rw + ly : d === rh-ly ? rw + rh + (rw-lx) : 2*rw + rh + (rh-ly)) / (2*(rw+rh));
+          if (p <= prog){ a = Math.max(a, fade); if (prog < 1 && prog - p < 0.05){ lit = 92; rad = 4.2; } }
+        } else {
+          const fill = locked ? sm(0, 0.7, T - t2 - k*0.22) : 0;
+          const rip = 0.5 + 0.5*Math.sin(T*3 - (lx + ly)*0.06 - k*1.3);
+          a = Math.max(a, prog >= 1 ? 0.1*fade : 0) * (1 - fill) + (0.3 + 0.5*rip) * fill;
+        }
+        if (sweep > -1){ const g = (nx + ny)/2 - sweep, b = Math.exp(-g*g/0.004); a = Math.min(1, a + b*0.8); lit += b*26; }
+      }
+      if (a < 0.02) continue;
+      ctx.globalAlpha = 0.18 + 0.82*a; ctx.fillStyle = 'hsl(' + hue.toFixed(0) + ',90%,' + Math.min(96, lit + a*12).toFixed(0) + '%)';
+      ctx.beginPath(); ctx.arc(x, y, rad > 0 ? rad : 0.5 + a*2.9, 0, 6.2832); ctx.fill();
+    }
+  }
+  if ('filter' in ctx){ // weicher Schein
+    ctx.setTransform(1,0,0,1,0,0); ctx.globalAlpha = 0.75; ctx.globalCompositeOperation = 'lighter'; ctx.filter = 'blur(' + Math.round(10*dpr) + 'px)';
+    ctx.drawImage(cv, 0, 0); ctx.filter = 'none'; ctx.globalCompositeOperation = 'source-over';
+  }
+  ctx.globalAlpha = 1;
+}
+function loop(){
+  if (phase !== 'gen' || !D.set.anim){ raf = 0; return; }
+  const still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const k = [0.5, 1, 1.9][D.set.speed - 1], sc = x => x ? k*(x - t0)/1000 : -1;
+  paint(still ? 3 : k*(Date.now() - t0)/1000, sc(stepAt[2]), sc(stepAt[3]));
+  raf = requestAnimationFrame(loop);
+}
+
+function clean(t){
+  t = t.replace(/^\s*```[a-z]*\s*/i,'').replace(/```\s*$/,'');
+  const i = t.search(/<!DOCTYPE|<html/i); return i > 0 ? t.slice(i) : t;
+}
+// In der PC-App baut das installierte Claude Code (window.bauer), sonst Claude über die Seite.
+async function bauerSample(input, opts){
+  opts = opts || {}; const id = Math.random().toString(36).slice(2);
+  const off = window.bauer.onText(id, text => opts.onText && opts.onText({text}));
+  if (opts.signal) opts.signal.addEventListener('abort', () => window.bauer.abort(id));
+  try { const r = await window.bauer.run(id, typeof input === 'string' ? input : input.map(m => m.content).join('\n\n'), D.set.model || ''); if (r.error) throw {message:r.error}; return {text:r.text || '', truncated:false}; }
+  finally { off(); }
+}
+async function getSample(){ if (window.bauer) return bauerSample; return window.claude && window.claude.use ? await window.claude.use('sample') : null; }
+const ERR = {not_granted:'Ohne deine Freigabe kann Claude hier nichts bauen.', rate_limited:'Zu viele Anfragen. Warte kurz und versuch es noch mal.'};
+
+async function run(text){
+  if (busy || !text) return;
+  const prev = {cur, phase};
+  note = null; ask = text; phase = 'gen'; step = 1; t0 = Date.now(); stepAt = {}; seed = Math.floor(Math.random()*6); msg(''); $('ask').value = ''; location.hash = 'bauen';
+  busy = new AbortController(); render();
+  try {
+    const sample = await getSample();
+    if (!sample) throw {message:'Claude ist in dieser Ansicht nicht erreichbar. Öffne die Seite direkt in Claude.'};
+    const r = await sample(RULES + text, {signal:busy.signal, cache:false, onText: ({text:t}) => {
+      const s = /<script|<\/body/i.test(t) ? 3 : (/<body/i.test(t) ? 2 : 1);
+      if (s !== step){ for (let i = step + 1; i <= s; i++) stepAt[i] = Date.now(); step = s; render(); }
+    }});
+    const html = clean(r.text || '');
+    if (!/<html|<body|<!DOCTYPE/i.test(html)) throw {message:'Die Antwort war kein HTML. Beschreib die Oberfläche etwas genauer.'};
+    const b = {id:Date.now().toString(36), ask:text, html, temp:!D.set.hist};
+    D.builds.unshift(b); if (D.builds.length > 12) D.builds.pop();
+    cur = b.id; phase = 'done'; save(); render(true);
+    msg(r.truncated ? 'Abgeschnitten: Die Oberfläche war zu groß für eine Antwort. Beschreib sie kleiner.' : (D.set.hist ? '' : 'Nicht im Verlauf gespeichert.'), r.truncated);
+  } catch(e){
+    const stopped = busy.signal.aborted;
+    cur = prev.cur; phase = prev.phase === 'done' && build() ? 'done' : 'idle'; render(true);
+    if (phase === 'idle') note = stopped ? ['Abgebrochen', ''] : ['Das hat nicht geklappt', ERR[e && e.code] || (e && e.message) || 'Versuch es noch mal.'];
+    else msg(stopped ? 'Abgebrochen.' : (ERR[e && e.code] || (e && e.message) || 'Das hat nicht geklappt. Versuch es noch mal.'), !stopped);
+    $('ask').value = text;
+  } finally { busy = null; render(); }
+}
+$('f').addEventListener('submit', e => { e.preventDefault(); if (busy) busy.abort(); else run($('ask').value.trim()); });
+$('again').onclick = () => { const b = build(); if (b) run(b.ask); };
+$('new').onclick = () => { if (busy) return; note = null; cur = null; phase = 'idle'; location.hash = 'bauen'; render(); $('ask').focus(); };
+
+async function copyText(t){ try { await navigator.clipboard.writeText(t); msg('Kopiert.'); } catch(e){ msg('Kopieren wurde vom Browser blockiert.', true); } }
+$('copy').onclick = async () => {
+  const b = build(), fmt = D.set.code; if (!b) return;
+  if (fmt === 'html') return copyText(b.html);
+  if (b.conv && b.conv[fmt]) return copyText(b.conv[fmt]);
+  const name = fmt === 'react' ? 'React' : 'Vue';
+  $('copy').disabled = true; msg('Claude übersetzt nach ' + name + ' …');
+  try {
+    const sample = await getSample(); if (!sample) throw {message:'Claude ist in dieser Ansicht nicht erreichbar.'};
+    const how = fmt === 'react' ? 'eine einzelne React-Funktionskomponente (JSX, Hooks, Styles als <style>-Element in der Komponente, keine externen Pakete)' : 'eine einzelne Vue-3-Single-File-Component (<script setup>, <template>, <style scoped>, keine externen Pakete)';
+    const r = await sample('Übersetze dieses HTML-Dokument in ' + how + '. Aussehen und Verhalten bleiben gleich. Antworte NUR mit dem Code, ohne Markdown.\n\n' + b.html, {cache:true});
+    b.conv = b.conv || {}; b.conv[fmt] = (r.text || '').replace(/^\s*```[a-z]*\s*/i,'').replace(/```\s*$/,''); save();
+    msg(name + '-Code ist fertig. Drück noch mal auf den Knopf zum Kopieren.');
+  } catch(e){ msg(ERR[e && e.code] || (e && e.message) || 'Übersetzen hat nicht geklappt.', true); }
+  $('copy').disabled = false; render();
+};
+function setBig(on){ $('frame').classList.toggle('big', on); $('closeBig').hidden = !on; requestAnimationFrame(fit); if (on) $('closeBig').focus(); }
+$('big').onclick = () => setBig(true); $('closeBig').onclick = () => setBig(false);
+addEventListener('keydown', e => { if (e.key === 'Escape' && $('frame').classList.contains('big')) setBig(false); });
+let wipeT = 0;
+$('wipe').onclick = () => {
+  if (!wipeT){ $('wipe').textContent = 'Wirklich alles löschen?'; wipeT = setTimeout(() => { wipeT = 0; $('wipe').textContent = 'Alles löschen'; }, 4000); return; }
+  clearTimeout(wipeT); wipeT = 0; if (busy) busy.abort();
+  D.builds = []; D.wiped = true; cur = null; phase = 'idle'; save(); render(); $('wipe').textContent = 'Verlauf ist leer';
+  setTimeout(() => $('wipe').textContent = 'Alles löschen', 2000);
+};
+function route(){ const s = location.hash === '#einstellungen'; $('vBuild').hidden = s; $('vSet').hidden = !s; if (s) $('navSet').setAttribute('aria-current','page'); else { $('navSet').removeAttribute('aria-current'); requestAnimationFrame(fit); } }
+addEventListener('hashchange', route);
+if (window.ResizeObserver) new ResizeObserver(fit).observe($('frame')); else addEventListener('resize', fit);
+if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (D.set.theme === 'auto'){ theme = resolve('auto'); render(true); } });
+renderSet(); render(true); route();
+if (window.bauer && window.bauer.info) (async () => { // nur in der PC-App: Version und Auto-Update
+  const info = await window.bauer.info(); $('secApp').hidden = false; $('appVer').textContent = info.version;
+  let ready = false;
+  const restart = () => window.bauer.installUpdate();
+  $('updBtn').onclick = () => { if (ready) restart(); else { $('updState').textContent = 'Suche nach Updates …'; window.bauer.checkUpdate(); } };
+  $('updNow').onclick = restart;
+  if (!info.updates){ $('updState').textContent = 'Entwicklungsmodus: Updates gibt es nur in der installierten App.'; $('updBtn').disabled = true; }
+  window.bauer.onUpdate(u => {
+    const t = {checking:'Suche nach Updates …', none:'Du hast die neueste Version.', downloading:'Update wird geladen … ' + (u.percent || 0) + ' %',
+      ready:'Version ' + (u.version || '') + ' ist geladen und wird beim nächsten Start installiert.', error:'Update-Prüfung fehlgeschlagen: ' + (u.message || '')}[u.state];
+    if (t) $('updState').textContent = t;
+    if (u.state === 'ready'){ ready = true; $('updBtn').textContent = 'Jetzt neu starten'; $('updNow').hidden = false; }
+  });
+})();
+(async () => { // nur in der Claude-Desktop-App: als eigenes Fenster installieren
+  try {
+    const d = window.claude && window.claude.use ? await window.claude.use('desktop') : null; if (!d || !d.install) return;
+    const st = await d.install.state(), b = $('inst');
+    if (st === 'available'){ b.hidden = false; b.onclick = () => d.install.request(); }
+    else if (st === 'installed' && d.install.open){ b.textContent = 'App öffnen'; b.hidden = false; b.onclick = () => d.install.open(); }
+  } catch(e){}
+})();
+</script>
+</body>
+</html>

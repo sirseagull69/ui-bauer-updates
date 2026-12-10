@@ -1,0 +1,71 @@
+const { app, BrowserWindow, ipcMain, shell } = require('electron');
+const path = require('path'), fs = require('fs');
+const { runClaude } = require('./runner');
+
+const SYSTEM = 'Du bist ein UI-Generator. Du antwortest ausschließlich mit Code, genau wie im Auftrag verlangt: kein Markdown, keine Erklärung, keine Rückfragen, keine Werkzeuge.';
+const runs = new Map();
+let win, sysFile, workDir, stateFile, updater = null;
+
+if (!app.requestSingleInstanceLock()) app.quit();
+app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } });
+if (process.platform === 'win32') app.setAppUserModelId('de.sirseagull.uibauer');
+
+const send = (ch, m) => { if (win && !win.isDestroyed()) win.webContents.send(ch, m); };
+
+// Fenstergröße und -position merken
+function loadState() { try { return JSON.parse(fs.readFileSync(stateFile, 'utf8')); } catch (e) { return {}; } }
+function saveState() {
+  if (!win || win.isDestroyed()) return;
+  try { fs.writeFileSync(stateFile, JSON.stringify({ bounds: win.getNormalBounds(), max: win.isMaximized() })); } catch (e) {}
+}
+
+function createWindow() {
+  const st = loadState(), b = st.bounds || {};
+  win = new BrowserWindow({
+    width: b.width || 1320, height: b.height || 880, x: b.x, y: b.y, minWidth: 420, minHeight: 560,
+    backgroundColor: '#0C0C0E', title: 'UI-Bauer', autoHideMenuBar: true, show: false,
+    icon: path.join(__dirname, 'build', 'icon.png'),
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true }
+  });
+  if (st.max) win.maximize();
+  win.setMenuBarVisibility(false);
+  win.once('ready-to-show', () => win.show());
+  win.on('close', saveState);
+  win.loadFile('index.html');
+  const mine = url => url.startsWith('file://') && url.includes('index.html');
+  win.webContents.setWindowOpenHandler(({ url }) => { if (/^https:\/\//.test(url)) shell.openExternal(url); return { action: 'deny' }; });
+  win.webContents.on('will-navigate', (e, url) => { if (!mine(url)) e.preventDefault(); });
+}
+
+// Auto-Update über GitHub-Releases (Repo steht in package.json unter build.publish)
+function setupUpdater() {
+  if (!app.isPackaged) return;
+  try { updater = require('electron-updater').autoUpdater; } catch (e) { return; }
+  updater.autoDownload = true; updater.autoInstallOnAppQuit = true;
+  updater.on('checking-for-update', () => send('bauer:update', { state: 'checking' }));
+  updater.on('update-available', i => send('bauer:update', { state: 'downloading', version: i.version, percent: 0 }));
+  updater.on('update-not-available', () => send('bauer:update', { state: 'none' }));
+  updater.on('download-progress', p => send('bauer:update', { state: 'downloading', percent: Math.round(p.percent || 0) }));
+  updater.on('update-downloaded', i => send('bauer:update', { state: 'ready', version: i.version }));
+  updater.on('error', e => send('bauer:update', { state: 'error', message: String((e && e.message) || e).split('\n')[0].slice(0, 200) }));
+  const check = () => updater.checkForUpdates().catch(() => {});
+  setTimeout(check, 4000); setInterval(check, 4 * 60 * 60 * 1000);
+}
+
+app.whenReady().then(() => {
+  const dir = app.getPath('userData');
+  workDir = path.join(dir, 'arbeitsordner'); fs.mkdirSync(workDir, { recursive: true });
+  sysFile = path.join(dir, 'system-prompt.txt'); fs.writeFileSync(sysFile, SYSTEM, 'utf8');
+  stateFile = path.join(dir, 'fenster.json');
+  ipcMain.handle('bauer:run', async (e, { id, input, model }) => {
+    const r = runClaude({ input, model, sysFile, cwd: workDir, onText: text => { if (!e.sender.isDestroyed()) e.sender.send('bauer:text', { id, text }); } });
+    runs.set(id, r);
+    try { const out = await r.promise; return { text: out.text, error: out.error }; } finally { runs.delete(id); }
+  });
+  ipcMain.on('bauer:abort', (e, id) => { const r = runs.get(id); if (r) r.kill(); });
+  ipcMain.handle('bauer:info', () => ({ version: app.getVersion(), updates: app.isPackaged }));
+  ipcMain.on('bauer:checkUpdate', () => { if (updater) updater.checkForUpdates().catch(() => {}); else send('bauer:update', { state: 'error', message: 'Updates gibt es nur in der installierten App.' }); });
+  ipcMain.on('bauer:installUpdate', () => { if (updater) { saveState(); updater.quitAndInstall(true, true); } });
+  createWindow(); setupUpdater();
+});
+app.on('window-all-closed', () => { for (const r of runs.values()) r.kill(); app.quit(); });

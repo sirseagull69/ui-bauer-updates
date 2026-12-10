@@ -1,0 +1,62 @@
+{
+  "name": "ui-bauer",
+  "productName": "UI-Bauer",
+  "version": "1.0.0",
+  "description": "Baut aus einer Beschreibung eine Oberfläche. Nutzt das installierte Claude Code.",
+  "author": "sirseagull69",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --publish never",
+    "release": "electron-builder --win nsis --publish always"
+  },
+  "dependencies": {
+    "electron-updater": "^6.3.9"
+  },
+  "build": {
+    "appId": "de.sirseagull.uibauer",
+    "productName": "UI-Bauer",
+    "files": [
+      "main.js",
+      "preload.js",
+      "runner.js",
+      "index.html",
+      "build/icon.png"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "UI-Bauer-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "UI-Bauer",
+      "runAfterFinish": true
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "sirseagull69",
+        "repo": "ui-bauer-updates",
+        "releaseType": "release"
+      }
+    ]
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  }
+}
