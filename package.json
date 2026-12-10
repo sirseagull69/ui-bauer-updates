@@ -4,6 +4,10 @@
   "version": "1.0.0",
   "description": "Baut aus einer Beschreibung eine Oberfläche. Nutzt das installierte Claude Code.",
   "author": "sirseagull69",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sirseagull69/ui-bauer-updates.git"
+  },
   "main": "main.js",
   "scripts": {
     "start": "electron .",

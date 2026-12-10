@@ -1,9 +1,11 @@
-# Baut den Windows-Installer und veröffentlicht ihn als Release, sobald ein Tag wie v1.0.1 gepusht wird.
+# Baut den Windows-Installer und veröffentlicht ihn als Release v<version>,
+# sobald auf main eine geänderte package.json landet (also: Version hochzählen und pushen).
 # Die installierte App findet das Release dann selbst und aktualisiert sich.
 name: Release
 on:
   push:
-    tags: ['v*']
+    branches: [main]
+    paths: ['package.json']
   workflow_dispatch:
 permissions:
   contents: write
