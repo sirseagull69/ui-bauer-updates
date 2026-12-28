@@ -14,10 +14,11 @@ const SCHRIFTEN = [
 const liste = () => SCHRIFTEN.map(s => `"${s.name}" (${s.art}; Gewichte ${s.gewicht.replace(' ', ' bis ')}; Ersatz dahinter: ${s.ersatz})`).join('\n- ');
 const daten = {};
 const laden = s => daten[s.datei] || (daten[s.datei] = fs.readFileSync(path.join(__dirname, 'schriften', s.datei)).toString('base64'));
+// Der Name darf mit oder ohne Anführungszeichen stehen, in font, font-family oder einer Variablen.
 // Setzt für jede benutzte Schrift ein @font-face mit den Daten ein. Was nicht vorkommt, bleibt draußen.
 function einbetten(html) {
   html = String(html || ''); if (html.includes('data-gnista-schrift')) return html;
-  const css = SCHRIFTEN.filter(s => new RegExp('["\']' + s.name + '["\']', 'i').test(html)).map(s => `@font-face{font-family:"${s.name}";src:url(data:font/woff2;base64,${laden(s)}) format("woff2");font-weight:${s.gewicht};font-display:block}`).join('');
+  const css = SCHRIFTEN.filter(s => new RegExp('(?:font(?:-family)?|--[\\w-]+)\\s*:[^;}]*[\\s,:"\']' + s.name + '[\\s,;"\'}!]', 'i').test(html)).map(s => `@font-face{font-family:"${s.name}";src:url(data:font/woff2;base64,${laden(s)}) format("woff2");font-weight:${s.gewicht};font-display:block}`).join('');
   return css ? html.replace(/<head(\s[^>]*)?>/i, m => m + '<style data-gnista-schrift>' + css + '</style>') : html;
 }
 module.exports = { SCHRIFTEN, liste, einbetten };
