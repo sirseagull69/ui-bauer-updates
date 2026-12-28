@@ -123,7 +123,7 @@ Auftrag: ${o.ask}
 ${cands.map(c => `Entwurf ${c.nr} („${c.name}“), im Browser gemessen:\n${facts(c.report)}`).join('\n')}
 
 Punkte 0 bis 100. 90 heißt: könnte von einem sehr guten Studio stammen. 60 heißt: sieht nach KI-Baukasten aus. Höchstens 70, wenn auf den ersten Blick kein eigenes Motiv zu sehen ist, wenn viel Kleingedrucktes dicht gedrängt steht oder wenn es Cremegrund mit Serifen und einem Grün- oder Rostton ist. Jedes Foto zeigt genau einen Bildschirm: Feste Leisten am Rand sind gewollt und kein Mangel, solange man darunter weiterscrollen kann. Achte auf Rangordnung, Ausrichtung, Abstände, abgeschnittenen oder überlappenden Text, leere Löcher, Handy-Fassung und eigenen Charakter.
-Antworte NUR mit JSON: {"entwuerfe":[{"nr":1,"punkte":0,"grund":"ein kurzer Satz","fehler":["sichtbarer Mangel mit Ort und konkreter Abhilfe"]}]}`,
+Antworte NUR mit JSON: {"entwuerfe":[{"nr":1,"punkte":0,"grund":"ein kurzer Satz","fehler":["sichtbarer Mangel mit Ort und konkreter Abhilfe"]}]}`+'\nHöchstens 5 Fehler je Entwurf, die wichtigsten zuerst. Nur was auf den Fotos wirklich zu sehen ist.',
     { images: [].concat(...cands.map(c => shots(c.report, 'Entwurf ' + c.nr, cands.length === 1))) });
     const j = parseJson(t), list = j && Array.isArray(j.entwuerfe) ? j.entwuerfe : [];
     cands.forEach(c => { const e = list.find(x => Number(x.nr) === c.nr); c.seen = !!e;
@@ -181,7 +181,7 @@ Antworte NUR mit JSON: {"entwuerfe":[{"nr":1,"punkte":0,"grund":"ein kurzer Satz
       if (strong) { try { await judge(o, p, [next]); } catch (e) { if (e && e.aborted) throw e; } if (!next.seen) next.design = best.design; }
       // Nur übernehmen, wenn es wirklich nicht schlechter wurde (kleine Schwankung in der Bewertung zählt nicht)
       if (next.report.score < best.report.score || total(next) < total(best) - 2) break;
-      const done = strong && next.design >= 88 && !next.report.issues.length; best = next; if (done) break;
+      const done = strong && next.design >= 80 && !next.report.issues.length; best = next; if (done) break;
     }
     cands[0] = best; say('done');
     return { title: p.titel || '', must: p.pflicht || [], best: pub(best), others: cands.slice(1).map(pub) };
