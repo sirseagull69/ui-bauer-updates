@@ -11,7 +11,7 @@ const antwort = (t, stop = 'end_turn') => sse([{ type: 'message_start', message:
 const nein = (status, message, type = 'invalid_request_error') => new Response(JSON.stringify({ type: 'error', error: { type, message } }), { status, headers: { 'content-type': 'application/json', 'x-should-retry': 'false' } });
 function rig(geben, start) {
   let ablage = start === undefined ? { key: KEY, summe: 0, grenze: 100 } : start; const anfragen = [], ersatz = [], meldungen = [];
-  const fetch = async (url, o) => { const h = new Headers(o.headers); assert.equal(new URL(url).host, 'api.anthropic.com'); assert.ok([h.get('x-api-key'), h.get('authorization')].filter(Boolean).every(x => x.replace('Bearer ', '') === KEY) && JSON.stringify([...h]).includes(KEY));
+  const fetch = async (url, o) => { const h = new Headers(o.headers); assert.equal(new URL(url).host, 'api.anthropic.com'); assert.equal(o.redirect, 'error', 'keine Weiterleitung nimmt den Schlüssel mit'); assert.ok([h.get('x-api-key'), h.get('authorization')].filter(Boolean).every(x => x.replace('Bearer ', '') === KEY) && JSON.stringify([...h]).includes(KEY));
     const body = JSON.parse(o.body); anfragen.push(body); assert.ok(!o.body.includes(KEY)); return geben(anfragen.length, body, o.signal); };
   const t = createTurbo({ fetch, laden: () => ablage && JSON.parse(JSON.stringify(ablage)), sichern: x => { ablage = x; }, still: 300 });
   const b = t.bau({ melden: m => meldungen.push(m), ersatz: o => { ersatz.push(o.model); return { promise: Promise.resolve({ text: 'normal' }), kill() {} }; } });

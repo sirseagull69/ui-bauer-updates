@@ -22,8 +22,9 @@ function deuten(A, e) {
 // laden() liefert { key, summe, grenze } oder null, sichern(x) legt es verschlüsselt ab, sichern(null) löscht es
 function createTurbo({ laden, sichern, fetch, still = STILL }) {
   const sdk = () => require('@anthropic-ai/sdk');
-  // Alles ausdrücklich gesetzt: Umgebungsvariablen dürfen weder Adresse noch Anmeldung ändern, und nichts wird protokolliert
-  const client = key => new (sdk().Anthropic)({ apiKey: key, authToken: null, baseURL: 'https://api.anthropic.com', logLevel: 'off', maxRetries: 2, timeout: 10 * 60 * 1000, ...(fetch ? { fetch } : {}) });
+  // Alles ausdrücklich gesetzt: Umgebungsvariablen dürfen weder Adresse noch Anmeldung ändern, nichts wird protokolliert,
+  // und keine Weiterleitung darf den Schlüssel an eine andere Adresse mitnehmen
+  const client = key => new (sdk().Anthropic)({ apiKey: key, authToken: null, baseURL: 'https://api.anthropic.com', logLevel: 'off', maxRetries: 2, timeout: 10 * 60 * 1000, fetchOptions: { redirect: 'error' }, ...(fetch ? { fetch } : {}) });
   const buchen = usd => { const s = laden(); if (!s || !(usd > 0)) return; try { sichern(Object.assign(s, { summe: (s.summe || 0) + usd })); } catch (e) {} };
   const voll = s => (s.summe || 0) >= (s.grenze || 100);
   const sicher = f => async x => { try { return await f(x); } catch (e) { return { error: e && e.klar ? e.message : deuten(sdk(), e).text }; } };

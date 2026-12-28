@@ -24,6 +24,11 @@ function saveState() {
   try { fs.writeFileSync(stateFile, JSON.stringify({ bounds: win.getNormalBounds(), max: win.isMaximized() })); } catch (e) {}
 }
 
+// Aufträge nimmt die App nur von ihrer eigenen Oberfläche an, nie aus einer Vorschau oder einer fremden Seite
+const eigenesFenster = e => !!(win && !win.isDestroyed() && e.sender === win.webContents && e.senderFrame && !e.senderFrame.parent && eigene(e.senderFrame.url));
+const annehmen = (name, f) => ipcMain.handle(name, (e, x) => { if (!eigenesFenster(e)) throw new Error('Nicht erlaubt'); return f(e, x); });
+const hoeren = (name, f) => ipcMain.on(name, (e, x) => { if (eigenesFenster(e)) f(e, x); });
+
 function createWindow() {
   const st = loadState(), b = st.bounds || {};
   win = new BrowserWindow({
@@ -72,9 +77,9 @@ function testen() {
 function ablage(datei) {
   return {
     laden: () => { try { return JSON.parse(safeStorage.decryptString(fs.readFileSync(datei))); } catch (e) { return null; } },
-    sichern: x => { if (!x) return fs.rmSync(datei, { force: true });
+    sichern: x => { const neu = datei + '.neu'; if (!x) { fs.rmSync(neu, { force: true }); return fs.rmSync(datei, { force: true }); }
       if (!safeStorage.isEncryptionAvailable()) throw Object.assign(new Error('Windows kann den Schlüssel gerade nicht verschlüsseln. Er wurde nicht gespeichert.'), { klar: true });
-      fs.writeFileSync(datei + '.neu', safeStorage.encryptString(JSON.stringify(x))); fs.renameSync(datei + '.neu', datei); }
+      try { fs.writeFileSync(neu, safeStorage.encryptString(JSON.stringify(x))); fs.renameSync(neu, datei); } finally { fs.rmSync(neu, { force: true }); } }
   };
 }
 
@@ -104,13 +109,13 @@ app.whenReady().then(() => {
   workDir = path.join(dir, 'arbeitsordner'); fs.mkdirSync(workDir, { recursive: true });
   sysFile = path.join(dir, 'system-prompt.txt'); fs.writeFileSync(sysFile, SYSTEM, 'utf8');
   stateFile = path.join(dir, 'fenster.json');
-  ipcMain.handle('bauer:run', async (e, { id, input, model }) => {
+  annehmen('bauer:run', async (e, { id, input, model }) => {
     const r = runClaude({ input, model, sysFile, cwd: workDir, onText: text => { if (!e.sender.isDestroyed()) e.sender.send('bauer:text', { id, text }); } });
     runs.set(id, r);
     try { const out = await r.promise; return { text: out.text, error: out.error }; } finally { runs.delete(id); }
   });
   // Der große Ablauf: kind ist 'build' (neu) oder 'edit' (vorhandene Oberfläche ändern)
-  ipcMain.handle('bauer:make', async (e, { id, kind, opts }) => {
+  annehmen('bauer:make', async (e, { id, kind, opts }) => {
     let genug = false; const ac = new AbortController(), kids = new Set(), model = String(opts.model || '');
     runs.set(id, { kill: () => { ac.abort(); kids.forEach(k => k.kill()); }, enough: () => { genug = true; kids.forEach(k => k.kill()); } });
     const emit = m => { if (!e.sender.isDestroyed()) e.sender.send('bauer:event', { id, m }); };
@@ -122,21 +127,21 @@ app.whenReady().then(() => {
     catch (x) { if (!ac.signal.aborted) melden('Das hat nicht geklappt', (x && x.message) || ''); return { error: (x && x.message) || 'Das hat nicht geklappt.', aborted: ac.signal.aborted }; }
     finally { ac.abort(); runs.delete(id); balken(-1); }
   });
-  ipcMain.on('bauer:enough', (e, id) => { const r = runs.get(id); if (r && r.enough) r.enough(); }); // Nachbessern überspringen, bisher Bester gilt
-  ipcMain.on('bauer:abort', (e, id) => { const r = runs.get(id); if (r) r.kill(); });
-  ipcMain.handle('bauer:schriften', () => schriftDaten()); // mitgelieferte Schriften für Vorschau, Speichern und Online-Stellen
-  ipcMain.handle('bauer:save', async (e, { name, html }) => {
+  hoeren('bauer:enough', (e, id) => { const r = runs.get(id); if (r && r.enough) r.enough(); }); // Nachbessern überspringen, bisher Bester gilt
+  hoeren('bauer:abort', (e, id) => { const r = runs.get(id); if (r) r.kill(); });
+  annehmen('bauer:schriften', () => schriftDaten()); // mitgelieferte Schriften für Vorschau, Speichern und Online-Stellen
+  annehmen('bauer:save', async (e, { name, html }) => {
     const datei = String(name || '').replace(/[<>:"/\\|?*\x00-\x1f]/g, '').trim().slice(0, 60) || 'Oberfläche';
     const r = await dialog.showSaveDialog(win, { title: 'Als Datei speichern', defaultPath: path.join(app.getPath('documents'), datei + '.html'), filters: [{ name: 'Webseite', extensions: ['html'] }] });
     if (r.canceled || !r.filePath) return {};
     try { await fs.promises.writeFile(r.filePath, String(html), 'utf8'); return { file: path.basename(r.filePath) }; } catch (x) { return { error: 'Speichern hat nicht geklappt: ' + (x.code || x.message) }; }
   });
   const online = createOnline(Object.assign({ fetch }, ablage(path.join(dir, 'vercel.bin'))));
-  for (const k of ['status', 'verbinden', 'trennen', 'hoch', 'weg']) ipcMain.handle('bauer:online:' + k, (e, x) => online[k](x));
-  for (const k of ['status', 'verbinden', 'trennen', 'grenze']) ipcMain.handle('bauer:turbo:' + k, (e, x) => turbo[k](x));
-  ipcMain.handle('bauer:info', () => ({ version: app.getVersion(), updates: app.isPackaged }));
-  ipcMain.on('bauer:checkUpdate', () => { if (updater) updater.checkForUpdates().catch(() => {}); else send('bauer:update', { state: 'error', message: 'Updates gibt es nur in der installierten App.' }); });
-  ipcMain.on('bauer:installUpdate', () => { if (updater) { updating = true; saveState(); updater.quitAndInstall(true, true); } });
+  for (const k of ['status', 'verbinden', 'trennen', 'hoch', 'weg']) annehmen('bauer:online:' + k, (e, x) => online[k](x));
+  for (const k of ['status', 'verbinden', 'trennen', 'grenze']) annehmen('bauer:turbo:' + k, (e, x) => turbo[k](x));
+  annehmen('bauer:info', () => ({ version: app.getVersion(), updates: app.isPackaged }));
+  hoeren('bauer:checkUpdate', () => { if (updater) updater.checkForUpdates().catch(() => {}); else send('bauer:update', { state: 'error', message: 'Updates gibt es nur in der installierten App.' }); });
+  hoeren('bauer:installUpdate', () => { if (updater) { updating = true; saveState(); updater.quitAndInstall(true, true); } });
   menue(); createWindow(); if (selbsttest) testen(); else setupUpdater();
 });
 app.on('window-all-closed', () => { if (win && !win.isDestroyed()) return; for (const r of runs.values()) r.kill(); app.quit(); });
