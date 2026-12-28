@@ -541,7 +541,8 @@ async function make(kind, opts){
 }
 // Wertzeile aus dem Gnista Look: zeigt, was gilt, und klappt zum Ändern an Ort und Stelle auf
 function auswahl(el, l, wert, tun){ const w = el.lastElementChild; if (!w.firstChild) l.forEach(x => { const k = document.createElement('button'); k.type = 'button'; k.className = 'pill'; k.textContent = x[1]; w.append(k); }); [...w.children].forEach((k, i) => { k.setAttribute('aria-pressed', l[i][0] === wert); k.onclick = () => tun(l[i][0]); }); el.querySelector('summary b').textContent = (l.find(x => x[0] === wert) || l[0])[1]; }
-const bereich = id => { document.querySelectorAll('#vSet .sec').forEach(x => x.classList.toggle('an', x.id === id)); document.querySelectorAll('#sNav button').forEach(k => k.setAttribute('aria-current', k.dataset.s === id)); };
+const leeren = () => ['onlF', 'turF'].forEach(k => { $(k).value = ''; }); // Ein getippter Schlüssel bleibt nicht stehen, wenn du weitergehst
+const bereich = id => { leeren(); document.querySelectorAll('#vSet .sec').forEach(x => x.classList.toggle('an', x.id === id)); document.querySelectorAll('#sNav button').forEach(k => k.setAttribute('aria-current', k.dataset.s === id)); };
 const steht = (id, t) => { document.querySelector('[data-s=' + id + '] small').textContent = t; }, SCHMAL = matchMedia('(max-width:760px)');
 // Am Handy kommt erst die Liste, dann der Bereich
 document.querySelectorAll('#sNav button').forEach(k => k.onclick = () => { bereich(k.dataset.s); $('einst').classList.add('offen'); if (SCHMAL.matches){ scrollTo(0, 0); const h = $(k.dataset.s).querySelector('h2'); h.tabIndex = -1; h.focus({preventScroll:true}); } }); bereich('secBau');
@@ -679,7 +680,7 @@ const knopf = (t, art, f) => { const k = document.createElement('button'); k.typ
 function eingabe(wert, label, ende){ const f = document.createElement('label'), i = document.createElement('input'); f.className = 'feld'; i.value = wert; i.setAttribute('aria-label', label); i.spellcheck = false; i.autocomplete = 'off'; f.append(i); if (ende){ const s = document.createElement('span'); s.textContent = ende; f.append(s); } return f; }
 // Aus dem Gnista Look: Schlüssel lassen sich kurz aufdecken
 function zeigbar(i){ const k = document.createElement('button'), um = an => { i.type = an ? 'text' : 'password'; k.textContent = an ? 'Verdecken' : 'Zeigen'; }; k.type = 'button'; k.onclick = e => { e.preventDefault(); um(i.type === 'password'); i.focus(); }; um(false); i.parentNode.append(k); i.addEventListener('blur', e => { if (e.relatedTarget !== k) um(false); }); }
-zeigbar($('onlF'));
+zeigbar($('onlF')); zeigbar($('turF'));
 async function onlineStart(){ const b = build(); if (!b || busy) return; if (b.online) return onlineHoch(b, b.online.name);
   if ((await ONL.status()).verbunden) return onlineName(b); onlineKey(b); }
 // Steht auch gleich wieder da, wenn Vercel den gespeicherten Schlüssel ablehnt
@@ -699,7 +700,7 @@ function setBig(on){ $('frame').classList.toggle('big', on); $('closeBig').hidde
 $('big').onclick = () => setBig(true); $('closeBig').onclick = () => setBig(false);
 addEventListener('keydown', e => { if (e.key === 'Escape' && !$('vorab').hidden) return vorabZu(); if (e.key === 'Escape' && zeigt) return zeigen(false); if (e.key === 'Escape' && $('frame').classList.contains('big')) setBig(false); });
 halten($('wipe'), () => { if (busy) busy.abort(); rettungWeg(); D.builds = []; D.wiped = true; BILD.clear(); bdbTx(s => s.clear()); cur = null; phase = 'idle'; save(); render(); renderSet(); meldung('Der Verlauf ist leer.'); });
-function route(){ const s = location.hash === '#einstellungen'; $('vBuild').hidden = s; $('vSet').hidden = !s; $('navSet').textContent = s ? 'Zurück' : 'Einstellungen'; s ? $('navSet').setAttribute('aria-current', 'page') : $('navSet').removeAttribute('aria-current'); $('pop').matches(':popover-open') && $('pop').hidePopover(); render(); $('einst').classList.remove('offen'); if (s) renderSet(); }
+function route(){ leeren(); const s = location.hash === '#einstellungen'; $('vBuild').hidden = s; $('vSet').hidden = !s; $('navSet').textContent = s ? 'Zurück' : 'Einstellungen'; s ? $('navSet').setAttribute('aria-current', 'page') : $('navSet').removeAttribute('aria-current'); $('pop').matches(':popover-open') && $('pop').hidePopover(); render(); $('einst').classList.remove('offen'); if (s) renderSet(); }
 $('navSet').onclick = () => { location.hash = location.hash === '#einstellungen' ? 'bauen' : 'einstellungen'; };
 addEventListener('hashchange', route);
 if (window.ResizeObserver) new ResizeObserver(fit).observe($('frame')); else addEventListener('resize', fit);
