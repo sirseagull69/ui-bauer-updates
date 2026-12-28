@@ -8,3 +8,4 @@ exports.haengt = doc('', '<h1>Diese Seite hängt beim Klicken fest</h1><button o
 // Baut nach jedem Klick alle Knöpfe neu auf
 exports.neubau = doc('', '<h1>Teile der Werkstatt filtern</h1><div id="x"></div><p id="y"></p>',
  'let w=0;function b(){x.replaceChildren(...["Bremse","Kette","Licht","Reifen","Sattel"].map((t,i)=>{const e=document.createElement("button");e.textContent=t;e.setAttribute("aria-pressed",i===w);e.onclick=()=>{w=i;b()};return e}));y.textContent="Auswahl "+w}b()');
+exports.dicht = doc('p{font-size:12px}', '<h1>Kleingedrucktes</h1><p>' + 'Dieser Absatz ist viel zu klein gesetzt und soll auffallen. '.repeat(6) + '</p>');

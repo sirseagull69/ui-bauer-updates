@@ -3,11 +3,12 @@ const { app } = require('electron'), { inspect } = require('../inspector'), S = 
 app.on('window-all-closed', () => {});
 app.whenReady().then(async () => {
   let bad = 0; const ok = (n, v) => { console.log((v ? 'ok   ' : 'FEHLT ') + n); if (!v) bad++; };
-  for (const k of ['gut', 'neubau', 'schlecht', 'haengt']) {
+  for (const k of ['gut', 'neubau', 'dicht', 'schlecht', 'haengt']) {
     const t = Date.now(), r = await inspect(S[k]); console.log('\n' + k, r.score, JSON.stringify(r.checks), (Date.now() - t) + 'ms'); r.issues.forEach(i => console.log('   ', i.hard ? '!' : '-', i.text));
     if (process.env.SHOTS) r.shots.forEach(s => fs.writeFileSync(process.env.SHOTS + '/' + k + '-' + s.kind + '.jpg', Buffer.from(s.data, 'base64')));
     const has = x => r.issues.some(i => i.k === x);
     if (k === 'gut') { ok('keine Mängel', !r.issues.length); ok('3 Klicks inkl. Dialog', r.checks.klicks === 3); ok('3 Bilder', r.shots.length === 3); }
+    if (k === 'dicht') ok('dicht', has('dicht'));
     if (k === 'neubau') { ok('5 Klicks trotz Neuaufbau', r.checks.klicks === 5); ok('neubau sauber', !r.issues.length); }
     if (k === 'schlecht') ['breit', 'kontrast', 'klein', 'tippen', 'tot', 'js', 'netz', 'weg'].forEach(x => ok(x, has(x)));
     if (k === 'schlecht') ok('dunkler Kontrast', r.issues.some(i => /^Dunkel/.test(i.text)));

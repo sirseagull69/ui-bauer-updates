@@ -15,11 +15,11 @@ function audit(phone) {
   const rgba = c => memo[c] || (cx.clearRect(0, 0, 1, 1), cx.fillStyle = '#000', cx.fillStyle = c, cx.fillRect(0, 0, 1, 1), memo[c] = [...cx.getImageData(0, 0, 1, 1).data].map((v, i) => i === 3 ? v / 255 : v));
   const over = (a, b) => [0, 1, 2].map(i => a[i] * a[3] + b[i] * (1 - a[3])).concat(1);
   const lum = c => { const f = c.slice(0, 3).map(v => (v /= 255) <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4)); return .2126 * f[0] + .7152 * f[1] + .0722 * f[2]; };
-  let low = [], small = [], clip = [], chars = 0;
+  let low = [], small = [], clip = [], chars = 0, tiny = 0;
   for (const el of all) {
     const own = [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()); if (!own || el.closest('svg,script,style,noscript,option') || !vis(el)) continue;
     const s = getComputedStyle(el), size = parseFloat(s.fontSize); chars += el.textContent.trim().length;
-    if (size < 11) small.push(name(el));
+    if (size < 11) small.push(name(el)); if (size < 14) tiny += el.textContent.trim().length;
     if ((s.overflow === 'hidden' || s.overflowX === 'hidden') && s.textOverflow !== 'ellipsis' && !/^(inset|rect)/.test(s.clipPath + s.clip) && el.scrollWidth > el.clientWidth + 2 && el.clientWidth > 2) clip.push(name(el));
     // Hintergrund einsammeln; Bild, Verlauf oder Überlagerung macht die Messung unsicher, dann keine Aussage
     let bg = [0, 0, 0, 0], sure = !el.closest(':disabled,[aria-disabled="true"]') && s.backgroundClip !== 'text' && s.webkitBackgroundClip !== 'text', stack = [];
@@ -32,6 +32,7 @@ function audit(phone) {
   if (chars < 20) out.push({ k: 'leer', hard: true, text: 'Seite zeigt fast keinen Text' });
   if (low.length) out.push({ k: 'kontrast', hard: low.length > 3, text: 'Zu wenig Kontrast (' + low.length + ' Stellen): ' + low.slice(0, 5).join(', ') });
   if (small.length) out.push({ k: 'klein', text: 'Schrift unter 11px (' + small.length + ' Stellen): ' + small.slice(0, 4).join(', ') });
+  if (chars > 200 && tiny / chars > .3) out.push({ k: 'dicht', text: Math.round(tiny / chars * 100) + '% des Textes ist kleiner als 14px. Größer setzen und dafür Nebensächliches weglassen' });
   if (clip.length) out.push({ k: 'schnitt', text: 'Text wird abgeschnitten: ' + clip.slice(0, 4).join(', ') });
   const ctl = all.filter(e => e.matches('button,[role=button],[role=tab],a[href],input,select,textarea') && vis(e));
   if (phone) { const t = ctl.filter(e => { if (getComputedStyle(e).display === 'inline') return false; const r = (e.closest('label') || e).getBoundingClientRect(); return r.height < 36 || r.width < 24; }).map(name); if (t.length) out.push({ k: 'tippen', text: 'Am Handy zu klein zum Tippen (' + t.length + '): ' + t.slice(0, 4).join(', ') }); }

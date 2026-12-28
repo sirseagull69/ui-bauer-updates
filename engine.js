@@ -13,12 +13,18 @@ const TECH = `Technik (Pflicht):
 - Der Speicher des Browsers ist gesperrt: localStorage nicht nutzen, Zustand in Variablen halten. Kein alert/confirm/prompt. Formulare mit preventDefault.
 - Textkontrast mindestens 4.5:1. Tippflächen am Handy mindestens 44px. Tastaturfokus sichtbar. prefers-reduced-motion beachten.
 - Ohne JavaScript-Animation muss aller Inhalt sichtbar sein. Nichts versteckt sich hinter Scroll-Effekten.
+Wirkung (Pflicht):
+- Das besondere Element ist kein Schmuck, sondern trägt die Hauptaufgabe und nimmt auf dem ersten Bildschirm mindestens ein Drittel der Fläche ein. Man bedient es, und es verändert sich sichtbar.
+- Mut zur Größe: eine klar dominierende Sache pro Bildschirm. Fließtext und Bedienelemente mindestens 16px, Nebentext mindestens 14px. Lieber weniger zeigen als klein drucken.
+- Die Hauptfarbe steht auf großen Flächen, nicht nur auf Knöpfen. Übergänge zeigen Ursache und Wirkung.
 Inhalt:
 - Glaubwürdige deutsche Beispielinhalte passend zum Auftrag, mit echten Namen, Zahlen und Sonderfällen (langer Name, leerer Zustand, etwas überfällig). Rechnungen gehen auf. Kein Lorem ipsum.
 - Keine erfundenen Kundenstimmen, Auszeichnungen oder Kundenzahlen. Texte aus Sicht der Nutzer, kurz und konkret.
 Verboten, weil es nach KI-Baukasten aussieht:
 - Lila-blaue Verläufe, Verlaufstext, Glasflächen ohne Grund, leuchtende Farbkleckse im Hintergrund.
 - Drei gleiche Karten mit Icon, Überschrift, Satz. Kleine Großbuchstaben-Zeile über jeder Überschrift. Emojis als Icons. Farbiger Streifen links an Karten.
+- Der zweite Standardlook: Creme- oder Beigegrund mit Serifen-Schlagzeile und Tannengrün oder Terrakotta, Haarlinien, Kursivschrift als Schmuck.
+- Alles in gleich große weiße Karten mit runden Ecken stecken. Nummerierte Kreise 1, 2, 3 vor Abschnitten. Kreise mit Initialen als Ersatz für ein Motiv.
 - Zentrierter Kopf mit zwei Knöpfen und Zahlenreihe darunter, wenn der Auftrag es nicht verlangt.`;
 
 const cut = (s, n) => String(s == null ? '' : s).slice(0, n);
@@ -113,7 +119,7 @@ Antworte NUR mit dem HTML-Dokument.`;
 Auftrag: ${o.ask}
 ${cands.map(c => `Entwurf ${c.nr} („${c.name}“), im Browser gemessen:\n${facts(c.report)}`).join('\n')}
 
-Punkte 0 bis 100. 90 heißt: könnte von einem sehr guten Studio stammen. 60 heißt: sieht nach KI-Baukasten aus. Achte auf Rangordnung, Ausrichtung, Abstände, abgeschnittenen oder überlappenden Text, leere Löcher, Handy-Fassung und eigenen Charakter.
+Punkte 0 bis 100. 90 heißt: könnte von einem sehr guten Studio stammen. 60 heißt: sieht nach KI-Baukasten aus. Höchstens 70, wenn auf den ersten Blick kein eigenes Motiv zu sehen ist, wenn viel Kleingedrucktes dicht gedrängt steht oder wenn es Cremegrund mit Serifen und einem Grün- oder Rostton ist. Achte auf Rangordnung, Ausrichtung, Abstände, abgeschnittenen oder überlappenden Text, leere Löcher, Handy-Fassung und eigenen Charakter.
 Antworte NUR mit JSON: {"entwuerfe":[{"nr":1,"punkte":0,"grund":"ein kurzer Satz","fehler":["sichtbarer Mangel mit Ort und konkreter Abhilfe"]}]}`,
     { images: [].concat(...cands.map(c => shots(c.report, 'Entwurf ' + c.nr, cands.length === 1))) });
     const j = parseJson(t), list = j && Array.isArray(j.entwuerfe) ? j.entwuerfe : [];
