@@ -1,8 +1,20 @@
 // Startet das installierte Claude Code ohne Oberfläche (claude -p) und liest die Antwort als Stream.
 const { spawn, execFile } = require('child_process');
 
-const SAFE = ['-p', '--output-format', 'stream-json', '--verbose', '--include-partial-messages'];
-const FULL = SAFE.concat(['--max-turns', '1', '--no-session-persistence', '--strict-mcp-config', '--disable-slash-commands', '--disallowedTools', '"*"']);
+const BASIS = ['-p', '--output-format', 'stream-json', '--verbose', '--include-partial-messages'];
+// Jeder Eintrag ist ein Schalter mit seinem Wert. Die Werkzeugsperre steht doppelt da: mindestens eine davon muss bleiben.
+const SCHALTER = [['--tools', '""'], ['--disallowedTools', '"*"'], ['--max-turns', '1'], ['--no-session-persistence'], ['--strict-mcp-config'], ['--disable-slash-commands']];
+const SPERRE = ['--tools', '--disallowedTools'];
+const ALT = 'Dein Claude Code ist zu alt oder zu neu für diese App: Es lässt sich nicht ohne Werkzeuge starten. Aktualisier Claude Code und die App und versuch es noch mal.';
+const OFFEN = 'Claude Code ist mit Werkzeugen gestartet, obwohl die App sie gesperrt hat. Zur Sicherheit wurde abgebrochen. Aktualisier Claude Code und die App und versuch es noch mal.';
+// Welche Schalter mitgehen. ohne: Namen, die dieses Claude Code nicht kennt. null heißt: ohne Sperre wird nicht gestartet.
+function schalter(ohne) {
+  ohne = ohne || [];
+  if (!SPERRE.some(x => !ohne.includes(x))) return null;
+  return BASIS.concat(...SCHALTER.filter(x => !ohne.includes(x[0])));
+}
+// Den unbekannten Schalter aus der Fehlermeldung lesen
+const unbekannt = err => { const m = String(err || '').match(/(?:unknown option|unknown argument|unrecognized (?:option|argument))s?:?\s*['"`]?(--[a-z-]+)/i); return m ? m[1] : null; };
 
 const LOGIN = 'Deine Anmeldung bei Claude Code ist abgelaufen. Öffne die PowerShell, gib „claude.cmd auth login“ ein und melde dich im Browser an. Danach einfach noch mal bauen.';
 
@@ -21,22 +33,24 @@ function klartext(t) {
 }
 const STILL = 6 * 60 * 1000; // so lange darf Claude Code gar nichts melden
 
-function once({ input, images, model, effort, sysFile, cwd, onText, onThink, onModel, minimal }) {
-  const args = (minimal ? SAFE : FULL).slice();
+function once({ input, images, model, effort, sysFile, cwd, onText, onThink, onModel, ohne }) {
+  const args = schalter(ohne); if (!args) return { promise: Promise.resolve({ error: ALT }), kill: () => {} };
   const pics = images && images.length;
   if (pics) args.push('--input-format', 'stream-json');
-  if (sysFile && !minimal) args.push('--system-prompt-file', '"' + sysFile + '"');
+  if (sysFile && !(ohne || []).includes('--system-prompt-file')) args.push('--system-prompt-file', '"' + sysFile + '"');
   if (model && /^[a-z0-9.\-]+$/i.test(model)) args.push('--model', model);
   let child, killed = false, end = () => {};
   const promise = new Promise(resolve => {
     let text = '', buf = '', err = '', result = null, done = false;
     let wache; const finish = v => { if (!done) { done = true; clearTimeout(wache); resolve(v); } }; end = finish;
     const lebt = () => { clearTimeout(wache); if (!done) wache = setTimeout(() => { finish({ error: 'Claude hat sechs Minuten lang nicht geantwortet. Versuch es noch mal.' }); kill(); }, STILL); }; lebt();
-    try { child = spawn('claude ' + args.join(' '), { shell: true, cwd, windowsHide: true, env: Object.assign({}, process.env, SAUBER, effort ? { CLAUDE_CODE_EFFORT_LEVEL: effort } : {}) }); }
+    try { child = spawn('claude ' + args.join(' '), { shell: true, cwd, windowsHide: true, env: Object.assign({}, process.env, SAUBER, { NoDefaultCurrentDirectoryInExePath: '1' }, effort ? { CLAUDE_CODE_EFFORT_LEVEL: effort } : {}) }); }
     catch (e) { return finish({ error: 'Claude Code ließ sich nicht starten: ' + e.message }); }
     const line = l => {
       if (!l.trim()) return;
       let m; try { m = JSON.parse(l); } catch (e) { return; }
+      // Selbstschutz: Claude Code nennt beim Start seine Werkzeuge. Die Liste muss leer sein, sonst könnte ein Text aus der Eingabe Befehle auslösen.
+      if (m.type === 'system' && m.subtype === 'init' && !(Array.isArray(m.tools) && !m.tools.length)) { finish({ error: OFFEN }); return kill(); }
       if (m.type === 'system' && m.model && onModel) onModel(String(m.model));
       if (m.type === 'stream_event' && m.event && m.event.delta && m.event.delta.type === 'text_delta' && !m.parent_tool_use_id) {
         text += m.event.delta.text; onText && onText(text);
@@ -71,13 +85,15 @@ function once({ input, images, model, effort, sysFile, cwd, onText, onThink, onM
   return { promise, kill };
 }
 
-// Ältere Claude-Code-Versionen kennen nicht alle Schalter: dann noch einmal mit dem Nötigsten.
+// Kennt dieses Claude Code einen Schalter nicht, geht es ohne genau diesen noch einmal los. Die Werkzeugsperre fällt dabei nie weg.
 function runClaude(opts) {
-  let cur = once(opts), stopped = false;
-  const promise = cur.promise.then(r => {
-    if (!stopped && r.error && /unknown option|unknown argument|unrecognized/i.test(r.stderr || '')) { cur = once(Object.assign({}, opts, { minimal: true })); return cur.promise; }
-    return r;
-  });
-  return { promise, kill: () => { stopped = true; cur.kill(); } };
+  let cur = once(opts), stopped = false; const ohne = [];
+  const weiter = r => {
+    const x = r.error && unbekannt(r.stderr);
+    if (stopped || !x || ohne.includes(x) || ohne.length >= 5) return r;
+    ohne.push(x); if (!schalter(ohne) || x === '--system-prompt-file') return { error: ALT };
+    cur = once(Object.assign({}, opts, { ohne: ohne.slice() })); return cur.promise.then(weiter);
+  };
+  return { promise: cur.promise.then(weiter), kill: () => { stopped = true; cur.kill(); } };
 }
-module.exports = { runClaude, klartext };
+module.exports = { runClaude, klartext, schalter, unbekannt };

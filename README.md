@@ -9,7 +9,7 @@ Voraussetzung: Claude Code ist installiert und angemeldet (`claude -p "Sag Hallo
 ## Neue Version veröffentlichen
 1. `version` in `package.json` erhöhen, z. B. auf `1.0.1`.
 2. Committen und auf `main` pushen.
-3. GitHub baut den Installer und legt das Release `v1.0.1` an. Installierte Apps holen sich das Update selbst (Prüfung beim Start und alle 4 Stunden, oder in den Einstellungen „Nach Updates suchen“).
+3. GitHub testet, baut den Installer, startet die gepackte App einmal zur Probe und veröffentlicht erst dann das Release `v1.0.1`. Scheitert etwas, erscheint kein Release. Installierte Apps holen sich das Update selbst (Prüfung beim Start und alle 4 Stunden, oder in den Einstellungen „Nach Updates suchen“).
 
 ## Entwickeln
 `npm install`, dann `npm start`. Lokal einen Installer bauen: `npm run dist` (nur unter Windows).
@@ -31,7 +31,7 @@ Voraussetzung: Claude Code ist installiert und angemeldet (`claude -p "Sag Hallo
 
 **Stelle anklicken:** Element in der Vorschau wählen, dann betrifft der nächste Wunsch genau diese Stelle.
 
-Claude Code läuft dabei ohne persönliche Notizen (CLAUDE.md, Gedächtnis), Erweiterungen und Werkzeuge.
+Claude Code läuft dabei ohne persönliche Notizen (CLAUDE.md, Gedächtnis), Erweiterungen und Werkzeuge. Meldet es beim Start doch Werkzeuge, bricht die App ab. Gebaute Seiten kommen weder in der Prüfung noch in der Vorschau ins Netz.
 
 ## Tests
 `npm test` prüft Ablauf (mit Testantworten statt Claude) und Prüfmaschine.
@@ -40,6 +40,7 @@ Claude Code läuft dabei ohne persönliche Notizen (CLAUDE.md, Gedächtnis), Erw
 - `engine.js` Ablauf und Aufträge an Claude
 - `inspector.js` Prüfung im unsichtbaren Browserfenster
 - `styles.js` feste Stilrichtungen
+- `schutz.js` sperrt das Netz für die Vorschau und hält das Fenster bei der eigenen Oberfläche
 - `index.html` Oberfläche (dieselbe Datei läuft auch als Artifact in Claude)
 - `main.js` Fenster, Auto-Update
 - `runner.js` ruft Claude Code auf und liest die Antwort als Stream

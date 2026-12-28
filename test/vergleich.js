@@ -1,4 +1,5 @@
 // electron test/vergleich.js <Zielordner> – baut dieselben Aufträge mit echtem Claude einmal nach den alten und einmal nach den freien Regeln.
+// Umgebung: AUFTRAEGE (mit | getrennt), VARIANTEN (alt,neu), NAME (Vorsilbe der Dateien), MODELL.
 // Verbraucht Kontingent (je Auftrag etwa 12 bis 18 Anfragen). Nur von Hand starten, gehört nicht zu npm test.
 const { app } = require('electron'), fs = require('fs'), path = require('path'), os = require('os');
 const { createEngine, SYSTEM, fuellen } = require('../engine'), { inspect } = require('../inspector'), { fotos } = require('../fotos'), { runClaude } = require('../runner'), { einbetten } = require('../schriften');
@@ -21,6 +22,6 @@ app.whenReady().then(async () => {
     fs.writeFileSync(path.join(ziel, 'ergebnis.json'), JSON.stringify(zeilen, null, 1), 'utf8');
   }
   // alt und neu eines Auftrags gleichzeitig, die Aufträge nacheinander
-  for (let i = 0; i < AUFTRAEGE.length; i++) await Promise.all([bau(i + 1, AUFTRAEGE[i], false), bau(i + 1, AUFTRAEGE[i], true)]);
+  for (let i = 0; i < AUFTRAEGE.length; i++) await Promise.all((process.env.VARIANTEN || 'alt,neu').split(',').map(x => bau((process.env.NAME || '') + (i + 1), AUFTRAEGE[i], x === 'neu')));
   console.log('Fertig nach ' + min(t0) + ' min: ' + ziel); app.exit(0);
 });
