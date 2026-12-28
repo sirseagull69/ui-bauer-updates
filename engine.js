@@ -117,7 +117,9 @@ const FREI = {}; FREI.website = `Das wird eine WEBSITE, die man liest und scroll
 - Texte klingen wie von diesem einen Betrieb oder Menschen geschrieben: konkrete Wörter aus dem Fach, keine Sätze, die auf jede andere Seite passen würden.
 - Bilder groß und randlos oder klar beschnitten, nie als kleine Vorschaubildchen in Karten.
 - Höchstens eine Sache zum Bedienen, und nur, wenn sie dem Besucher wirklich hilft.
-- Bewegung: eine einzige, ruhige Idee. Insgesamt höchstens etwa 18000 Zeichen Code.`;
+- Zeigen statt behaupten: Was der Betrieb kann oder anbietet, führt die Seite im Kleinen selbst vor, statt es nur zu beschreiben. Ein Maler zeigt eine Wand, die die Farbe wechselt, ein Buchungsdienst einen Termin, der sich mit einem Tipp buchen lässt, ein Softwarestudio eine kleine Sache, die wirklich funktioniert. Eine schmückende Form ohne Bedeutung (Kugel, Farbwolke, Verlauf) ist kein Ersatz dafür.
+- Substanz, wo ein Besucher sie sucht: Bietet jemand etwas an, stehen Preise oder Preisrahmen, Ablauf, Ort und ein Weg zum Kontakt da. Fehlt eine echte Angabe im Auftrag, steht ein deutlich markierter Platzhalter in eckigen Klammern wie [TELEFON], nie etwas Erfundenes.
+- Bewegung: eine einzige, ruhige Idee, die etwas erklärt (ein Vorher und Nachher, ein Ablauf beim Scrollen), nicht bloß schmückt. Insgesamt höchstens etwa 24000 Zeichen Code.`;
 FREI.app = `Das wird eine APP, die man bedient.
 - Beim Öffnen sieht man sofort, was zu tun ist, und der Anfangszustand ist schon nützlich gefüllt. Auf jedem Bildschirm gibt es eine Hauptsache, alles Weitere liegt einen Klick entfernt.
 - Dichte folgt der Aufgabe. Ein Werkzeug für jeden Tag darf viele Zeilen und eine richtige Tabelle zeigen, wenn Ausrichtung und Rangordnung stimmen. Ein Helfer für eine einzige Sache ist groß und einfach.
