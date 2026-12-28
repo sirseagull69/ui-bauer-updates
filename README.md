@@ -29,6 +29,8 @@ Voraussetzung: Claude Code ist installiert und angemeldet (`claude -p "Sag Hallo
 
 **Bilder dazu:** Fotos und Logo über den Knopf, per Ziehen oder Einfügen (höchstens 8). Im Code stehen sie als `bild-1.webp`, die Daten liegen auf dem Gerät und kommen beim Anzeigen, Kopieren und Speichern hinein.
 
+**Online stellen:** Lädt die fertige Seite zu Vercel hoch. Öffnen kann sie nur, wer bei Vercel mit deinem Konto angemeldet ist (Vercel Authentication, All Deployments). Ohne bestätigten Schutz geht nichts hoch. Den Schlüssel gibst du einmal ein, Windows verschlüsselt ihn.
+
 **Stelle anklicken:** Element in der Vorschau wählen, dann betrifft der nächste Wunsch genau diese Stelle.
 
 Claude Code läuft dabei ohne persönliche Notizen (CLAUDE.md, Gedächtnis), Erweiterungen und Werkzeuge. Meldet es beim Start doch Werkzeuge, bricht die App ab. Gebaute Seiten kommen weder in der Prüfung noch in der Vorschau ins Netz.
@@ -42,6 +44,7 @@ Claude Code läuft dabei ohne persönliche Notizen (CLAUDE.md, Gedächtnis), Erw
 - `styles.js` feste Stilrichtungen
 - `schutz.js` sperrt das Netz für die Vorschau und hält das Fenster bei der eigenen Oberfläche
 - `index.html` Oberfläche (dieselbe Datei läuft auch als Artifact in Claude)
+- `online.js` Hochladen zu Vercel, nur für den Besitzer sichtbar
 - `main.js` Fenster, Auto-Update
 - `runner.js` ruft Claude Code auf und liest die Antwort als Stream
 - `preload.js` Brücke zwischen Oberfläche und App
