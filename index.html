@@ -41,6 +41,9 @@ h1{font-size:clamp(44px,6.2vw,96px);font-weight:600;line-height:.96;letter-spaci
 #szene{position:relative;flex:1;min-height:400px;margin:0 calc(-1*max(20px,3vw)) 8px;overflow:hidden}#szF{position:absolute;inset:0;width:100%;height:100%}
 .fen{position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden;background:var(--flaeche);will-change:transform}.fen iframe{display:block;border:0;width:100%;height:100%;pointer-events:none}.fen iframe+iframe{position:absolute;inset:0;background:var(--flaeche);opacity:0;transition:opacity .6s}.fen button{z-index:3;position:absolute;inset:0;width:100%;height:100%}.fen button:focus-visible{outline:12px solid var(--ink);outline-offset:-14px}
 .sch{position:absolute;left:0;top:0;display:flex;align-items:center;justify-content:center;gap:12px;height:44px;font-size:16px;color:var(--mu);transition:opacity .4s}.sch b{font-weight:600;color:var(--ink);letter-spacing:-.02em}.sch b,.sch span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sch b{flex:none;max-width:60%}.sch.haupt b{font-size:20px}.sch .pill{flex:none;min-height:40px;background:var(--flaeche);color:var(--ink)}.sch .pill:hover{background:var(--ink);color:#fff}
+#punkte{position:absolute;top:50%;translate:0 -50%;max-height:100%;overflow:auto;scrollbar-width:none;display:grid;gap:4px;padding:4px 0;transition:opacity .5s}#punkte.zu{opacity:0;pointer-events:none}
+#punkte li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:12px;padding:9px 0;font-size:17px;line-height:1.35;letter-spacing:-.01em;color:var(--mu);overflow-wrap:anywhere;transition:color .4s}#punkte li::before{content:"";width:12px;height:12px;margin:5px 6px;border-radius:50%;background:var(--feld-rand);transition:background .3s,box-shadow .3s}
+#punkte .dran{color:var(--ink);font-weight:600}#punkte .dran::before{background:var(--glutwelt-2);box-shadow:0 0 0 5px color-mix(in srgb,var(--glutwelt-2) 26%,transparent)}#punkte .fertig{color:var(--ink)}#punkte .fertig::before{width:16px;height:8px;margin:5px 4px;border-radius:0;background:none;border:solid var(--gut);border-width:0 0 3px 3px;rotate:-45deg}
 #frage{position:absolute;left:0;top:0;width:100%;text-align:center;font-size:clamp(24px,2.3vw,36px);font-weight:600;letter-spacing:-.04em}#frage.neu span{display:inline-block;animation:auf .5s var(--weich)}
 #plan{position:absolute;display:flex;flex-direction:column;gap:.42em;font-size:clamp(23px,2.3vw,42px);font-weight:600;letter-spacing:-.04em;line-height:1.12;translate:0 -50%;overflow-wrap:break-word}#plan p{animation:auf .7s var(--weich) both}#plan p.leise{color:var(--mu);font-size:.66em;font-weight:450;letter-spacing:-.015em;line-height:1.35}#plan .fts{display:flex;gap:10px;margin-top:8px}#plan .fts img{width:clamp(76px,8vw,150px);aspect-ratio:4/3;object-fit:cover;border-radius:20px;animation:auf .6s calc(var(--j)*.09s) var(--weich) both;transition:opacity .5s,transform .6s var(--weich)}
 .unten{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:10px}#genug{animation:rein .5s var(--feder)}
@@ -97,7 +100,7 @@ form{position:sticky;bottom:14px;z-index:6;padding:12px;border-radius:40px;backg
 <div id="pop" popover><ol id="hist"></ol><div class="empty" id="histEmpty" hidden><canvas aria-hidden="true"></canvas><b>Noch nichts gebaut</b><span>Was du baust, liegt später hier.</span></div></div>
 <main id="vBuild">
   <section id="start"><div><h1>Was <b>bauen wir?</b></h1><p id="startP"></p><div id="note" role="status" hidden></div></div><canvas id="startF" aria-hidden="true"></canvas></section>
-  <section id="bau" hidden><p class="auftrag" id="bubble"></p><div class="kopfz"><h1 id="titel" role="status" aria-live="polite"></h1><span id="zeit" aria-label="Laufzeit"></span></div><div id="szene"><canvas id="szF" aria-hidden="true"></canvas><div id="frage" aria-hidden="true"></div><div id="plan"></div></div><div class="unten"><ol id="leiste"></ol><button class="kn or" id="genug" type="button" hidden>Reicht mir so</button><button class="kn weg" id="stopp" type="button">Zum Abbrechen halten</button></div></section>
+  <section id="bau" hidden><p class="auftrag" id="bubble"></p><div class="kopfz"><h1 id="titel" role="status" aria-live="polite"></h1><span id="zeit" aria-label="Laufzeit"></span></div><div id="szene"><canvas id="szF" aria-hidden="true"></canvas><div id="frage" aria-hidden="true"></div><div id="plan"></div><ol id="punkte" class="zu" aria-label="Was nachgebessert wird"></ol></div><div class="unten"><ol id="leiste"></ol><button class="kn or" id="genug" type="button" hidden>Reicht mir so</button><button class="kn weg" id="stopp" type="button">Zum Abbrechen halten</button></div></section>
   <div id="vorab" role="dialog" aria-modal="true" aria-label="Entwurf ausprobieren" hidden><div class="vk"><b></b><span>Der Rest läuft im Hintergrund weiter.</span><button class="kn" type="button">Zurück</button></div><div class="vf"></div></div>
   <section id="fertig" hidden><div class="fw"><canvas id="rahmen" aria-hidden="true"></canvas><div id="frame"><iframe id="pv" aria-label="Vorschau der gebauten Oberfläche" sandbox="allow-scripts allow-forms"></iframe></div></div><button class="kn" id="closeBig" type="button" hidden>Schließen</button>
     <div id="card"><div class="kn2"><h2 id="name"></h2></div><p class="auftrag" id="ask0" style="margin:0"></p><ul id="facts" hidden></ul><div id="alts" role="group" aria-label="Entwürfe" hidden></div>
@@ -385,27 +388,43 @@ function ziele(W, H){
     if (gross){ const z = box(B/2, L/2, B, L, sg); if (text) return Object.assign(z, eng ? {y:L*.27, R:Math.min(B*.34, L*.21)} : {x:B*.27, y:L/2, R:Math.min(B*.2, L*.4)}); return Object.assign(z, f.leer ? {y:L*.45, R:Math.min(B*.32, L*.36)} : {R:Math.min(B, L)*.36}); }
     const j = k++, m = n - 1; return Object.assign(eng ? box(W*(j + .5)/m, L + fuss/2, W/m, fuss, 10) : box(B + seite/2 - 18, H*(j + .5)/m, seite - 14, H/m, 17), {R:Math.min(seite || 200, (eng ? fuss : H/m))*.3}); });
 }
+// Beim Nachbessern treten die anderen Entwürfe zurück, daneben steht, was gerade behoben wird
+const punkteDa = () => { const x = rows[haupt]; return !!(x && x.punkte && x.punkte.length && pstep === (editing ? 2 : 4)); };
+let tour = 0, tourN = -1;
+const punkteText = x => { const n = x.punkte.filter(p => p.z === 'fertig').length, d = x.punkte.find(p => p.z === 'dran'); return !$('punkte').classList.contains('zu') || !d ? (n && x.doing !== 'Wird noch mal geprüft' ? n + ' von ' + x.punkte.length + ' erledigt' : x.doing || '') : d.t; };
+function punkteZeigen(){
+  const L = $('punkte'), x = rows[haupt], f = figs[haupt]; if (!punkteDa()){ if (tour){ clearTimeout(tour); tour = 0; } if (!x || !x.punkte) L.textContent = ''; return; }
+  const P = x.punkte, sig = P.map(p => p.t).join('|'), schaut = !x.zwischen && !x.marke && P.every(p => p.z === 'offen') && x.doing === 'Sieht sich die Stellen an';
+  if (L.dataset.sig !== sig || L.childNodes.length !== P.length){ L.dataset.sig = sig; L.replaceChildren(...P.map(p => { const li = document.createElement('li'); li.textContent = p.t; return li; })); tourN = -1; }
+  // Solange Claude noch überlegt, zeigt die Marke der Reihe nach, wo die Mängel sitzen
+  if (schaut && !tour){ const mit = P.map((p, i) => i).filter(i => P[i].ort && (P[i].ort.sel.length || P[i].ort.text.length)); if (mit.length){ tourN = mit[(mit.indexOf(tourN) + 1) % mit.length]; tour = setTimeout(() => { tour = 0; if (phase === 'gen') renderGen(); }, 3500); } } else if (!schaut){ clearTimeout(tour); tour = 0; tourN = -1; }
+  [...L.children].forEach((li, i) => { const k = P[i].z === 'offen' && i === tourN ? 'dran' : P[i].z; if (li.className !== k){ li.className = k; if (k === 'dran') L.scrollTo({top:li.offsetTop - L.clientHeight/2, behavior:ruhig() ? 'auto' : 'smooth'}); } });
+  if (!f || !f.da) return; const m = x.marke || (tourN >= 0 ? P[tourN].ort : null), ms = JSON.stringify(m), jetzt = performance.now();
+  if (x.zwischen && x.zwischen !== f.zw){ f.zw = x.zwischen; const st = h => [...new DOMParser().parseFromString(themed(h), 'text/html').querySelectorAll('style')].map(s => s.textContent), a = f.css || st(x.part), b = st(x.zwischen); if (a.length === b.length){ const d = a.map((t, i) => [t, b[i]]).filter(q => q[0] !== q[1]); if (d.length) senden(f, {css:d}); f.css = b; } }
+  if (ms !== f.ms){ if (m && jetzt - (f.mz || 0) < 1100){ clearTimeout(f.mt); f.mt = setTimeout(() => { if (phase === 'gen') renderGen(); }, 1150 - jetzt + f.mz); } else { f.ms = ms; f.mz = jetzt; senden(f, {marke:m, ruhig:ruhig()}); } }
+}
 function setze(f, z, k){ ['x','y','w','h','R','ring','rund'].forEach(n => f[n] = f[n] === undefined ? z[n] : f[n] + (z[n] - f[n])*k); }
 function draw(){
   if (phase !== 'gen'){ anim = 0; szZ = 0; return; } anim = requestAnimationFrame(draw); const vor = performance.now(); if (szZ && vor - szZ < Math.min(100, szK*2)) return; // langsame Geräte malen seltener, der Bau hat Vorrang
   const sek = Math.floor((Date.now() - t0)/1000), uhr = Math.floor(sek/60) + ':' + String(sek % 60).padStart(2, '0'); if ($('zeit').textContent !== uhr) $('zeit').textContent = uhr;
   const jetzt = performance.now(), dt = Math.min(.05, szZ ? (jetzt - szZ)/1000 : 0); szZ = jetzt; uhrT(jetzt); const still = ruhig(), t = still ? 9 : heroT, F = flaeche($('szF')); if (!F || !figs.length) return;
-  const Z = ziele(F.W, F.H), k = still ? 1 : 1 - Math.exp(-dt*4.4), [gw, gh] = GR(), eng = F.W < 760;
+  const PK = punkteDa(), Z = ziele(F.W, F.H), k = still ? 1 : 1 - Math.exp(-dt*4.4), [gw, gh] = GR(), eng = F.W < 760;
+  { const z = Z[haupt], L = $('punkte'); let platz = 0; if (PK && !eng && z){ if (figs.length < 2){ const frei = F.W - z.w - 2*z.ring; z.x = Math.min(z.x, z.w/2 + z.ring + Math.max(0, (frei - 330)/2)); } const x = z.x + z.w/2 + z.ring + 30; platz = Math.min(330, F.W - x - 20); if (platz >= 170){ L.style.left = x + 'px'; L.style.width = platz + 'px'; L.style.top = L.style.translate = L.style.maxHeight = ''; } } else if (PK && z){ const y = z.y + z.h/2 + z.ring + 54, h = F.H - y; if (h >= 60){ platz = 170; Object.assign(L.style, {left:'24px', width:F.W - 48 + 'px', top:y + 'px', translate:'none', maxHeight:h + 'px'}); } } L.classList.toggle('zu', platz < 170); }
   const text = $('plan'), Q = $('frage'), voll = text.childNodes.length > 0, h = figs[haupt] || figs[0], hx = rows[haupt] || {};
   figs.map((f,i) => i).sort((a, b) => (a === haupt) - (b === haupt)).forEach(i => { const f = figs[i], x = rows[i] || {}; setze(f, Z[i], k);
-    const auf = x.part && f.da ? 1 : 0; f.q0 += still ? auf - f.q0 : Math.max(-dt*1.1, Math.min(dt*1.1, auf - f.q0)); f.q = weich(klemm(f.q0)); f.a += ((x.state === 'ausgefallen' ? .3 : 1) - f.a)*k;
+    const auf = x.part && f.da ? 1 : 0; f.q0 += still ? auf - f.q0 : Math.max(-dt*1.1, Math.min(dt*1.1, auf - f.q0)); f.q = weich(klemm(f.q0)); f.a += ((PK && i !== haupt ? 0 : x.state === 'ausgefallen' ? .3 : 1) - f.a)*k;
     if (x.think && x.think !== f.th && !still){ f.th = x.think; f.wel = f.wel.concat(t).slice(-3); }
     maleForm(F.c, f, t + i*1.7*(f.leer ? 0 : 1) - (f.leer ? 0 : i*1.7));
-    if (!f.fen) return; const s = f.w/gw, S = f.fen.style; S.transform = 'translate(' + (f.x - f.w/2) + 'px,' + (f.y - f.h/2) + 'px) scale(' + s + ')'; S.visibility = f.q > .01 ? 'visible' : 'hidden'; S.opacity = klemm(f.q*3); S.zIndex = i === haupt ? 2 : 1;
+    if (!f.fen) return; const s = f.w/gw, S = f.fen.style, weg = PK && i !== haupt; S.transform = 'translate(' + (f.x - f.w/2) + 'px,' + (f.y - f.h/2) + 'px) scale(' + s + ')'; S.visibility = f.q > .01 ? 'visible' : 'hidden'; S.opacity = klemm(f.q*3)*(PK || f.a < .99 && x.state !== 'ausgefallen' ? f.a : 1); S.zIndex = i === haupt ? 2 : 1;
     if (f.q < .999) S.clipPath = 'polygon(' + umriss(f, f.R*.5, 0, FLUSS[0], t*.12).map(p => ((p[0] - f.x + f.w/2)/s).toFixed(1) + 'px ' + ((p[1] - f.y + f.h/2)/s).toFixed(1) + 'px').join() + ')'; else { S.clipPath = 'none'; S.borderRadius = f.rund/s + 'px'; }
-    const e = f.sch.style, br = Math.max(f.w, i === haupt ? 300 : 150), unten = f.y + (f.h/2 + f.ring + 2)*f.q + f.R*1.2*(1 - f.q); e.width = br + 'px'; e.transform = 'translate(' + Math.max(4, Math.min(F.W - br - 4, f.x - br/2)) + 'px,' + Math.min(F.H - 44, unten) + 'px)'; e.zIndex = 3; e.opacity = i === haupt && !x.part ? 0 : 1; });
+    const e = f.sch.style, br = Math.max(f.w, i === haupt ? 300 : 150), unten = f.y + (f.h/2 + f.ring + 2)*f.q + f.R*1.2*(1 - f.q); e.width = br + 'px'; e.transform = 'translate(' + Math.max(4, Math.min(F.W - br - 4, f.x - br/2)) + 'px,' + Math.min(F.H - 44, unten) + 'px)'; e.zIndex = 3; e.opacity = weg || i === haupt && !x.part ? 0 : 1; });
   if (h.leer && !voll){ const q = FRAGEN[Math.floor(sek/3) % FRAGEN.length]; if (Q.dataset.q !== q){ Q.dataset.q = q; const sp = document.createElement('span'); sp.textContent = q; Q.replaceChildren(sp); Q.className = 'neu'; } Q.style.transform = 'translate(' + (h.x - F.W/2) + 'px,' + Math.min(F.H - 50, h.y + h.R*1.2 + 10) + 'px)'; } Q.hidden = !(h.leer && !voll);
   text.hidden = !voll || !!hx.part; if (!text.hidden){ const B = F.W - (figs.length > 1 && !eng ? Math.min(300, Math.max(210, F.W*.19)) : 0); Object.assign(text.style, eng ? {left:'24px', width:F.W - 48 + 'px', top:F.H*(figs.length > 1 ? .58 : .7) + 'px'} : {left:B*.52 + 'px', width:B*.44 + 'px', top:F.H/2 + 'px'}); }
   szK += (performance.now() - vor - szK)*.1;
 }
 // Die Seite wächst in einem Rahmen, der bleibt: neue Teile werden eingesetzt, nichts lädt neu, nichts flackert. Skripte der Seite laufen hier nicht.
 const LIVE = '(' + (() => {
-  const WEG = 'script,link,base,meta,noscript,iframe,object,embed'; let bilder = [], ziel = 0, y = 0, frisch = [], letzt = null, zeiger = null, zx = 0, zy = 0, px = 0, py = 0, leer = true;
+  const WEG = 'script,link,base,meta,noscript,iframe,object,embed'; let marke = null, mEl = null, mr = null, bilder = [], ziel = 0, y = 0, frisch = [], letzt = null, zeiger = null, zx = 0, zy = 0, px = 0, py = 0, leer = true;
   const blob = d => { const b = atob(d.slice(d.indexOf(',') + 1)), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return URL.createObjectURL(new Blob([u], {type:d.slice(5, d.indexOf(';'))})); };
   const attr = (a, b) => { for (const x of [...a.attributes]) if (!b.hasAttribute(x.name)) a.removeAttribute(x.name); for (const x of b.attributes) if (a.getAttribute(x.name) !== x.value) try { a.setAttribute(x.name, x.value); } catch(e){} };
   const morph = (a, b, kopf) => { const x = [...a.childNodes], z = [...b.childNodes].filter(n => !(n.nodeType === 1 && n.matches(WEG)));
@@ -413,18 +432,27 @@ const LIVE = '(' + (() => {
       if (o && o.nodeType === n.nodeType && o.nodeName === n.nodeName){ if (n.nodeType === 1){ attr(o, n); morph(o, n, kopf); } else if (o.data !== n.data){ o.data = n.data; if (!kopf && n.data.trim() && a.nodeName !== 'STYLE'){ letzt = a; frisch.push([a, 1]); } } return; }
       const c = document.importNode(n, true); if (c.querySelectorAll) c.querySelectorAll(WEG).forEach(q => q.remove()); if (o) o.replaceWith(c); else a.append(c); if (!kopf && c.nodeType === 1 && c.nodeName !== 'STYLE'){ letzt = c; frisch.push([c, 0]); } });
     x.slice(z.length).forEach(n => n.remove()); };
+  // Die Stelle, an der gerade nachgebessert wird: erst nach Auswahl, dann nach Text, immer das kleinste sichtbare Stück
+  let mRuhig = false; const norm = t => String(t || '').replace(/\s+/g, ' ').trim().toLowerCase(), da = e => { const q = e.getBoundingClientRect(); return q.width > 3 && q.height > 3 && q.bottom + scrollY > 0 && (!e.checkVisibility || e.checkVisibility({opacityProperty:true, visibilityProperty:true})); };
+  const finde = q => { for (const s of q.sel || []) try { const e = [...document.body.querySelectorAll(s)].find(x => x !== marke && !x.matches(WEG) && da(x)); if (e) return e; } catch(e){}
+    for (const t of (q.text || []).map(norm)) if (t.length > 1){ let best = null; document.body.querySelectorAll('*').forEach(e => { if (!e.matches(WEG + ',style') && norm(e.innerText || e.getAttribute('aria-label')).includes(t) && da(e)) best = !best || best.contains(e) ? e : best; }); if (best) return best; } return null; };
   const hoch = () => Math.max(0, document.documentElement.scrollHeight - innerHeight);
   addEventListener('message', e => { if (e.source !== parent || !e.data) return; const m = e.data; if (m.bilder) bilder = m.bilder.map(d => d ? blob(d) : '');
     if (m.html){ const d = new DOMParser().parseFromString(m.html.replace(/(?:\.?\/)?\bbild-(\d+)\.webp/g, (q, n) => bilder[n - 1] || q), 'text/html'); frisch = []; letzt = null; const w = document.documentElement; attr(w, d.documentElement); w.setAttribute('data-theme', m.theme);
       const k = document.head.querySelector('[data-g]'); if (k) k.remove(); morph(document.head, d.head, true); attr(document.body, d.body); morph(document.body, d.body, false); if (k) document.head.append(k);
       if (!m.ruhig) frisch.forEach(([n, alt]) => { if (!alt) n.animate([{opacity:0, transform:leer ? 'none' : 'translateY(26px)'},{opacity:1, transform:'none'}], {duration:750, easing:'cubic-bezier(.2,.85,.25,1)'}); });
       if (document.body.childNodes.length) leer = false; if (letzt && letzt.isConnected) ziel = letzt.getBoundingClientRect().bottom + scrollY - innerHeight*.82; }
+    if (m.css) m.css.forEach(([a, b]) => { const s = [...document.querySelectorAll('style')].find(x => x.textContent === a); if (s) s.textContent = b; });
+    if (m.marke !== undefined){ const e = m.marke && finde(m.marke); if (!m.marke) mEl = null; else if (e){ mEl = e; if (zeiger) zeiger.style.opacity = 0; const q = e.getBoundingClientRect(); ziel = q.top + scrollY - (q.height > innerHeight*.7 ? innerHeight*.12 : (innerHeight - q.height)/2); }
+      if (mEl && !marke){ marke = document.createElement('div'); marke.style.cssText = 'all:initial;position:fixed;left:0;top:0;box-sizing:border-box;border:5px solid #ff7038;border-radius:20px;box-shadow:0 0 0 4px rgba(255,255,255,.85),inset 0 0 0 3px rgba(255,255,255,.6);opacity:0;z-index:2147483645;pointer-events:none;transition:opacity .4s'; document.documentElement.append(marke); } if (marke) marke.style.opacity = mEl ? 1 : 0; mRuhig = m.ruhig; }
     if (m.oben) { ziel = 0; if (zeiger) zeiger.style.opacity = 0; }
     if (m.klick){ if (!zeiger){ zeiger = document.createElement('div'); zeiger.style.cssText = 'all:initial;position:fixed;left:0;top:0;width:54px;height:54px;z-index:2147483647;pointer-events:none;transition:opacity .4s'; zeiger.innerHTML = '<svg viewBox="0 0 24 24" width="54" height="54"><path d="M5 3l14 8.2-6.3 1.5L9.6 19z" fill="#231512" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/></svg>'; document.documentElement.append(zeiger); px = innerWidth/2; py = innerHeight/2; }
       zeiger.style.opacity = 1; zx = m.klick[0]*innerWidth; zy = Math.min(m.klick[1]*innerHeight, document.documentElement.scrollHeight); ziel = zy - innerHeight*.5;
       const k = document.createElement('div'); k.style.cssText = 'all:initial;position:absolute;width:80px;height:80px;margin:-40px;border-radius:50%;background:rgba(255,112,56,.5);pointer-events:none;z-index:2147483646;left:' + zx + 'px;top:' + zy + 'px'; document.documentElement.append(k); k.animate([{transform:'scale(.2)', opacity:1},{transform:'scale(1.3)', opacity:0}], 620).onfinish = () => k.remove(); }
   });
-  const lauf = () => { if (!document.documentElement) return requestAnimationFrame(lauf); const g = Math.max(0, Math.min(ziel, hoch())); if (Math.abs(g - y) > .4 || Math.abs(scrollY - y) > 1){ y += (g - y)*.075; scrollTo({top:y, behavior:'instant'}); } if (zeiger){ px += (zx - px)*.22; py += (zy - y - py)*.22; zeiger.style.transform = 'translate(' + (px - 10) + 'px,' + (py - 6) + 'px)'; } requestAnimationFrame(lauf); }; lauf();
+  const lauf = () => { if (!document.documentElement) return requestAnimationFrame(lauf); const g = Math.max(0, Math.min(ziel, hoch())); if (Math.abs(g - y) > .4 || Math.abs(scrollY - y) > 1){ y += (g - y)*.075; scrollTo({top:y, behavior:'instant'}); } if (zeiger){ px += (zx - px)*.22; py += (zy - y - py)*.22; zeiger.style.transform = 'translate(' + (px - 10) + 'px,' + (py - 6) + 'px)'; }
+    if (mEl && marke){ if (!mEl.isConnected){ mEl = null; marke.style.opacity = 0; } else { const q = mEl.getBoundingClientRect(), z = [Math.max(6, q.left - 14), q.top - 14, Math.min(innerWidth - 6, q.right + 14), q.bottom + 14]; mr = mr && !mRuhig ? mr.map((v, i) => v + (z[i] - v)*(i % 2 ? .22 : .16)) : z; marke.style.transform = 'translate(' + mr[0] + 'px,' + mr[1] + 'px)'; marke.style.width = Math.max(0, mr[2] - mr[0]) + 'px'; marke.style.height = Math.max(0, mr[3] - mr[1]) + 'px'; } }
+    requestAnimationFrame(lauf); }; lauf();
 }).toString() + ')()';
 function fenster(f, i){
   const [w, h] = GR(), n = document.createElement('div'), r = document.createElement('iframe'), b = document.createElement('button'), s = document.createElement('div'), z = Math.random().toString(36).slice(2); n.className = 'fen'; n.style.cssText = 'width:' + w + 'px;height:' + h + 'px;visibility:hidden';
@@ -472,13 +500,14 @@ function renderGen(){
   if (!rows.length && plan && plan.farben && plan.farben.length > 1 && figs[0]) figs[0].P = schichten(plan.farben, farben());
   planZeilen();
   rows.forEach((x,i) => { const f = figs[i], z = x.state; if (!f || !f.fen) return;
-    if (x.part && x.part !== f.lp && f.da){ const erst = !f.lp; f.lp = x.part; if (z === 'baut') senden(f, {html:x.part, theme, ruhig:ruhig()}); else echt(f, x.part); }
+    if (x.part && x.part !== f.lp && f.da){ f.lp = x.part; f.css = f.zw = f.ms = null; if (z === 'baut') senden(f, {html:x.part, theme, ruhig:ruhig()}); else echt(f, x.part); }
     if (z !== f.z){ if (f.z === 'baut' || z === 'geprüft') senden(f, {oben:1}); f.z = z; }
     if (x.punkt && x.punkt !== f.pu){ f.pu = x.punkt; if (!ruhig()) senden(f, {klick:x.punkt}); }
-    f.nimm.hidden = i === haupt; f.sch.classList.toggle('haupt', i === haupt); f.sb.textContent = x.name; f.sp.hidden = !(i === haupt && x.part && z !== 'baut' && z !== 'ausgefallen' && !editing && pstep !== 3);
+    f.nimm.hidden = i === haupt || punkteDa(); f.sch.classList.toggle('haupt', i === haupt); f.sb.textContent = x.name; f.sp.hidden = !(i === haupt && !(punkteDa() && innerWidth < 760) && x.part && z !== 'baut' && z !== 'ausgefallen' && !editing && pstep !== 3);
     const g = x.found ? x.found + (x.found === 1 ? ' Mangel gefunden' : ' Mängel gefunden') : 'alles sauber';
-    const s = z === 'geprüft' ? g : z === 'baut' ? (i === haupt ? '' : x.baut || 'überlegt noch') : z === 'ausgewählt' ? (pstep === 4 && x.doing || 'der beste') : z === 'ausgefallen' ? 'ausgefallen' : x.doing || z || ''; if (f.ss.textContent !== s) f.ss.textContent = s; });
+    const s = z === 'geprüft' ? g : z === 'baut' ? (i === haupt ? '' : x.baut || 'überlegt noch') : i === haupt && punkteDa() ? punkteText(x) : z === 'ausgewählt' ? (pstep === 4 && x.doing || 'der beste') : z === 'ausgefallen' ? 'ausgefallen' : x.doing || z || ''; if (f.ss.textContent !== s) f.ss.textContent = s; });
   const hx = rows[haupt], frei = t => t.replace(/\*/g, ''), tt = line ? frei(line) : (editing ? ['Wird *geändert.*','Wird *geprüft.*','*Kleinigkeiten* noch.'][pstep] : PRO ? ['Erst mal *nachdenken.*', hx && hx.state === 'baut' ? hx.baut ? frei(hx.baut) + (/“$/.test(hx.baut) ? '' : '.') : 'Überlegt sich *den Aufbau.*' : rows.length > 1 ? 'Die Entwürfe *entstehen.*' : 'Der Entwurf *entsteht.*','*Jeder Knopf* wird geklickt.','Welcher ist *der beste?*','Jetzt der *Feinschliff.*'][pstep] : ['Erst mal *nachdenken.*','Wird *gebaut.*','Fast *fertig.*'][pstep]); if ($('titel').title !== frei(tt)){ fett($('titel'), tt); $('titel').title = frei(tt); $('titel').className = ''; void $('titel').offsetWidth; $('titel').className = 'neu'; }
+  punkteZeigen();
   if (!anim) anim = requestAnimationFrame(draw);
 }
 function render(reload){
@@ -523,7 +552,7 @@ function onEvent(m){
     rettung.entwuerfe.push({nr:m.nr, name:(r && r.name) || 'Entwurf ' + m.nr, html:m.part}); rettung.bilder = genBilder.slice();
     genBilder.forEach(id => { const b = BILD.get(id); if (b) bdbTx(s => s.put(b)); }); retten(); }
   if (m.stage === 'picked'){ const r = rows.find(x => x.nr === m.nr); if (r) r.state = 'ausgewählt'; }
-  if (m.stage === 'repair') line = m.issues + (m.issues === 1 ? ' Punkt wird' : ' Punkte werden') + ' nachgebessert.';
+  if (m.stage === 'repair'){ line = m.issues + (m.issues === 1 ? ' Punkt wird' : ' Punkte werden') + ' nachgebessert.'; rows.forEach(x => { x.punkte = x.marke = x.zwischen = null; }); const k = rows.findIndex(x => x.state === 'ausgewählt'); if (k >= 0){ haupt = k; gewaehlt = false; } }
   if (phase === 'gen') renderGen();
 }
 async function make(kind, opts){

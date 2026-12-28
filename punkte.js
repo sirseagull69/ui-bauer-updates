@@ -1,0 +1,58 @@
+// Was beim Nachbessern gerade behoben wird: Mängel in einfachen Worten, dazu die Stelle auf der Seite.
+const WORTE = {
+  breit: 'Die Seite ist breiter als der Bildschirm', leer: 'Die Seite zeigt fast keinen Text', kontrast: 'Schrift ist schlecht zu lesen', klein: 'Schrift ist zu klein', dicht: 'Zu viel kleiner Text',
+  schnitt: 'Text ist abgeschnitten', tippen: 'Zu klein zum Tippen', name: 'Ein Knopf hat keine Beschriftung', lorem: 'Blindtext steht noch da', ueberlappt: 'Text liegt übereinander', raus: 'Text ragt aus seinem Kasten',
+  treppe: 'Zeilen sind schief eingerückt', halbleer: 'Rechts bleibt zu viel leer', weg: 'Ein Link führt aus der Seite heraus', thema: 'Die dunkle Fassung stimmt noch nicht', tot: 'Knöpfe reagieren nicht', dialog: 'Ein Browser-Fenster springt auf',
+  haengt: 'Die Seite bleibt hängen', js: 'Ein Fehler im Programm der Seite', netz: 'Die Seite lädt etwas aus dem Internet', funk: 'Die Seite will ins Internet', voll: 'Der erste Bildschirm ist zu voll', rang: 'Die Hauptüberschrift ist zu klein',
+  groessen: 'Zu viele verschiedene Schriftgrößen', bild: 'Dein Bild fehlt noch'
+};
+const MIT_TEXT = /^(kontrast|klein|schnitt|tippen|ueberlappt|raus|tot|treppe)$/;
+const knapp = (s, n) => { s = String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); return s.length <= n ? s : s.slice(0, n).replace(/\s+\S*$/, '').replace(/[,;:.]$/, '') + ' …'; };
+const zitate = t => [...String(t).matchAll(/„([^“]+)“/g)].map(m => m[1].replace(/\s*…$/, '').trim()).filter(x => x.length > 1);
+const vorn = t => (/^(Handy|Dunkel): /.exec(t) || [])[1] || '';
+
+// Gemessener Mangel: kurzer Satz und Hinweise, wo er sitzt
+function einfach(i) {
+  const v = vorn(i.text), z = zitate(i.text), w = WORTE[i.k] || knapp(String(i.text).replace(/^(Handy|Dunkel): /, ''), 70);
+  const sel = [...String(i.text).matchAll(/<([a-z][\w-]*)(?: id=([\w-]+)| class=([\w-]+))?>/g)].map(m => m[1] + (m[2] ? '#' + m[2] : m[3] ? '.' + m[3] : '')).filter(s => /[#.]/.test(s));
+  return { t: w + (v === 'Handy' && i.k !== 'tippen' ? ' (Handy)' : v === 'Dunkel' ? ' (dunkle Fassung)' : '') + (z.length && MIT_TEXT.test(i.k) ? ': „' + knapp(z[0], 28) + '“' : ''), z: 'offen', ort: { sel: sel.slice(0, 3), text: z.slice(0, 3) } };
+}
+// Alle Punkte einer Runde. voll geht an Claude, der Rest an die Oberfläche.
+function punkteVon(issues, flaws) {
+  return (issues || []).map(i => Object.assign(einfach(i), { voll: (i.hard ? '[schwer] ' : '') + i.text, k: i.k, v: vorn(i.text) }))
+    .concat((flaws || []).map(f => { const o = typeof f === 'string' ? { text: f } : f, s = knapp(o.stelle, 60).replace(/\s*…$/, ''); return { t: knapp(o.kurz || String(o.text).split(/[.;:](?=\s)/)[0], 70).replace(/\.$/, ''), z: 'offen', ort: { sel: [], text: s.length > 1 ? [s] : zitate(o.text).slice(0, 2) }, voll: o.text, k: '' }; }));
+}
+const anzeige = l => l.map(({ t, z, ort }) => ({ t, z, ort }));
+
+// Wo greift eine Änderung? Auswahl aus dem Stil oder die Marke und der Text im Inhalt
+function ort(html, find) {
+  const sel = [], text = [], at = html.indexOf(find.trim()), davor = at < 0 ? '' : html.slice(0, at), offen = w => davor.lastIndexOf('<' + w) > davor.lastIndexOf('</' + w);
+  if (at >= 0 && offen('style')) {
+    const auf = davor.lastIndexOf('{'), teil = auf > davor.lastIndexOf('}') ? davor.slice(0, auf).split(/[{};]|\*\/|>\s*\n/).pop() + '{' : '';
+    for (const m of (teil + find).matchAll(/([^{};]+)\{/g)) for (let s of m[1].replace(/\/\*[\s\S]*?\*\//g, '').split(',')) {
+      s = s.replace(/::?[\w-]+(\([^)]*\))?/g, '').replace(/\[data-theme[^\]]*\]/g, '').trim(); if (s && !/^@|^(html|body|\*|from|to|[\d.]+%)$|[()]/.test(s) && !sel.includes(s)) sel.push(s); }
+  } else if (at >= 0 && offen('script')) { for (const m of find.matchAll(/(?:getElementById\(\s*['"]|querySelector\(\s*['"]#)([\w-]+)/g)) sel.push('#' + m[1]); }
+  else {
+    for (const m of find.matchAll(/<([a-z][\w-]*)\b([^>]*)>/gi)) { const id = /\bid=["']?([\w-]+)/.exec(m[2]), c = /\bclass=["']?([\w-]+)/.exec(m[2]); if (id) sel.push('#' + id[1]); else if (c) sel.push(m[1].toLowerCase() + '.' + c[1]); else if (/^(h1|nav|header|footer|main)$/i.test(m[1])) sel.push(m[1].toLowerCase()); if (sel.length) break; }
+    const t = find.replace(/<[^>]*>/g, '\n').split('\n').map(x => x.replace(/&[a-z]+;/g, ' ').trim()).filter(x => x.length > 3 && !/[<>{}=]/.test(x)); if (t.length) text.push(knapp(t[0], 60).replace(/\s*…$/, ''));
+  }
+  return { sel: sel.slice(0, 4), text };
+}
+
+// Liest mit, während Claude die Änderungsblöcke schreibt: welcher Punkt ist dran, welche sind durch, wo sitzt die Stelle?
+function mitlesen(t, html, liste) {
+  const nr = s => { const m = [...s.matchAll(/PUNKTE?\s*:?\s*(\d+(?:\s*(?:,|und)\s*\d+)*)/gi)].pop(); return m ? m[1].match(/\d+/g).map(x => x - 1).filter(x => liste[x]) : null; };
+  const teile = t.split(/<{5,}\s*SUCHEN[^\n]*\n/), gesehen = new Set(); let dran = nr(teile[0]) || [], marke = null, fertig = 0;
+  for (let i = 1; i < teile.length; i++) {
+    const [block, ...rest] = teile[i].split(/>{5,}\s*ERSETZEN/), zu = rest.length > 0, f = /^([\s\S]*?)\r?\n={5,}/.exec(block);
+    if (f) marke = ort(html, f[1]); if (!zu) continue; fertig++;
+    const n = nr(rest.join('')); if (n || i < teile.length - 1) { const alt = dran; dran = n || []; alt.forEach(x => dran.includes(x) || gesehen.add(x)); }
+  }
+  if (marke && dran.length) { const o = liste[dran[0]].ort; marke = { sel: marke.sel.concat(o.sel), text: marke.text.concat(o.text) }; }
+  return { fertig, marke, punkte: liste.map((p, i) => Object.assign({}, p, { z: gesehen.has(i) ? 'fertig' : dran.includes(i) ? 'dran' : 'offen' })) };
+}
+// Nach der neuen Prüfung zählt die Messung, nicht was Claude behauptet
+const nachgemessen = (liste, issues) => liste.map(p => Object.assign({}, p, { z: p.k ? (issues.some(i => i.k === p.k && vorn(i.text) === p.v) ? 'offen' : 'fertig') : p.z === 'offen' ? 'offen' : 'fertig' }));
+
+const REGEL = 'Schreib direkt vor jeden Änderungsblock eine eigene Zeile „PUNKT n“ mit der Nummer des Punkts, den er behebt, bei mehreren „PUNKT 2, 5“. Alle Blöcke zu einem Punkt stehen direkt nacheinander.';
+module.exports = { punkteVon, anzeige, mitlesen, nachgemessen, ort, einfach, REGEL };
