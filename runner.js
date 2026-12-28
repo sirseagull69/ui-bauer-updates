@@ -32,7 +32,7 @@ function once({ input, images, model, effort, sysFile, cwd, onText, onThink, onM
     let text = '', buf = '', err = '', result = null, done = false;
     let wache; const finish = v => { if (!done) { done = true; clearTimeout(wache); resolve(v); } }; end = finish;
     const lebt = () => { clearTimeout(wache); if (!done) wache = setTimeout(() => { finish({ error: 'Claude hat sechs Minuten lang nicht geantwortet. Versuch es noch mal.' }); kill(); }, STILL); }; lebt();
-    try { child = spawn('claude ' + args.join(' '), { shell: true, cwd, windowsHide: true, env: Object.assign({}, process.env, SAUBER, { CLAUDE_CODE_EFFORT_LEVEL: effort || 'high' }) }); }
+    try { child = spawn('claude ' + args.join(' '), { shell: true, cwd, windowsHide: true, env: Object.assign({}, process.env, SAUBER, effort ? { CLAUDE_CODE_EFFORT_LEVEL: effort } : {}) }); }
     catch (e) { return finish({ error: 'Claude Code ließ sich nicht starten: ' + e.message }); }
     const line = l => {
       if (!l.trim()) return;
