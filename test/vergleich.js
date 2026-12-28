@@ -1,10 +1,10 @@
 // electron test/vergleich.js <Zielordner> – baut dieselben Aufträge mit echtem Claude einmal nach den alten und einmal nach den freien Regeln.
-// Umgebung: AUFTRAEGE (mit | getrennt), VARIANTEN (alt,neu), NAME (Vorsilbe der Dateien), MODELL.
+// Umgebung: AUFTRAEGE (mit | getrennt), VARIANTEN (alt,neu), NAME (Vorsilbe der Dateien), MODUS (strong oder fast), MODELL (leer = wie in der App: Opus, bei „Schnell“ baut Sonnet).
 // Verbraucht Kontingent (je Auftrag etwa 12 bis 18 Anfragen). Nur von Hand starten, gehört nicht zu npm test.
 const { app } = require('electron'), fs = require('fs'), path = require('path'), os = require('os');
 const { createEngine, SYSTEM, fuellen } = require('../engine'), { inspect } = require('../inspector'), { fotos } = require('../fotos'), { runClaude } = require('../runner'), { einbetten } = require('../schriften');
 const AUFTRAEGE = (process.env.AUFTRAG_DATEI ? [fs.readFileSync(process.env.AUFTRAG_DATEI, 'utf8').trim()] : process.env.AUFTRAEGE ? process.env.AUFTRAEGE.split('|') : ['Website für eine kleine Bäckerei in Köln-Ehrenfeld', 'website für softwareentwickler im glas lock', 'Seite für einen Tischtennisverein mit Trainingszeiten']);
-const ziel = path.resolve(process.argv.slice(2).find(a => !/^-/.test(a) && !/vergleich\.js$/.test(a) && a !== '.') || 'vergleich-ergebnis'), model = process.env.MODELL || 'claude-opus-5-6';
+const ziel = path.resolve(process.argv.slice(2).find(a => !/^-/.test(a) && !/vergleich\.js$/.test(a) && a !== '.') || 'vergleich-ergebnis'), model = process.env.MODELL || '', modus = process.env.MODUS === 'fast' ? 'fast' : 'strong';
 app.on('window-all-closed', () => {});
 app.whenReady().then(async () => {
   fs.mkdirSync(ziel, { recursive: true }); const work = fs.mkdtempSync(path.join(os.tmpdir(), 'gnista-')), sysFile = path.join(work, 'system.txt'); fs.writeFileSync(sysFile, SYSTEM, 'utf8');
@@ -14,7 +14,7 @@ app.whenReady().then(async () => {
     const ask = async o => { anfragen++; return runClaude(Object.assign({ model, sysFile, cwd: work }, o)).promise; };
     const eng = createEngine({ ask, inspect: (h, on) => inspect(einbetten(h), null, on), fotos: s => fotos(s), emit: m => { if (/^(plan|draft|judge|picked|repair|done)$/.test(m.stage)) console.log(min(t0) + ' min  ' + name + ': ' + m.stage + (m.why ? ' – ' + m.why : '')); } });
     try {
-      const o = { ask: auftrag, device: 'desktop', mode: 'strong', style: 'auto', fotos: true, frei }, r = await eng.build(o), html = einbetten(fuellen(r.best.html, o.bilder));
+      const o = { ask: auftrag, device: 'desktop', mode: modus, style: 'auto', fotos: true, frei, model }, r = await eng.build(o), html = einbetten(fuellen(r.best.html, o.bilder));
       fs.writeFileSync(path.join(ziel, name + '.html'), html, 'utf8');
       const rep = await inspect(html); rep.shots.forEach((s, i) => fs.writeFileSync(path.join(ziel, name + '-' + s.kind + '-' + i + '.jpg'), Buffer.from(s.data, 'base64')));
       zeilen.push({ name, auftrag, frei, punkte: r.best.score, grund: r.best.why, maengel: r.best.issues, stil: r.stil, masse: r.masse || null, andere: r.others.map(x => x.name + ' ' + x.score), anfragen, minuten: Number(min(t)), zeichen: r.best.html.length });

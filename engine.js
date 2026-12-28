@@ -166,11 +166,15 @@ function stand(t) {
   return x ? 'Baut „' + kurz(x, 42) + '“' : 'Baut den Anfang';
 }
 
+// Ohne eigene Wahl des Nutzers: Opus plant, bewertet und baut. Bei „Schnell“ baut und bessert Sonnet, das braucht etwa die halbe Zeit.
+const MODELL = { gut: 'claude-opus-5-6', schnell: 'claude-sonnet-5-6' };
+
 function createEngine({ ask, inspect, fotos, emit = () => {}, signal, enough = () => false }) {
   let art = 'app', stil = '', frei = false, masse = null; const regeln = () => (frei && FREI[art] ? FREI[art] : ART[art]) + (stil ? '\n\nGewünschter Stil, geht allen anderen Regeln vor und muss auf den ersten Blick zu erkennen sein: ' + stil : '') + '\n\n' + (frei ? TECH.replace(' Schriften nur aus Systemschrift-Stapeln.', '').replace('Verboten, weil', SCHRIFTREGEL() + '\nVerboten, weil') : TECH) + INHALT;
   const stop = () => { if (signal && signal.aborted) throw { message: 'Abgebrochen.', aborted: true }; };
   const say = (stage, more) => emit(Object.assign({ stage }, more));
-  async function call(input, opt = {}) { stop(); const r = await ask(Object.assign({ input }, opt)); stop(); if (r.error) throw { message: r.error }; return r.text || ''; }
+  let fest = '', schnell = false; // vom Nutzer gewähltes Modell, sonst je Schritt
+  async function call(input, { bau, ...opt } = {}) { stop(); const r = await ask(Object.assign({ input, model: fest || (bau && schnell ? MODELL.schnell : MODELL.gut) }, opt)); stop(); if (r.error) throw { message: r.error }; return r.text || ''; }
 
   // Prüfen mit eingesetzten Bildern. Ein mitgegebenes Bild, das nirgends vorkommt, ist ein Mangel.
   async function look(o, html, on) {
@@ -185,10 +189,10 @@ function createEngine({ ask, inspect, fotos, emit = () => {}, signal, enough = (
   }
 
   async function wholeHtml(prompt, onText, onThink, extra) {
-    let t = cleanHtml(await call(prompt, Object.assign({ onText, onThink }, extra)));
+    let t = cleanHtml(await call(prompt, Object.assign({ onText, onThink, bau: true }, extra)));
     // Zu lang für eine Antwort: genau an der Bruchstelle weiterschreiben lassen
     for (let i = 0; i < 2 && t && !isWhole(t); i++) {
-      const more = await call('Dieses HTML-Dokument bricht mitten im Text ab. Schreib es exakt ab der Bruchstelle weiter bis </html>. Wiederhole nichts, kein Markdown.\n\n' + t, { onText: x => onText && onText(t + x) });
+      const more = await call('Dieses HTML-Dokument bricht mitten im Text ab. Schreib es exakt ab der Bruchstelle weiter bis </html>. Wiederhole nichts, kein Markdown.\n\n' + t, { bau: true, onText: x => onText && onText(t + x) });
       t = (t + more.replace(/^```[a-z]*\n/i, '').replace(/\n```\s*$/, '')).replace(/(<\/html>)[\s\S]*$/i, '$1');
     }
     if (!t) throw { message: 'Die Antwort war kein HTML. Beschreib die Oberfläche etwas genauer.' };
@@ -291,11 +295,11 @@ Antworte NUR mit JSON: {"entwuerfe":[{"nr":1,"punkte":0,"grund":"ein kurzer Satz
   const total = c => Math.round(0.6 * (c.design == null ? 50 : c.design) + 0.4 * c.report.score);
 
   async function change(html, task, onText, whole, extra) {
-    const t = await call(`${task}\n\nRegeln, die weiter gelten:\n${regeln()}\n\n${PATCH}\n\nDokument:\n${html}`, Object.assign({ onText, effort: 'medium' }, extra));
+    const t = await call(`${task}\n\nRegeln, die weiter gelten:\n${regeln()}\n\n${PATCH}\n\nDokument:\n${html}`, Object.assign({ onText, effort: 'medium', bau: true }, extra));
     if (/<{5,}\s*SUCHEN/.test(t)) {
       let r = applyPatches(html, t);
       if (r.missed.length) { // nur die unpassenden Stellen noch einmal holen, nicht die ganze Seite
-        const q = await call(`Diese Änderungsblöcke ließen sich nicht einsetzen, weil der Suchtext nicht genau eine Stelle trifft. Gib nur diese Blöcke noch einmal aus, mit einem Suchtext, der im Dokument unten zeichengenau genau einmal vorkommt.\n\n${r.missed.map(x => `(${x.why})\n<<<<<<< SUCHEN\n${x.find}\n=======\n${x.put}\n>>>>>>> ERSETZEN`).join('\n\n')}\n\n${PATCH.split('\nIst ein kompletter')[0]}\n\nDokument:\n${r.html}`, { effort: 'low' });
+        const q = await call(`Diese Änderungsblöcke ließen sich nicht einsetzen, weil der Suchtext nicht genau eine Stelle trifft. Gib nur diese Blöcke noch einmal aus, mit einem Suchtext, der im Dokument unten zeichengenau genau einmal vorkommt.\n\n${r.missed.map(x => `(${x.why})\n<<<<<<< SUCHEN\n${x.find}\n=======\n${x.put}\n>>>>>>> ERSETZEN`).join('\n\n')}\n\n${PATCH.split('\nIst ein kompletter')[0]}\n\nDokument:\n${r.html}`, { effort: 'low', bau: true });
         r = applyPatches(r.html, q);
       }
       if (r.ok && isWhole(r.html)) return r.html;
@@ -313,7 +317,7 @@ Antworte NUR mit JSON: {"entwuerfe":[{"nr":1,"punkte":0,"grund":"ein kurzer Satz
   const pub = c => ({ nr: c.nr, name: c.name, html: c.html, score: total(c), why: c.why || '', checks: c.report.checks, issues: c.report.issues.map(i => i.text) });
 
   async function build(o) {
-    const strong = o.mode !== 'fast', count = strong ? 3 : 1;
+    const strong = o.mode !== 'fast', count = strong ? 3 : 1; fest = o.model || ''; schnell = !strong;
     if (o.frei == null) o.frei = true; frei = !!o.frei; say('plan'); const p = await plan(o, count); await fotosDazu(o, p);
     say('draft', { title: p.titel, art, stil, drafts: p.richtungen.map((r, i) => ({ nr: i + 1, name: cut(r.name, 40), idea: kurz(r.idee, 170), special: kurz(r.besonders, 150), colors: [...new Set((JSON.stringify(r.farben || '').match(/#[0-9a-f]{6}\b/gi) || []).map(x => x.toLowerCase()))].slice(0, 6), state: 'baut', chars: 0 })) });
     let lastErr = null, offen = p.richtungen.length; const fertig = () => { if (!--offen) say('check'); };
@@ -357,7 +361,7 @@ Antworte NUR mit JSON: {"entwuerfe":[{"nr":1,"punkte":0,"grund":"ein kurzer Satz
   }
 
   async function edit(o) {
-    art = artVon(o.art); stil = cut(o.stil, 500); frei = o.frei !== false; say('edit'); const nr = o.nr || 0, on = s => say('progress', Object.assign({ nr }, s));
+    fest = o.model || ''; schnell = false; art = artVon(o.art); stil = cut(o.stil, 500); frei = o.frei !== false; say('edit'); const nr = o.nr || 0, on = s => say('progress', Object.assign({ nr }, s));
     // Der alte Stand wird gemessen, während Claude schon ändert. Das spart Zeit und zeigt etwas.
     const alt = Object.assign({}, o, { bilder: (o.bilder || []).map(b => Object.assign({}, b, { neu: false })) }), vorher = look(alt, o.html, s => s.shot && on({ shot: s.shot, shotKind: s.shotKind })); vorher.catch(() => {});
     let html = await change(o.html, `Ändere diese Oberfläche nach Wunsch. Ändere nur, was der Wunsch verlangt, alles andere bleibt wie es ist.\nUrsprünglicher Auftrag:\n${zitat('auftrag', o.ask)}\nWunsch:\n${zitat('wunsch', o.wish)}${stelle(o.stelle)}\n${bildRegel(o, true)}`, t => { const n = (t.match(/ERSETZEN/g) || []).length; on({ chars: t.length, doing: n ? n + (n === 1 ? ' Stelle' : ' Stellen') + ' geändert' : 'Sucht die richtigen Stellen' }); }, true, bildAnhang(o, true));
