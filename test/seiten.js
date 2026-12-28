@@ -40,3 +40,6 @@ exports.probe = merker(VORSICHTIG + ';let offen=false;try{localStorage.setItem("
 exports.bruechig = merker('try{L=JSON.parse(localStorage.getItem("liste")).eintraege}catch(e){L=B}', '');
 exports.zurueck = merker(VORSICHTIG.replace(')}catch', ');if(!L.length)L=B}catch'), WEG);
 exports.unlesbar = merker('let r=null;try{r=localStorage.getItem("liste")}catch(e){}L=r?JSON.parse(r).eintraege.filter(e=>e&&typeof e.name==="string"&&Number.isFinite(e.menge)):B', WEG);
+// Zu breit, ohne dass ein Kasten übersteht: einmal der Text, einmal ein Schmuck-Element
+exports.textbreit = doc('h1{font-size:90px;overflow-wrap:normal}', '<h1>Malerbetriebsgemeinschaft</h1><p>Wir streichen Wohnungen in der ganzen Stadt.</p>');
+exports.schmuckbreit = doc('.s{position:relative}.s::after{content:"";position:absolute;left:0;top:0;width:calc(100% + 60px);height:4px;background:#b00}', '<h1>Malerbetrieb</h1><p class="s">Wir streichen Wohnungen in der ganzen Stadt.</p>');

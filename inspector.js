@@ -10,7 +10,12 @@ function audit(phone) {
   const name = el => { const t = (el.getAttribute('aria-label') || el.innerText || el.value || el.placeholder || '').trim().replace(/\s+/g, ' ').slice(0, 40); return '<' + el.tagName.toLowerCase() + (el.id ? ' id=' + el.id : el.className && typeof el.className === 'string' ? ' class=' + el.className.split(' ')[0] : '') + '>' + (t ? ' „' + t + '“' : ''); };
   const W = document.documentElement.clientWidth, all = [...document.body.querySelectorAll('*')].slice(0, 4000);
   if (document.documentElement.scrollWidth > W + 1) {
-    const wide = all.filter(e => vis(e) && e.getBoundingClientRect().right > W + 1).slice(0, 3).map(name);
+    // Wer ist schuld? Ein Kasten, sonst Text, der aus seinem Kasten läuft, sonst Schmuck (::before) oder etwas Unsichtbares. Was ein Vorfahr abschneidet, macht die Seite nicht breiter
+    const zu = e => { for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) if (getComputedStyle(p).overflowX !== 'visible' && p.getBoundingClientRect().right <= W + 1) return true; return false; }, frei = all.filter(e => !zu(e)), raus = e => e.getBoundingClientRect().right > W + 1;
+    let wide = frei.filter(e => vis(e) && raus(e)).slice(0, 3).map(name);
+    if (!wide.length) wide = frei.filter(e => [...e.childNodes].some(n => { if (n.nodeType !== 3 || !n.data.trim()) return false; const r = document.createRange(); r.selectNodeContents(n); return [...r.getClientRects()].some(q => q.right > W + 1); })).slice(0, 3).map(e => name(e) + ' (Text läuft hinaus: kleiner setzen oder umbrechen lassen)');
+    if (!wide.length) wide = frei.filter(raus).slice(0, 3).map(e => name(e) + ' (unsichtbar)');
+    if (!wide.length) wide = frei.filter(e => e.scrollWidth > e.clientWidth + 1 && e.clientWidth && getComputedStyle(e).overflowX === 'visible' && ![...e.children].some(k => k.scrollWidth > k.clientWidth + 1 && k.clientWidth)).slice(0, 3).map(e => name(e) + (['::before', '::after'].some(x => getComputedStyle(e, x).content !== 'none') ? ' (sein ::before oder ::after ragt hinaus)' : ' (Inhalt ragt hinaus)'));
     out.push({ k: 'breit', hard: true, text: 'Seite ist bei ' + W + 'px breiter als der Bildschirm (' + document.documentElement.scrollWidth + 'px): ' + wide.join(', ') });
   }
   const cx = document.createElement('canvas').getContext('2d', { willReadFrequently: true }), memo = {};
