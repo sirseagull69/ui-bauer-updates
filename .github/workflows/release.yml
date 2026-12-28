@@ -1,17 +1,19 @@
-# Baut den Windows-Installer und veröffentlicht ihn als Release v<version>,
-# sobald auf main eine geänderte package.json landet (also: Version hochzählen und pushen).
-# Die installierte App findet das Release dann selbst und aktualisiert sich.
+# Testet, baut den Windows-Installer und probiert die gepackte App aus. Erst wenn alles klappt, erscheint auf main
+# das Release v<version> (geänderte package.json: Version hochzählen und pushen).
+# Bei Pull Requests läuft alles außer dem Veröffentlichen.
 name: Release
 on:
   push:
     branches: [main]
     paths: ['package.json', '.github/workflows/release.yml']
+  pull_request:
   workflow_dispatch:
 permissions:
   contents: write
 jobs:
   windows:
     runs-on: windows-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -19,14 +21,26 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      # Release vorab anlegen: sonst legen Installer und Blockmap es gleichzeitig an und GitHub lehnt eins ab.
-      - name: Release anlegen
+      - name: Tests
+        shell: bash
+        run: |
+          node test/ablauf.js
+          npx electron test/pruefer.js
+      - name: Installer bauen
+        run: npx electron-builder --win nsis --publish never
+      # Fehlt eine Datei im Paket, startet die App nicht und könnte sich auch nicht mehr selbst reparieren.
+      - name: Gepackte App starten
+        shell: bash
+        run: timeout 90 ./release/win-unpacked/UI-Bauer.exe --selbsttest
+      # Als Entwurf anlegen, alles hochladen, erst dann freischalten: die Apps sehen nie ein leeres Release.
+      - name: Veröffentlichen
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         shell: bash
         run: |
           V=$(node -p "require('./package.json').version")
-          gh release view "v$V" >/dev/null 2>&1 || gh release create "v$V" --title "UI-Bauer $V" --notes "Version $V" --target "$GITHUB_SHA"
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - run: npx electron-builder --win nsis --publish always
+          if [ "$(gh release view "v$V" --json isDraft -q .isDraft 2>/dev/null)" = "false" ]; then echo "v$V ist schon veröffentlicht"; exit 0; fi
+          gh release delete "v$V" --yes 2>/dev/null || true
+          gh release create "v$V" --draft --title "UI-Bauer $V" --notes "Version $V" --target "$GITHUB_SHA" "release/UI-Bauer-Setup-$V.exe" "release/UI-Bauer-Setup-$V.exe.blockmap" release/latest.yml
+          gh release edit "v$V" --draft=false --latest
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -124,6 +124,12 @@ try {
   }
 } catch(e){}
 if (!D.builds.length && !D.wiped) D.builds = [{id:'bsp', ask:'Ein Login-Fenster mit E-Mail, Passwort und einem großen Button', html:EXAMPLE, example:true}];
+// Fertige Entwürfe sofort sichern: nach Absturz, Neuladen oder Schließen mitten im Bau stehen sie im Verlauf
+const RETTUNG = 'ui-bauer.rettung';
+let rettung = null;
+const rettungWeg = () => { rettung = null; try { localStorage.removeItem(RETTUNG); } catch(e){} };
+const retten = () => { try { localStorage.setItem(RETTUNG, JSON.stringify(rettung)); } catch(e){} };
+function alsEintrag(r){ const [erster, ...rest] = r.entwuerfe; return Object.assign({id:r.id, art:r.art, stil:r.stil, bilder:r.bilder, ask:r.ask, alts:rest.map(x => Object.assign({issues:[]}, x)), issues:[]}, erster); }
 function save(){
   const put = list => { try { localStorage.setItem(KEY, JSON.stringify({builds:list, set:D.set, wiped:D.wiped})); return true; } catch(e){ return false; } };
   let list = D.builds.filter(b => !b.temp).slice(0,12); if (put(list)) return;
@@ -132,6 +138,10 @@ function save(){
   for (let i = list.length - 1; i >= 0; i--){ delete list[i].alts; delete list[i].old; if (put(list)) return; }
   while (list.length > 1){ list.pop(); if (put(list)) return; }
 }
+try { const r = JSON.parse(localStorage.getItem(RETTUNG));
+  if (r && r.entwuerfe && r.entwuerfe.length && !D.builds.some(b => b.id === r.id)){ D.builds.unshift(alsEintrag(r)); D.builds.length = Math.min(D.builds.length, 12); save(); rettung = r; }
+} catch(e){}
+const gerettet = !!rettung; rettungWeg();
 const MODELLE = [['claude-opus-5-6','Opus 5.6'],['claude-opus-5-5','Opus 5.5'],['claude-sonnet-5-6','Sonnet 5.6'],['claude-fable-5-2','Fable 5.2']];
 const modellId = () => (MODELLE.find(m => m[0] === D.set.model) || (D.set.model === 'sonnet' ? MODELLE[2] : MODELLE[0]))[0];
 const PRO = !!(window.bauer && window.bauer.make);
@@ -142,7 +152,7 @@ const canEdit = () => PRO && phase === 'done' && !!build();
 const autoDark = () => !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
 const resolve = t => t === 'auto' ? (autoDark() ? 'dark' : 'light') : t;
 let rows = [], line = '', editing = false, cur = null, phase = cur ? 'done' : 'idle', ask = '';
-let note = null, device = D.set.device, theme = resolve(D.set.theme), busy = null, t0 = 0;
+let note = gerettet ? ['Fertige Entwürfe gerettet', 'Der letzte Bau wurde unterbrochen. Sie liegen im Verlauf.'] : null, device = D.set.device, theme = resolve(D.set.theme), busy = null, t0 = 0;
 const build = () => D.builds.find(b => b.id === cur);
 
 function chips(el, rows, val, pick){
@@ -422,11 +432,14 @@ function renderDone(b){
 function onEvent(m){
   const i = (editing ? {edit:0, check:1, repair:2} : {plan:0, draft:1, check:2, judge:3, repair:4})[m.stage]; if (i !== undefined){ pstep = i; line = ''; }
   if (m.stage === 'model') modell = m.name;
-  if (m.stage === 'draft') rows = m.drafts;
+  if (m.stage === 'draft'){ rows = m.drafts; if (rettung) Object.assign(rettung, {art:m.art, stil:m.stil}); }
   if (m.stage === 'planung') plan = Object.assign(plan || {}, m.plan);
   if (m.stage === 'fotosuche') Object.assign(plan = plan || {}, {suchen:m.suchen, funde:(m.funde || []).map(d => 'data:image/jpeg;base64,' + d)});
   if (m.stage === 'fotos'){ m.bilder.forEach(b => { BILD.set(b.id, b); genBilder.push(b.id); }); Object.assign(plan = plan || {}, {suchen:null, fotos:m.bilder.map(b => b.klein)}); }
   if (m.stage === 'progress'){ const r = rows.find(x => x.nr === m.nr); if (r){ const {shot, shotKind, ...q} = m; Object.assign(r, q); } }
+  if (m.stage === 'progress' && m.state === 'wird geprüft' && rettung && m.part){ const r = rows.find(x => x.nr === m.nr);
+    rettung.entwuerfe.push({nr:m.nr, name:(r && r.name) || 'Entwurf ' + m.nr, html:m.part}); rettung.bilder = genBilder.slice();
+    genBilder.forEach(id => { const b = BILD.get(id); if (b) bdbTx(s => s.put(b)); }); retten(); }
   if (m.stage === 'picked'){ const r = rows.find(x => x.nr === m.nr); if (r) r.state = 'ausgewählt'; }
   if (m.stage === 'repair') line = m.issues + (m.issues === 1 ? ' Punkt wird' : ' Punkte werden') + ' nachgebessert.';
   if (phase === 'gen') renderGen();
@@ -473,6 +486,7 @@ async function run(text, change, titel){
   const behalten = () => { if (!titel){ neu = []; stelle = null; } if (D.set.hist) ids.map(id => BILD.get(id)).filter(b => b && (mit.includes(b) || b.quelle)).forEach(b => bdbTx(s => s.put(b))); };
   modell = ''; if (!$('start').hidden && !ruhig() && !busy){ busy = {abort(){}}; $('start').classList.add('los'); const q = $('startF').getBoundingClientRect(); if (q.width) woher = {x:q.left + q.width/2, y:q.top + q.height/2, R:heroR(q.width, q.height)}; await new Promise(f => setTimeout(f, 280)); $('start').classList.remove('los'); }
   note = null; ask = titel || text; phase = 'gen'; t0 = Date.now(); msg(''); $('ask').value = ''; feld(); location.hash = 'bauen';
+  rettungWeg(); if (PRO && !change && D.set.hist) rettung = {id:Date.now().toString(36), ask:text, bilder:ids, entwuerfe:[]};
   busy = new AbortController(); $('updNow').disabled = $('updBtn').disabled = true; render();
   try {
     if (target){ // vorhandene Oberfläche ändern
@@ -484,7 +498,7 @@ async function run(text, change, titel){
       const r = await make('build', {ask:text, device, theme, style:D.set.style || 'auto', fotos:D.set.fotos !== false, mode:D.set.mode || 'strong', recent:D.builds.map(b => b.name).filter(Boolean).slice(0,6), bilder}); behalten();
       const b = Object.assign({id:Date.now().toString(36), art:r.art, stil:r.stil, bilder:ids, ask:text, temp:!D.set.hist, alts:r.others}, r.best);
       D.builds.unshift(b); if (D.builds.length > 12) D.builds.pop();
-      cur = b.id; const von = figs[haupt] && figs[haupt].fen && figs[haupt].q > .9 ? figs[haupt].fen.getBoundingClientRect() : null; phase = 'done'; save(); render(true); auftritt(von); msg(r.hint ? 'Nicht fertig nachgebessert: ' + r.hint : b.why ? (b.score < 88 ? 'Noch Luft nach oben: ' : '') + b.why : (D.set.hist ? '' : 'Nicht im Verlauf gespeichert.')); return;
+      cur = b.id; const von = figs[haupt] && figs[haupt].fen && figs[haupt].q > .9 ? figs[haupt].fen.getBoundingClientRect() : null; phase = 'done'; save(); render(true); auftritt(von); msg(r.hint ? 'Nicht fertig nachgebessert: ' + r.hint : r.ohneUrteil ? 'Claude konnte die Entwürfe diesmal nicht bewerten. Gewählt wurde nur nach den Messwerten.' : b.why ? (b.score < 88 ? 'Noch Luft nach oben: ' : '') + b.why : (D.set.hist ? '' : 'Nicht im Verlauf gespeichert.')); return;
     }
     const sample = await getSample();
     if (!sample) throw {message:'Claude ist in dieser Ansicht nicht erreichbar. Öffne die Seite direkt in Claude.'};
@@ -499,11 +513,14 @@ async function run(text, change, titel){
     msg(r.truncated ? 'Abgeschnitten: Die Oberfläche war zu groß für eine Antwort. Beschreib sie kleiner.' : (D.set.hist ? '' : 'Nicht im Verlauf gespeichert.'), r.truncated);
   } catch(e){
     const stopped = busy.signal.aborted;
+    const rest = !stopped && rettung && rettung.entwuerfe.length ? alsEintrag(rettung) : null;
+    if (rest){ D.builds.unshift(rest); if (D.builds.length > 12) D.builds.pop(); save(); }
     cur = prev.cur; phase = prev.phase === 'done' && build() ? 'done' : 'idle'; render(true);
     if (phase === 'idle') note = stopped ? ['Abgebrochen', ''] : ['Das hat nicht geklappt', ERR[e && e.code] || (e && e.message) || 'Versuch es noch mal.'];
     else msg(stopped ? 'Abgebrochen.' : (ERR[e && e.code] || (e && e.message) || 'Das hat nicht geklappt. Versuch es noch mal.'), !stopped);
     $('ask').value = titel ? '' : text; feld();
-  } finally { busy = null; editing = false; lauf = ''; vorabZu(); render(); $('updNow').disabled = $('updBtn').disabled = false; }
+    if (rest){ const t = 'Die fertigen Entwürfe liegen im Verlauf.'; if (note) note[1] += ' ' + t; else msg(((e && e.message) || 'Das hat nicht geklappt.') + ' ' + t, true); }
+  } finally { rettungWeg(); busy = null; editing = false; lauf = ''; vorabZu(); render(); $('updNow').disabled = $('updBtn').disabled = false; }
 }
 // Das Feld wächst mit dem Text; Enter schickt ab, Umschalt+Enter macht eine neue Zeile
 function feld(){ const a = $('ask'); a.style.height = '64px'; const h = Math.min(184, a.scrollHeight); a.style.height = h + 'px'; a.style.overflowY = a.scrollHeight > 184 ? 'auto' : 'hidden'; }
@@ -546,7 +563,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && !$('vorab').hidden)
 let wipeT = 0;
 $('wipe').onclick = () => {
   if (!wipeT){ $('wipe').textContent = 'Wirklich alles löschen?'; wipeT = setTimeout(() => { wipeT = 0; $('wipe').textContent = 'Alles löschen'; }, 4000); return; }
-  clearTimeout(wipeT); wipeT = 0; if (busy) busy.abort();
+  clearTimeout(wipeT); wipeT = 0; if (busy) busy.abort(); rettungWeg();
   D.builds = []; D.wiped = true; BILD.clear(); bdbTx(s => s.clear()); cur = null; phase = 'idle'; save(); render(); $('wipe').textContent = 'Verlauf ist leer';
   setTimeout(() => $('wipe').textContent = 'Alles löschen', 2000);
 };

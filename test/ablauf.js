@@ -37,6 +37,7 @@ const J = (...p) => JSON.stringify({ entwuerfe: p.map(([nr, punkte, fehler]) => 
   // Ein Entwurf fällt aus, Bewertung fällt aus: trotzdem ein Ergebnis
   r = rig({ plan: () => PLAN(3), draft: (o, n) => n === 1 ? { error: 'weg' } : H('d' + n), judge: () => ({ error: 'weg' }), repair: () => ({ error: 'weg' }) }, h => rep(/d3/.test(h) ? 95 : 60, [{ text: 'm' }]));
   b = await r.eng.build({ ask: 'x' }); assert.equal(b.best.html, H('d3'));
+  assert.equal(b.ohneUrteil, true, 'ausgefallene Bewertung wird gemeldet');
   // Alle fallen aus: verständlicher Fehler
   r = rig({ plan: () => PLAN(3), draft: () => ({ error: 'Limit erreicht' }) }, () => rep(100)); await assert.rejects(r.eng.build({ ask: 'x' }), e => e.message === 'Limit erreicht');
   // Abgeschnittene Antwort wird fortgesetzt; schnell = ein Entwurf ohne Bewertung

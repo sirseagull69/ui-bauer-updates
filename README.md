@@ -9,7 +9,7 @@ Voraussetzung: Claude Code ist installiert und angemeldet (`claude -p "Sag Hallo
 ## Neue Version veröffentlichen
 1. `version` in `package.json` erhöhen, z. B. auf `1.0.1`.
 2. Committen und auf `main` pushen.
-3. GitHub baut den Installer und legt das Release `v1.0.1` an. Installierte Apps holen sich das Update selbst (Prüfung beim Start und alle 4 Stunden, oder in den Einstellungen „Nach Updates suchen“).
+3. GitHub testet, baut den Installer, startet die gepackte App einmal zur Probe und veröffentlicht erst dann das Release `v1.0.1`. Scheitert etwas, erscheint kein Release. Installierte Apps holen sich das Update selbst (Prüfung beim Start und alle 4 Stunden, oder in den Einstellungen „Nach Updates suchen“).
 
 ## Entwickeln
 `npm install`, dann `npm start`. Lokal einen Installer bauen: `npm run dist` (nur unter Windows).
