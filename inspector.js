@@ -84,6 +84,10 @@ function overlap(phone) {
   const l = [...out], m = [...raus], erg = [];
   if (l.length) erg.push({ k: 'ueberlappt', hard: l.length > 2, text: 'Text überlappt (' + l.length + ' Stellen): ' + l.slice(0, 5).join(', ') });
   if (m.length) erg.push({ k: 'raus', hard: m.length > 2, text: 'Text ragt aus seinem Kasten (' + m.length + ' Stellen): ' + m.slice(0, 5).join(', ') });
+  // Gleiche Geschwister, die Zeile für Zeile weiter einrücken: sieht nach Fehler aus
+  const treppe = [...document.querySelectorAll('body *')].slice(0, 4000).find(p => { const k = [...p.children].filter(e => vis(e) && e.innerText && e.innerText.trim()); if (k.length < 3 || k.length > 12 || k.some(e => e.tagName !== k[0].tagName) || p.closest('svg,pre')) return false;
+    const r = k.map(e => { const w = document.createRange(); w.selectNodeContents(e); return w.getBoundingClientRect(); }); return r.every((q, i) => !i || q.top >= r[i - 1].bottom - 2 && q.left - r[i - 1].left > 5 && q.left - r[i - 1].left < 120); });
+  if (treppe) erg.push({ k: 'treppe', hard: true, text: 'Die Einträge ab ' + kurz(treppe.innerText) + ' rücken Zeile für Zeile weiter nach rechts. Das wirkt wie ein Fehler: alle auf dieselbe linke Kante' });
   if (halb >= 400) erg.push({ k: 'halbleer', hard: true, text: 'Auf ' + halb + 'px Höhe bleibt rechts mehr als ein Drittel der Breite leer. Inhalt auf die volle Breite bringen' });
   return erg;
 }
@@ -137,7 +141,8 @@ function dichte() {
   const vis = el => !el.checkVisibility || el.checkVisibility({ opacityProperty: true, visibilityProperty: true }), g = new Set(); let woerter = 0;
   const w = document.createTreeWalker(document.body, 4), da = r => r.width > 1 && r.height > 1 && r.top < innerHeight - 20 && r.bottom > 0 && r.left < innerWidth && r.right > 0;
   for (let n; (n = w.nextNode());) { const el = n.parentElement; if (!n.data.trim() || el.closest('script,style,noscript,option') || !vis(el)) continue; const r = document.createRange(); r.selectNodeContents(n); if (!da(r.getBoundingClientRect())) continue; woerter += n.data.trim().split(/\s+/).length; g.add(Math.round(parseFloat(getComputedStyle(el).fontSize))); }
-  return { woerter, groessen: g.size, knoepfe: [...document.querySelectorAll('button,a[href],input:not([type=hidden]),select,textarea,[role=button]')].filter(e => vis(e) && da(e.getBoundingClientRect())).length };
+  const px = e => parseFloat(getComputedStyle(e).fontSize), h1 = [...document.querySelectorAll('h1')].filter(e => vis(e) && da(e.getBoundingClientRect())).map(px), h2 = [...document.querySelectorAll('h2')].filter(vis).map(px);
+  return { h1: h1.length ? Math.round(Math.max(...h1)) : 0, h2: h2.length ? Math.round(Math.max(...h2)) : 0, woerter, groessen: g.size, knoepfe: [...document.querySelectorAll('button,a[href],input:not([type=hidden]),select,textarea,[role=button]')].filter(e => vis(e) && da(e.getBoundingClientRect())).length };
 }
 // Seiten über ein eigenes Schema laden: data:-Adressen dürfen höchstens 2 MB haben, mit Fotos ist das zu wenig
 let ses = null, zahl = 0; const seiten = new Map();
@@ -177,9 +182,10 @@ async function run(html, signal, on = () => {}) {
     };
     // Ein Foto je Bildschirm. Ein einziges hohes Foto würde feste Leisten mitten in den Inhalt zeichnen.
     const shot = async (kind, label, W, H) => {
-      const foto = async name => { const r = await cdp('Page.captureScreenshot', { format: 'jpeg', quality: 72, clip: { x: 0, y: 0, width: W, height: H, scale: W > 1000 ? 0.8 : 1 } }); shots.push({ kind, label: name, data: r.data }); checks.bilder++; return r.data; };
+      const foto = async (name, klein) => { const r = await cdp('Page.captureScreenshot', { format: 'jpeg', quality: 72, clip: { x: 0, y: 0, width: W, height: H, scale: (W > 1000 ? 0.8 : 1) * (klein ? .7 : 1) } }); shots.push({ kind, label: name, data: r.data }); checks.bilder++; return r.data; };
       on({ shot: await foto(label), shotKind: kind, doing: label + ' angesehen' });
-      if (kind !== 'dark' && await js('()=>{scrollTo({top:innerHeight*.9,behavior:"instant"});return scrollY>innerHeight*.25}')) { await new Promise(r => setTimeout(r, 350)); await foto(label + ', weiter unten'); }
+      // Die ganze Seite ansehen, nicht nur den Anfang: weiter unten steckten die Fehler, die keiner gesehen hat
+      for (let i = 1, alt = 0; kind !== 'dark' && i <= (W > 1000 ? 5 : 3); i++) { const y = await js('i=>{scrollTo({top:innerHeight*.9*i,behavior:"instant"});return scrollY}', i); if (y < alt + H * .25) break; alt = y; await new Promise(r => setTimeout(r, 300)); await foto(label + ', weiter unten (Bildschirm ' + (i + 1) + ')', true); }
       await js('()=>scrollTo({top:0,behavior:"instant"})');
     };
     const farben = () => { const h = document.documentElement; return { thema: h.getAttribute('data-theme'), f: [h, ...document.body.querySelectorAll('*'), document.body].slice(0, 400).map(e => { const s = getComputedStyle(e); return s.color + s.backgroundColor; }).join() }; };

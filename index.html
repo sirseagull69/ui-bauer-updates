@@ -8,7 +8,7 @@
 /* Plan (bewusst hell, Gnista-Look): warme Fläche, die je Bauschritt die Farbe wechselt. Jeder Entwurf ist eine Form, die mit dem Code wächst. Eingabe unten, Verlauf als Klappe. */
 @font-face{font-family:"Google Sans Flex";src:url(fonts/gsf.woff2) format("woff2");font-weight:1 1000}
 :root{color-scheme:light;--ink:#231512;--mu:#6e4a3d;--p:#c64000;--bg:#fff6f0;--weich:cubic-bezier(.2,.85,.25,1);--feder:cubic-bezier(.3,1.35,.5,1)}
-*{box-sizing:border-box;min-width:0}html,body{height:100%;margin:0}
+*{box-sizing:border-box;min-width:0}html,body{height:100%;margin:0}html:has(#frame.big),html:has(#vorab:not([hidden])){overflow:hidden}
 body{background:var(--bg);color:var(--ink);font:17px/1.45 "Google Sans Flex",system-ui,sans-serif;font-variation-settings:"ROND" 100;-webkit-font-smoothing:antialiased;transition:background-color .8s}
 button,input,select{font:inherit;font-variation-settings:inherit;color:inherit}button{appearance:none;border:0;background:none;padding:0;cursor:pointer}h1,h2,p,ul,ol{margin:0;padding:0}ul,ol{list-style:none}
 [hidden]{display:none!important}:focus-visible{outline:3px solid var(--ink);outline-offset:3px}button:disabled{opacity:.45;cursor:not-allowed}
@@ -63,7 +63,8 @@ form{position:sticky;bottom:14px;z-index:6;padding:12px;border-radius:40px;backg
 .rw{min-height:66px;padding:10px 0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px}.rw>span:first-child{font-weight:560;flex:1 1 220px}.rw small{display:block;font-weight:400;font-size:15px;color:var(--mu)}
 .sw{flex:none;width:72px;height:44px;border-radius:22px;background:#ffcdb9;padding:0 6px;transition:background .25s}.sw i{display:block;width:30px;height:30px;border-radius:50%;background:#fff;transition:transform .4s var(--feder)}.sw[aria-pressed=true]{background:#1f7a4f}.sw[aria-pressed=true] i{transform:translateX(30px)}
 @keyframes auf{from{opacity:0;transform:translateY(16px)}}
-@media(min-width:1700px){#fertig{grid-template-columns:minmax(0,1fr) 380px;gap:32px}#frame{aspect-ratio:auto;height:calc(100vh - 296px)}#frame.phone{aspect-ratio:390/760}#start{gap:6vw}#startF{max-height:68vh}h1{font-size:clamp(96px,6vw,150px)}.kopfz h1{font-size:clamp(76px,4.4vw,110px)}form,#leiste{max-width:1500px}form{width:100%;align-self:center}}
+@media(min-width:961px){#vBuild:has(#fertig:not([hidden])) form{width:calc(100% - 342px);align-self:flex-start}#card{margin-bottom:-150px}}
+@media(min-width:1700px){#fertig{grid-template-columns:minmax(0,1fr) 380px;gap:32px}#frame{aspect-ratio:auto;height:calc(100vh - 296px)}#frame.phone{aspect-ratio:390/760}#start{gap:6vw}#startF{max-height:68vh}h1{font-size:clamp(96px,6vw,150px)}.kopfz h1{font-size:clamp(76px,4.4vw,110px)}form,#leiste{max-width:1500px}form{width:100%;align-self:center}#vBuild:has(#fertig:not([hidden])) form{width:calc(100% - 412px);max-width:none}}
 @media(max-width:1100px){#leiste li{padding:0 13px;font-size:15px}}@media(max-width:960px){#fertig{grid-template-columns:minmax(0,1fr)}#frame{max-height:none}#start{grid-template-columns:minmax(0,1fr)}#startF{display:none}#vBuild:has(#fertig:not([hidden])) form{position:static}}@media(max-height:620px){form{position:static}}
 @media(max-width:620px){.lo{font-size:0;gap:0}header .kn{padding:0 14px;font-size:15px}#leiste li:not(.act){display:none}.kopfz h1{white-space:normal}#ask{font-size:17px;padding:18px 18px}#bubble{display:block}#bubble b{display:block}form>.opts{gap:5px}h1{font-size:40px}.sec{padding:12px 20px 14px}}
 @media(prefers-reduced-motion:reduce){*,*::before{animation-duration:.01ms!important;transition-duration:.01ms!important}}
@@ -187,6 +188,7 @@ const ZEIGER = '<script>(' + (() => {
   ['pointerdown','pointerup','mousedown','mouseup','click','dblclick','touchstart','touchend','submit'].forEach(t => addEventListener(t, e => { if (!an) return; e.stopImmediatePropagation(); if (e.cancelable) e.preventDefault(); if (t !== 'click') return;
     el = nah(e); if (!el) return; an = false; fest = true; const p = []; for (let x = el; x && x !== document.documentElement && p.length < 6; x = x.parentElement) p.unshift(teil(x));
     parent.postMessage({stelle:{pfad:p.join(' > '), html:el.outerHTML.slice(0, 900), text:(el.getAttribute('aria-label') || el.innerText || el.getAttribute('alt') || '').trim().replace(/\s+/g, ' ').slice(0, 60), art:el.tagName.toLowerCase()}}, '*'); }, {capture:true, passive:false}));
+  addEventListener('load', () => { const f = [document.body, document.documentElement].map(e => getComputedStyle(e).backgroundColor).find(c => !/, 0\)$|transparent/.test(c)); if (f) document.documentElement.style.scrollbarColor = 'rgba(120,120,120,.6) ' + f; }); // sonst steht rechts ein weißer Streifen
   addEventListener('keydown', e => { if (an && e.key === 'Escape'){ e.stopImmediatePropagation(); parent.postMessage({stelle:null}, '*'); } }, true);
 }).toString() + ')()<\/script>';
 let zeigt = false;
@@ -197,7 +199,7 @@ addEventListener('message', e => { if (!zeigt || e.source !== $('pv').contentWin
   stelle = s && typeof s.html === 'string' ? {pfad:String(s.pfad).slice(0,300), html:s.html.slice(0,900), name:s.text ? '„' + String(s.text).slice(0,60) + '“' : ART[s.art] || 'Bereich'} : null; anhang(); zeigen(false); $('ask').focus(); });
 function themed(html){
   html = fuellen(html, phase === 'gen' ? genBilder : bilderVon(build()));
-  return /<html/i.test(html) ? html.replace(/<html([^>]*)>/i, (m,a) => '<html' + a.replace(/\sdata-theme=("[^"]*"|'[^']*')/i,'') + ' data-theme="' + theme + '">').replace(/<head(\s[^>]*)?>/i, m => m + '<meta http-equiv="Content-Security-Policy" content="form-action \'none\'">' + (device === 'phone' ? '<style>::-webkit-scrollbar{width:0;height:0}</style>' : '')) : html; // Formulare lösen aus, schicken aber nichts weg
+  return /<html/i.test(html) ? html.replace(/<html([^>]*)>/i, (m,a) => '<html' + a.replace(/\sdata-theme=("[^"]*"|'[^']*')/i,'') + ' data-theme="' + theme + '">').replace(/<head(\s[^>]*)?>/i, m => m + '<meta http-equiv="Content-Security-Policy" content="form-action \'none\'">' + '<style>html{scrollbar-width:' + (device === 'phone' ? 'none' : 'thin') + ';scrollbar-color:rgba(120,120,120,.55) transparent}</style>') : html; // Formulare lösen aus, schicken aber nichts weg
 }
 function fit(){
   const f = $('frame'), W = device === 'phone' ? 390 : Math.max(f.clientWidth, f.classList.contains('big') ? 1100 : 1280), s = f.clientWidth / W; if (!s) return;

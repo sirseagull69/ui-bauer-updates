@@ -20,3 +20,6 @@ exports.halb = exports.gequetscht.replace(/ (neu eindecken|abdichten) lassen| Zi
 exports.stur = doc('', '<h1>Haushaltsbuch für zwei Personen</h1><p>Dezember gesamt</p>', 'document.documentElement.dataset.theme="light"');
 // Spielfeld ohne Knöpfe, ein Feld wirft einen Fehler
 exports.feld = doc('svg rect{cursor:pointer}', '<h1>Spielfeld für zwei Personen</h1><svg width="300" height="300">' + [0,1,2,3,4,5,6,7,8].map(i => '<rect x="' + i%3*100 + '" y="' + (i/3|0)*100 + '" width="96" height="96" fill="#8ac"/>').join('') + '</svg>', 'document.querySelectorAll("rect").forEach((r,i)=>r.addEventListener("pointerdown",()=>{if(i===4)feldFehlt.x=1;r.setAttribute("fill","#c55")}))');
+
+// Schritte rücken wie eine Treppe ein, die zweite Liste steht richtig, unten liegt noch viel Seite
+exports.treppe = doc('li{margin-bottom:24px}.x li:nth-child(2){margin-left:32px}.x li:nth-child(3){margin-left:64px}.x li:nth-child(4){margin-left:96px}', '<h1 style="font-size:30px">Ich baue Software für kleine Betriebe</h1><h2 style="font-size:34px">Ablauf</h2><ol class="x" style="list-style:none"><li>Gespräch über die Liste</li><li>Fester Preis vorab</li><li>Erste nutzbare Version</li><li>Betreuung danach</li></ol><ul style="margin-top:1600px"><li>Eins von drei</li><li>Zwei von drei</li><li>Drei von drei</li></ul><p style="margin-top:900px">Ende der Seite</p>');
