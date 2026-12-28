@@ -86,9 +86,9 @@ function overlap(phone) {
   const l = [...out], m = [...raus], erg = [];
   if (l.length) erg.push({ k: 'ueberlappt', hard: l.length > 2, text: 'Text überlappt (' + l.length + ' Stellen): ' + l.slice(0, 5).join(', ') });
   if (m.length) erg.push({ k: 'raus', hard: m.length > 2, text: 'Text ragt aus seinem Kasten (' + m.length + ' Stellen): ' + m.slice(0, 5).join(', ') });
-  // Gleiche Geschwister, die Zeile für Zeile weiter einrücken: sieht nach Fehler aus
+  // Gleiche Geschwister, die Zeile für Zeile weiter einrücken: sieht nach Fehler aus. Mittig gesetzte, kürzer werdende Zeilen sind keine Treppe
   const treppe = [...document.querySelectorAll('body *')].slice(0, 4000).find(p => { const k = [...p.children].filter(e => vis(e) && e.innerText && e.innerText.trim()); if (k.length < 3 || k.length > 12 || k.some(e => e.tagName !== k[0].tagName) || p.closest('svg,pre')) return false;
-    const r = k.map(e => { const w = document.createRange(); w.selectNodeContents(e); return w.getBoundingClientRect(); }); return r.every((q, i) => !i || q.top >= r[i - 1].bottom - 2 && q.left - r[i - 1].left > 5 && q.left - r[i - 1].left < 120); });
+    const r = k.map(e => { const w = document.createRange(); w.selectNodeContents(e); return w.getBoundingClientRect(); }); return r.some(q => Math.abs(q.left + q.right - r[0].left - r[0].right) > 6) && r.every((q, i) => !i || q.top >= r[i - 1].bottom - 2 && q.left - r[i - 1].left > 5 && q.left - r[i - 1].left < 120); });
   if (treppe) erg.push({ k: 'treppe', hard: true, text: 'Die Einträge ab ' + kurz(treppe.innerText) + ' rücken Zeile für Zeile weiter nach rechts. Das wirkt wie ein Fehler: alle auf dieselbe linke Kante' });
   if (halb >= 400) erg.push({ k: 'halbleer', hard: true, text: 'Auf ' + halb + 'px Höhe bleibt rechts mehr als ein Drittel der Breite leer. Inhalt auf die volle Breite bringen' });
   return erg;
@@ -96,14 +96,14 @@ function overlap(phone) {
 
 // Läuft in der geprüften Seite: jedes Bedienelement anklicken und schauen, ob sich etwas tut
 async function clicker() {
-  const wait = ms => new Promise(r => setTimeout(r, ms)), noisy = new Set(), t0 = performance.now(); let on = false, hit = 0;
+  const wait = ms => new Promise(r => setTimeout(r, ms)), noisy = new Set(), t0 = performance.now(); let on = false, fuellt = false, hit = 0;
   const key = m => m.type === 'attributes' ? m.target : m.target.nodeType === 3 ? m.target.parentNode : m.target;
-  const seen = ms => ms.forEach(m => { if (on) { if (!noisy.has(key(m))) hit++; } else noisy.add(key(m)); });
+  const seen = ms => fuellt || ms.forEach(m => { if (on) { if (!noisy.has(key(m))) hit++; } else noisy.add(key(m)); });
   const mo = new MutationObserver(seen);
   mo.observe(document.documentElement, { subtree: true, childList: true, attributes: true, characterData: true });
   await wait(1200); seen(mo.takeRecords()); // Was sich von allein bewegt (Uhr, Animation), zählt später nicht
   const vis = e => e.isConnected && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden';
-  const state = () => { let h = scrollX + ',' + scrollY + ',' + location.hash; document.querySelectorAll('input,select,textarea').forEach(e => h += '|' + e.value + e.checked); document.querySelectorAll('dialog,details').forEach(e => h += e.open); document.querySelectorAll('canvas').forEach(c => { try { h += c.width * c.height < 4e6 ? c.toDataURL().length : ''; } catch (e) {} }); return h; };
+  const state = () => { const f = document.activeElement; let h = (window.__tat || 0) + ',' + scrollX + ',' + scrollY + ',' + location.hash + (f ? f.tagName + f.id + f.name : ''); document.querySelectorAll('input,select,textarea').forEach(e => h += '|' + e.value + e.checked); document.querySelectorAll('dialog,details').forEach(e => h += e.open); document.querySelectorAll('canvas').forEach(c => { try { h += c.width * c.height < 4e6 ? c.toDataURL().length : ''; } catch (e) {} }); return h; };
   const name = e => String(e.getAttribute('aria-label') || e.innerText || e.getAttribute('title') || e.tagName).trim().replace(/\s+/g, ' ').slice(0, 40), dead = [], done = new Set(); let n = 0;
   // Leere Felder mit Testwerten füllen, damit auch das Absenden wirklich ausprobiert wird
   const fuell = f => { if (f.disabled || f.readOnly || !vis(f)) return; const y = f.type;
@@ -120,11 +120,15 @@ async function clicker() {
     for (let e; n < 60 && performance.now() - t0 < 20000 && (e = next());) { n++;
       const href = e.getAttribute('href') || ''; if (/^(mailto|tel):/.test(href)) continue;
       const active = ['aria-selected', 'aria-pressed', 'aria-checked'].some(a => e.getAttribute(a) === 'true') || (e.getAttribute('aria-current') || 'false') !== 'false' || (e.type === 'radio' && e.checked) || /(^|[\s_-])(active|aktiv|selected|current|is-on|on)([\s_-]|$)/i.test(typeof e.className === 'string' ? e.className : '');
-      const form = e.form; if (form && e.type === 'submit') { [...form.elements].forEach(fuell); await wait(60); if (!e.isConnected || !form.noValidate && !form.checkValidity()) continue; }
+      const form = e.form; if (form && e.type === 'submit') { fuellt = true; [...form.elements].forEach(fuell); await wait(60); fuellt = false; // Hinweise, die beim Tippen mitlaufen, sind kein Eigenleben der Seite
+        if (!e.isConnected || !form.noValidate && !form.checkValidity()) continue; }
       const label = name(e), a = state(), kr = e.getBoundingClientRect(); console.debug('__klick ' + label, (kr.left + kr.width / 2) / innerWidth, (kr.top + kr.height / 2 + scrollY) / innerHeight); mo.takeRecords(); hit = 0; on = true;
       try { e.click(); } catch (x) {}
       await wait(130); seen(mo.takeRecords()); if (!hit && state() === a) { await wait(350); seen(mo.takeRecords()); }
-      if (!hit && state() === a && !active) dead.push(label);
+      let tot = !hit && state() === a && !active && !(e.target === '_blank' && /^https?:/i.test(href)); // neue Tabs sind hier gesperrt
+      // Ein Sprung zu einer Stelle, die schon im Bild ist, sieht wie nichts aus: einmal von oben und ohne Fokus wiederholen
+      if (tot && e.isConnected && (scrollY || document.activeElement !== document.body)) { on = false; if (document.activeElement) document.activeElement.blur(); scrollTo({ top: 0, behavior: 'instant' }); await wait(250); mo.takeRecords(); hit = 0; on = true; const b = state(); try { e.click(); } catch (x) {} await wait(400); seen(mo.takeRecords()); tot = !hit && state() === b; }
+      if (tot) dead.push(label);
       on = false;
     }
   }
@@ -165,7 +169,7 @@ const WEIGHT = { hard: 18, soft: 5, haengt: 60 };
 async function run(html, signal, on = () => {}) {
   const issues = [], shots = [], errs = new Set(), blocked = new Set(), checks = { klicks: 0, groessen: 0, bilder: 0 };
   const add = i => { if (!issues.some(x => x.text === i.text)) issues.push(i); };
-  const nr = 's' + (++zahl), page = dark => { seiten.set(nr, html.replace(/<html([^>]*)>/i, (m, a) => '<html' + a.replace(/\sdata-theme=("[^"]*"|'[^']*')/i, '') + ' data-theme="' + (dark ? 'dark' : 'light') + '">').replace(/<head(\s[^>]*)?>/i, m => m + '<script>window.__dlg=[];["alert","confirm","prompt"].forEach(function(k){window[k]=function(){window.__dlg.push(k);return k==="confirm"}})</script>')); return 'pruefseite://' + nr; };
+  const nr = 's' + (++zahl), page = dark => { seiten.set(nr, html.replace(/<html([^>]*)>/i, (m, a) => '<html' + a.replace(/\sdata-theme=("[^"]*"|'[^']*')/i, '') + ' data-theme="' + (dark ? 'dark' : 'light') + '">').replace(/<head(\s[^>]*)?>/i, m => m + '<script>window.__dlg=[];["alert","confirm","prompt"].forEach(function(k){window[k]=function(){window.__dlg.push(k);return k==="confirm"}});[[Element.prototype,"requestFullscreen"],[window,"print"]].forEach(function(x){window.__tat=0;x[0][x[1]]=function(){window.__tat++;return Promise.resolve()}})</script>')); return 'pruefseite://' + nr; };
   const w = new BrowserWindow({ show: false, width: 1280, height: 800, webPreferences: { session: isolated(), sandbox: true, contextIsolation: true, nodeIntegration: false, offscreen: true, backgroundThrottling: false, disableDialogs: true } });
   const c = w.webContents, kill = () => { seiten.delete(nr); if (!w.isDestroyed()) w.destroy(); };
   if (signal) signal.addEventListener('abort', kill, { once: true });
