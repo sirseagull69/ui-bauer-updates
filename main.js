@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, shell, dialog, Notification } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, dialog, Notification, Menu } = require('electron');
 const path = require('path'), fs = require('fs');
 const { runClaude } = require('./runner');
 const { createEngine, SYSTEM } = require('./engine');
@@ -6,6 +6,9 @@ const { inspect } = require('./inspector'), { fotos } = require('./fotos');
 
 const runs = new Map();
 let win, sysFile, workDir, stateFile, updater = null, updating = false;
+// Selbsttest für den Release-Bau: die gepackte App startet, prüft ihre Teile und beendet sich. Mit eigenem Datenordner.
+const selbsttest = process.argv.includes('--selbsttest');
+if (selbsttest) app.setPath('userData', fs.mkdtempSync(path.join(require('os').tmpdir(), 'gnista-test-')));
 
 if (!app.requestSingleInstanceLock()) app.quit();
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } });
@@ -33,7 +36,7 @@ function createWindow() {
   win.once('ready-to-show', () => win.show());
   win.on('close', e => {
     saveState(); if (updating || !runs.size) return;
-    if (dialog.showMessageBoxSync(win, { type: 'question', message: 'Es wird gerade noch gebaut.', detail: 'Wenn du jetzt schließt, geht der laufende Bau verloren.', buttons: ['Weiter bauen', 'Trotzdem schließen'], defaultId: 0, cancelId: 0, noLink: true }) === 0) e.preventDefault();
+    if (dialog.showMessageBoxSync(win, { type: 'question', message: 'Es wird gerade noch gebaut.', detail: 'Wenn du jetzt schließt, bricht der Bau ab. Ist der Verlauf an, liegen schon fertige Entwürfe beim nächsten Start darin.', buttons: ['Weiter bauen', 'Trotzdem schließen'], defaultId: 0, cancelId: 0, noLink: true }) === 0) e.preventDefault();
   });
   win.on('focus', () => win.flashFrame(false));
   win.on('closed', () => { for (const r of runs.values()) r.kill(); app.quit(); });
@@ -41,6 +44,27 @@ function createWindow() {
   const mine = url => url.startsWith('file://') && url.includes('index.html');
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https:\/\//.test(url)) shell.openExternal(url); return { action: 'deny' }; });
   win.webContents.on('will-navigate', (e, url) => { if (!mine(url)) e.preventDefault(); });
+}
+
+// Ohne Electrons Standardmenü: Strg+R würde die Oberfläche mitten im Bau neu laden. Nur die Vergrößerung bleibt.
+function menue() { Menu.setApplicationMenu(Menu.buildFromTemplate([{ label: 'Ansicht', submenu: [{ role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomIn', accelerator: 'CommandOrControl+=', visible: false }, { role: 'zoomOut' }] }])); }
+
+function testen() {
+  const fehler = [], ende = (code, t) => { if (t) console.error('Selbsttest: ' + t); app.exit(code); };
+  setTimeout(() => ende(1, 'Zeit abgelaufen'), 45000);
+  win.webContents.on('console-message', e => { if (e.level === 'error') fehler.push(e.message); });
+  win.webContents.on('preload-error', (e, p, x) => fehler.push(x.message));
+  win.webContents.on('did-fail-load', (e, c, t) => ende(1, t));
+  win.webContents.once('did-finish-load', () => setTimeout(async () => {
+    try {
+      require('electron-updater'); // fehlt er, könnte sich die App nie wieder selbst aktualisieren
+      const ok = await win.webContents.executeJavaScript("!!(window.bauer && window.bauer.make && document.getElementById('secApp') && !document.getElementById('secApp').hidden)");
+      const { inspect } = require('./inspector'), r = await inspect('<!DOCTYPE html><html><head></head><body><h1>Selbsttest der Prüfung</h1></body></html>');
+      if (!ok) fehler.push('Oberfläche ist nicht vollständig gestartet');
+      if (!r.shots.length) fehler.push('Prüfung liefert keine Bilder: ' + r.issues.map(i => i.text).join(', '));
+    } catch (x) { fehler.push(String(x && x.message || x)); }
+    ende(fehler.length ? 1 : 0, fehler.join(' | '));
+  }, 1500));
 }
 
 // Fertig, während du woanders bist: Meldung und blinkendes Symbol
@@ -96,6 +120,6 @@ app.whenReady().then(() => {
   ipcMain.handle('bauer:info', () => ({ version: app.getVersion(), updates: app.isPackaged }));
   ipcMain.on('bauer:checkUpdate', () => { if (updater) updater.checkForUpdates().catch(() => {}); else send('bauer:update', { state: 'error', message: 'Updates gibt es nur in der installierten App.' }); });
   ipcMain.on('bauer:installUpdate', () => { if (updater) { updating = true; saveState(); updater.quitAndInstall(true, true); } });
-  createWindow(); setupUpdater();
+  menue(); createWindow(); if (selbsttest) testen(); else setupUpdater();
 });
 app.on('window-all-closed', () => { if (win && !win.isDestroyed()) return; for (const r of runs.values()) r.kill(); app.quit(); });

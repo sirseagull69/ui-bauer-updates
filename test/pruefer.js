@@ -23,5 +23,6 @@ app.whenReady().then(async () => {
   }
   for (const f of process.argv.slice(2).filter(f => /\.html$/.test(f))) { const r = await inspect(fs.readFileSync(f, 'utf8')); console.log('\n' + f, r.score); r.issues.forEach(i => console.log('   ', i.hard ? '!' : '-', i.text)); }
   const drei = await Promise.all([S.gut, S.neubau, S.gut].map(h => inspect(h))); ok('Drei gleichzeitig, alle sauber', drei.every(r => !r.issues.length) && drei[1].checks.klicks === 5);
+  const ab = new AbortController(); ab.abort(); ok('Abgebrochene Prüfung startet nicht', await inspect(S.gut, ab.signal).then(() => false, e => !!e.aborted));
   app.exit(bad ? 1 : 0);
 });

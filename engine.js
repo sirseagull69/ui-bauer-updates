@@ -256,7 +256,7 @@ Antworte NUR mit JSON: {"entwuerfe":[{"nr":1,"punkte":0,"grund":"ein kurzer Satz
   async function build(o) {
     const strong = o.mode !== 'fast', count = strong ? 3 : 1;
     say('plan'); const p = await plan(o, count); await fotosDazu(o, p);
-    say('draft', { title: p.titel, art, drafts: p.richtungen.map((r, i) => ({ nr: i + 1, name: cut(r.name, 40), idea: kurz(r.idee, 170), special: kurz(r.besonders, 150), colors: [...new Set((JSON.stringify(r.farben || '').match(/#[0-9a-f]{6}\b/gi) || []).map(x => x.toLowerCase()))].slice(0, 6), state: 'baut', chars: 0 })) });
+    say('draft', { title: p.titel, art, stil, drafts: p.richtungen.map((r, i) => ({ nr: i + 1, name: cut(r.name, 40), idea: kurz(r.idee, 170), special: kurz(r.besonders, 150), colors: [...new Set((JSON.stringify(r.farben || '').match(/#[0-9a-f]{6}\b/gi) || []).map(x => x.toLowerCase()))].slice(0, 6), state: 'baut', chars: 0 })) });
     let lastErr = null, offen = p.richtungen.length; const fertig = () => { if (!--offen) say('check'); };
     const cands = (await Promise.all(p.richtungen.map(async (r, i) => {
       const nr = i + 1; let sent = 0, last = 0, th = 0, html, was = '';
@@ -274,6 +274,8 @@ Antworte NUR mit JSON: {"entwuerfe":[{"nr":1,"punkte":0,"grund":"ein kurzer Satz
     stop(); if (!cands.length) throw lastErr || { message: 'Kein Entwurf ist fertig geworden.' };
 
     if (strong) { say('judge'); try { await judge(o, p, cands); } catch (e) { if (e && e.aborted) throw e; } }
+    // Ohne Urteil entscheidet nur die Messung. Das muss man wissen.
+    const ohneUrteil = strong && !cands.some(c => c.seen);
     cands.sort((a, b) => total(b) - total(a)); let best = cands[0];
     if (strong) say('picked', { nr: best.nr, why: best.why });
 
@@ -292,7 +294,7 @@ Antworte NUR mit JSON: {"entwuerfe":[{"nr":1,"punkte":0,"grund":"ein kurzer Satz
       best = next; if (next.design >= 70 && !next.report.issues.some(x => x.hard)) break;
     }
     cands[0] = best; say('done');
-    return { title: p.titel || '', art, stil, must: p.pflicht || [], hint, best: pub(best), others: cands.slice(1).map(pub) };
+    return { title: p.titel || '', art, stil, must: p.pflicht || [], hint, ohneUrteil, best: pub(best), others: cands.slice(1).map(pub) };
   }
 
   async function edit(o) {

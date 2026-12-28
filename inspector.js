@@ -212,6 +212,9 @@ async function run(html, signal, on = () => {}) {
 let laufend = 0; const warten = [];
 async function inspect(html, signal, on) {
   if (laufend >= 3) await new Promise(r => warten.push(r)); laufend++;
-  try { return await run(html, signal, on); } finally { laufend--; if (warten.length) warten.shift()(); }
+  try {
+    if (signal && signal.aborted) throw { message: 'Abgebrochen.', aborted: true }; // auch wenn der Abbruch beim Warten kam
+    return await run(html, signal, on);
+  } finally { laufend--; if (warten.length) warten.shift()(); }
 }
 module.exports = { inspect };
