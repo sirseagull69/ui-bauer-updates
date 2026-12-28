@@ -6,6 +6,9 @@ const FULL = SAFE.concat(['--max-turns', '1', '--no-session-persistence', '--str
 
 const LOGIN = 'Deine Anmeldung bei Claude Code ist abgelaufen. Öffne die PowerShell, gib „claude.cmd auth login“ ein und melde dich im Browser an. Danach einfach noch mal bauen.';
 
+// Ohne persönliche Notizen (CLAUDE.md, Gedächtnis), Erweiterungen und Hooks: nichts Privates soll in gebauten Seiten landen
+const SAUBER = { CLAUDE_CODE_SAFE_MODE: '1', CLAUDE_CODE_DISABLE_CLAUDE_MDS: '1', CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1' };
+
 function once({ input, images, model, sysFile, cwd, onText, onThink, onModel, minimal }) {
   const args = (minimal ? SAFE : FULL).slice();
   const pics = images && images.length;
@@ -16,7 +19,7 @@ function once({ input, images, model, sysFile, cwd, onText, onThink, onModel, mi
   const promise = new Promise(resolve => {
     let text = '', buf = '', err = '', result = null, done = false;
     const finish = v => { if (!done) { done = true; resolve(v); } }; end = finish;
-    try { child = spawn('claude ' + args.join(' '), { shell: true, cwd, windowsHide: true, env: process.env }); }
+    try { child = spawn('claude ' + args.join(' '), { shell: true, cwd, windowsHide: true, env: Object.assign({}, process.env, SAUBER) }); }
     catch (e) { return finish({ error: 'Claude Code ließ sich nicht starten: ' + e.message }); }
     const line = l => {
       if (!l.trim()) return;

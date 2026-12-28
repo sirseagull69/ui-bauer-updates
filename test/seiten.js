@@ -16,3 +16,5 @@ exports.formular = doc('', '<h1>Termin im Salon buchen</h1><form id="f"><label>N
 // Handy: alles auf die halbe Breite gequetscht, Text läuft aus den Kästen
 exports.gequetscht = doc('.x{display:grid;grid-template-columns:170px 1fr;padding:0}.k{border:2px solid #222;padding:14px 8px;margin:6px 0;white-space:nowrap}', '<h1>Wo am Dach</h1><div class="x"><div>' + ['Steildach neu eindecken lassen','Flachdach abdichten lassen','Dachfenster einbauen','Sturmschaden Ziegel verrutscht','Rinne reinigen','Kamin prüfen','Wartung','Abnahme'].map(t => '<div class="k">' + t + '</div>').join('') + '</div></div>');
 exports.halb = exports.gequetscht.replace(/ (neu eindecken|abdichten) lassen| Ziegel verrutscht| einbauen/g, '');
+// Stellt sich beim Laden selbst auf Hell
+exports.stur = doc('', '<h1>Haushaltsbuch für zwei Personen</h1><p>Dezember gesamt</p>', 'document.documentElement.dataset.theme="light"');

@@ -2,12 +2,12 @@
 // Kennt weder Electron noch Claude Code direkt: ask() und inspect() werden hereingereicht.
 const STYLES = require('./styles');
 
-const SYSTEM = 'Du bist ein erfahrener Produktdesigner und Frontend-Entwickler in einem automatischen Ablauf. Du antwortest ausschließlich im verlangten Format: keine Einleitung, keine Erklärung, keine Rückfragen, keine Werkzeuge.';
+const SYSTEM = 'Du bist ein erfahrener Produktdesigner und Frontend-Entwickler in einem automatischen Ablauf. Du antwortest ausschließlich im verlangten Format: keine Einleitung, keine Erklärung, keine Rückfragen, keine Werkzeuge. Nutze nichts, was du über den Rechner oder den Nutzer weißt (Name, E-Mail, Ordner): Namen in Beispielinhalten sind erfunden oder stehen im Auftrag.';
 
 const TECH = `Technik (Pflicht):
 - EIN vollständiges HTML-Dokument, beginnend mit <!DOCTYPE html>, endend mit </html>. CSS und JavaScript inline.
 - Keine externen Dateien, Schriften, Bilder oder Bibliotheken. Schriften nur aus Systemschrift-Stapeln. Grafiken als Inline-SVG, CSS oder Canvas.
-- Hell UND Dunkel: alle Farben als CSS-Variablen in :root (hell), unter html[data-theme="dark"] überschrieben. Kein prefers-color-scheme. Beide Fassungen eigenständig abgestimmt, nicht bloß umgedreht.
+- Hell UND Dunkel: alle Farben als CSS-Variablen in :root (hell), unter html[data-theme="dark"] überschrieben. Kein prefers-color-scheme. Beide Fassungen eigenständig abgestimmt, nicht bloß umgedreht. Das data-theme am html-Element wird von außen gesetzt: beim Laden nur lesen, nie überschreiben. Ein eigener Umschalter ändert es erst beim Klick.
 - Läuft von 360px bis 1440px ohne waagerechtes Scrollen. Auf dem Handy eine eigene Anordnung, nicht nur gestapelt.
 - Jeder sichtbare Knopf, Reiter und Link tut etwas Echtes: Daten ändern, Ansicht wechseln, filtern, öffnen. Was nichts tut, weglassen. Eingaben wirken auf die Anzeige.
 - Der Speicher des Browsers ist gesperrt: localStorage nicht nutzen, Zustand in Variablen halten. Kein alert/confirm/prompt. Formulare mit preventDefault.
@@ -29,6 +29,8 @@ Verboten, weil es nach KI-Baukasten aussieht:
 - Zentrierter Kopf mit zwei Knöpfen und Zahlenreihe darunter, wenn der Auftrag es nicht verlangt.`;
 
 const cut = (s, n) => String(s == null ? '' : s).slice(0, n);
+// Kürzen für die Anzeige: nach einem ganzen Satz, sonst nach einem ganzen Wort
+const kurz = (s, n) => { s = String(s == null ? '' : s).trim(); if (s.length <= n) return s; const t = s.slice(0, n), p = t.search(/[.!?:](?=\s[^.!?:]*$)/); return p > n * .4 ? t.slice(0, p) + '.' : t.replace(/\s+\S*$/, '').replace(/[,;:.]$/, '') + ' …'; };
 function parseJson(t) {
   t = String(t || ''); const a = t.indexOf('{'), b = t.lastIndexOf('}');
   if (a < 0 || b <= a) return null;
@@ -120,12 +122,12 @@ Antworte NUR mit dem HTML-Dokument.`;
 Auftrag: ${o.ask}
 ${cands.map(c => `Entwurf ${c.nr} („${c.name}“), im Browser gemessen:\n${facts(c.report)}`).join('\n')}
 
-Punkte 0 bis 100. 90 heißt: könnte von einem sehr guten Studio stammen. 60 heißt: sieht nach KI-Baukasten aus. Höchstens 70, wenn auf den ersten Blick kein eigenes Motiv zu sehen ist, wenn viel Kleingedrucktes dicht gedrängt steht oder wenn es Cremegrund mit Serifen und einem Grün- oder Rostton ist. Achte auf Rangordnung, Ausrichtung, Abstände, abgeschnittenen oder überlappenden Text, leere Löcher, Handy-Fassung und eigenen Charakter.
+Punkte 0 bis 100. 90 heißt: könnte von einem sehr guten Studio stammen. 60 heißt: sieht nach KI-Baukasten aus. Höchstens 70, wenn auf den ersten Blick kein eigenes Motiv zu sehen ist, wenn viel Kleingedrucktes dicht gedrängt steht oder wenn es Cremegrund mit Serifen und einem Grün- oder Rostton ist. Jedes Foto zeigt genau einen Bildschirm: Feste Leisten am Rand sind gewollt und kein Mangel, solange man darunter weiterscrollen kann. Achte auf Rangordnung, Ausrichtung, Abstände, abgeschnittenen oder überlappenden Text, leere Löcher, Handy-Fassung und eigenen Charakter.
 Antworte NUR mit JSON: {"entwuerfe":[{"nr":1,"punkte":0,"grund":"ein kurzer Satz","fehler":["sichtbarer Mangel mit Ort und konkreter Abhilfe"]}]}`,
     { images: [].concat(...cands.map(c => shots(c.report, 'Entwurf ' + c.nr, cands.length === 1))) });
     const j = parseJson(t), list = j && Array.isArray(j.entwuerfe) ? j.entwuerfe : [];
     cands.forEach(c => { const e = list.find(x => Number(x.nr) === c.nr); c.seen = !!e;
-      c.design = e ? Math.max(0, Math.min(100, Number(e.punkte) || 0)) : 50; c.why = e ? cut(e.grund, 200) : ''; c.flaws = e && Array.isArray(e.fehler) ? e.fehler.map(x => cut(x, 300)).slice(0, 8) : []; });
+      c.design = e ? Math.max(0, Math.min(100, Number(e.punkte) || 0)) : 50; c.why = e ? kurz(e.grund, 170) : ''; c.flaws = e && Array.isArray(e.fehler) ? e.fehler.map(x => cut(x, 300)).slice(0, 8) : []; });
   }
   const total = c => Math.round(0.6 * (c.design == null ? 50 : c.design) + 0.4 * c.report.score);
 
@@ -147,7 +149,7 @@ Antworte NUR mit JSON: {"entwuerfe":[{"nr":1,"punkte":0,"grund":"ein kurzer Satz
   async function build(o) {
     const strong = o.mode !== 'fast', count = strong ? 3 : 1;
     say('plan'); const p = await plan(o, count);
-    say('draft', { title: p.titel, drafts: p.richtungen.map((r, i) => ({ nr: i + 1, name: cut(r.name, 40), idea: cut(r.idee, 220), special: cut(r.besonders, 200), colors: [...new Set((JSON.stringify(r.farben || '').match(/#[0-9a-f]{6}\b/gi) || []).map(x => x.toLowerCase()))].slice(0, 6), state: 'baut', chars: 0 })) });
+    say('draft', { title: p.titel, drafts: p.richtungen.map((r, i) => ({ nr: i + 1, name: cut(r.name, 40), idea: kurz(r.idee, 170), special: kurz(r.besonders, 150), colors: [...new Set((JSON.stringify(r.farben || '').match(/#[0-9a-f]{6}\b/gi) || []).map(x => x.toLowerCase()))].slice(0, 6), state: 'baut', chars: 0 })) });
     let lastErr = null, offen = p.richtungen.length; const fertig = () => { if (!--offen) say('check'); };
     const cands = (await Promise.all(p.richtungen.map(async (r, i) => {
       const nr = i + 1; let sent = 0, last = 0, th = 0, html;
@@ -205,4 +207,4 @@ Antworte NUR mit JSON: {"entwuerfe":[{"nr":1,"punkte":0,"grund":"ein kurzer Satz
   }
   return { build, edit };
 }
-module.exports = { createEngine, applyPatches, cleanHtml, parseJson, SYSTEM };
+module.exports = { createEngine, applyPatches, cleanHtml, parseJson, SYSTEM, kurz };

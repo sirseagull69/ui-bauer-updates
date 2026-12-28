@@ -159,14 +159,20 @@ async function run(html, signal, on = () => {}) {
       await js('async()=>{const h=document.documentElement.scrollHeight;for(let y=0;y<h&&y<8000;y+=500){scrollTo(0,y);await new Promise(r=>setTimeout(r,40))}scrollTo(0,0);await new Promise(r=>setTimeout(r,500))}');
       checks.groessen++;
     };
-    const shot = async (kind, label, W) => {
-      const full = await js('()=>Math.min(document.documentElement.scrollHeight,innerHeight*2)');
-      const r = await cdp('Page.captureScreenshot', { format: 'jpeg', quality: 72, captureBeyondViewport: true, clip: { x: 0, y: 0, width: W, height: Math.max(full, 600), scale: W > 1000 ? 0.8 : 1 } });
-      shots.push({ kind, label, data: r.data }); checks.bilder++; on({ shot: r.data, shotKind: kind, doing: label + ' angesehen' });
+    // Ein Foto je Bildschirm. Ein einziges hohes Foto würde feste Leisten mitten in den Inhalt zeichnen.
+    const shot = async (kind, label, W, H) => {
+      const foto = async name => { const r = await cdp('Page.captureScreenshot', { format: 'jpeg', quality: 72, clip: { x: 0, y: 0, width: W, height: H, scale: W > 1000 ? 0.8 : 1 } }); shots.push({ kind, label: name, data: r.data }); checks.bilder++; return r.data; };
+      on({ shot: await foto(label), shotKind: kind, doing: label + ' angesehen' });
+      if (kind !== 'dark' && await js('()=>{scrollTo({top:innerHeight*.9,behavior:"instant"});return scrollY>innerHeight*.25}')) { await new Promise(r => setTimeout(r, 350)); await foto(label + ', weiter unten'); }
+      await js('()=>scrollTo({top:0,behavior:"instant"})');
     };
-    await open(1280, 800, false, false); (await js(audit, false)).forEach(add); (await js(overlap)).forEach(add); await shot('desktop', 'Desktop hell', 1280);
-    await open(390, 844, true, false); (await js(audit, true)).forEach(i => add(Object.assign(i, { text: 'Handy: ' + i.text }))); (await js(overlap, true)).forEach(i => add(Object.assign(i, { text: 'Handy: ' + i.text }))); await shot('phone', 'Handy hell', 390);
-    await open(1280, 800, false, true); (await js(audit, false)).filter(i => i.k === 'kontrast').forEach(i => add(Object.assign(i, { text: 'Dunkel: ' + i.text }))); await shot('dark', 'Desktop dunkel', 1280);
+    const farben = () => { const h = document.documentElement; return { thema: h.getAttribute('data-theme'), f: [h, ...document.body.querySelectorAll('*'), document.body].slice(0, 400).map(e => { const s = getComputedStyle(e); return s.color + s.backgroundColor; }).join() }; };
+    await open(1280, 800, false, false); (await js(audit, false)).forEach(add); (await js(overlap)).forEach(add); await shot('desktop', 'Desktop hell', 1280, 800); const hell = await js(farben);
+    await open(390, 844, true, false); (await js(audit, true)).forEach(i => add(Object.assign(i, { text: 'Handy: ' + i.text }))); (await js(overlap, true)).forEach(i => add(Object.assign(i, { text: 'Handy: ' + i.text }))); await shot('phone', 'Handy hell', 390, 844);
+    await open(1280, 800, false, true); const dunkel = await js(farben);
+    if (dunkel.thema !== 'dark') add({ k: 'thema', hard: true, text: 'Die Seite stellt data-theme beim Laden selbst auf „' + dunkel.thema + '“. Den Wert am html-Element nur lesen, erst der eigene Umschalter ändert ihn' });
+    else if (dunkel.f === hell.f) add({ k: 'thema', hard: true, text: 'Die dunkle Fassung sieht genauso aus wie die helle' });
+    (await js(audit, false)).filter(i => i.k === 'kontrast').forEach(i => add(Object.assign(i, { text: 'Dunkel: ' + i.text }))); await shot('dark', 'Desktop dunkel', 1280, 800);
     await open(360, 740, true, false); (await js(audit, true)).filter(i => i.k === 'breit').forEach(add);
     await open(1280, 800, false, false); const r = await js(clicker, null, 30000); checks.klicks = r.n;
     if (r.dead.length) add({ k: 'tot', hard: r.dead.length > 2, text: r.dead.length + ' Bedienelemente tun beim Klick nichts: ' + r.dead.slice(0, 8).map(x => '„' + x + '“').join(', ') });

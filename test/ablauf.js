@@ -1,5 +1,5 @@
 // node test/ablauf.js – prüft den Ablauf mit Testantworten
-const assert = require('assert'), { createEngine, applyPatches } = require('../engine');
+const assert = require('assert'), { createEngine, applyPatches, kurz } = require('../engine');
 const H = t => '<!DOCTYPE html><html><head></head><body><p>' + t + '</p></body></html>';
 const rep = (score, issues = []) => ({ score, issues, shots: [{ kind: 'desktop', label: 'Desktop', data: 'x' }], checks: { klicks: 1 } });
 const PLAN = n => JSON.stringify({ titel: 'T', richtungen: ['A', 'B', 'C'].slice(0, n).map(name => ({ name })) });
@@ -10,6 +10,7 @@ const J = (...p) => JSON.stringify({ entwuerfe: p.map(([nr, punkte, fehler]) => 
   assert.equal(applyPatches('a b c', '<<<<<<< SUCHEN\nb\n=======\n$& X\n>>>>>>> ERSETZEN').html, 'a $& X c');
   assert.equal(applyPatches('a b b', '<<<<<<< SUCHEN\nb\n=======\nX\n>>>>>>> ERSETZEN').ok, false);
   assert.equal(applyPatches('a b c', '<<<<<<< SUCHEN\nb\n=======\n>>>>>>> ERSETZEN').ok, true, 'Löschen');
+  assert.equal(kurz('Erster Satz ist da. Zweiter ist zu lang', 30), 'Erster Satz ist da.'); assert.equal(kurz('eins zwei drei vier', 12), 'eins zwei …'); assert.equal(kurz('kurz', 9), 'kurz');
   // Bester gewinnt, Nachbesserung wird übernommen
   let r = rig({ plan: () => PLAN(3), draft: (o, n) => H('d' + n), judge: (o, n) => n === 1 ? J([1, 60], [2, 80, ['x']], [3, 70]) : J([2, 92]), repair: () => '<<<<<<< SUCHEN\n<p>d2</p>\n=======\n<p>neu</p>\n>>>>>>> ERSETZEN' }, () => rep(100));
   let b = await r.eng.build({ ask: 'x' }); assert.equal(b.best.nr, 2); assert.equal(b.best.html, H('neu')); assert.equal(b.others.length, 2); assert.deepEqual(r.log.filter(x => x === 'repair').length, 1);
