@@ -89,7 +89,7 @@ form{position:sticky;bottom:14px;z-index:6;padding:12px;border-radius:40px;backg
 </main>
 <main id="vSet" hidden><div class="scol"><h1>Einstellungen</h1>
   <section class="sec"><h2>Neue Oberflächen</h2><div class="rw"><span>Gerät</span><span id="sDev" class="opts" role="group" aria-label="Gerät"></span></div><div class="rw"><span>Vorschau</span><span id="sTheme" class="opts" role="group" aria-label="Vorschau"></span></div>
-    <div class="rw" id="rwModel" hidden><span>Modell<small>Läuft über dein Claude Code. Fable ist noch in Erprobung.</small></span><span id="sModel" class="opts" role="group" aria-label="Modell"></span></div>
+    <div class="rw" id="rwModel" hidden><span>Modell<small>Automatisch: Opus, und „Schnell“ baut mit Sonnet. Läuft über dein Claude Code. Fable ist noch in Erprobung.</small></span><span id="sModel" class="opts" role="group" aria-label="Modell"></span></div>
     <div class="rw" id="rwFotos" hidden><span>Passende Fotos suchen<small>Gemeinfreie Fotos von Wikimedia Commons. Dorthin gehen nur die Suchwörter.</small></span><button class="sw" id="swFotos" type="button" aria-label="Passende Fotos suchen"><i></i></button></div><div class="rw"><span>Code-Format<small>Gilt für „Code kopieren“. React und Vue übersetzt Claude beim ersten Kopieren.</small></span><span id="sCode" class="opts" role="group" aria-label="Code-Format"></span></div></section>
   <section class="sec"><h2>Verlauf</h2><div class="rw"><span>Gebaute Oberflächen speichern<small>Gespeichert wird nur auf diesem Gerät.</small></span><button class="sw" id="swHist" type="button" aria-label="Gebaute Oberflächen speichern"><i></i></button></div><div class="rw"><span>Verlauf löschen</span><button class="kn hell" id="wipe" type="button" style="background:#ffe0d3">Alles löschen</button></div></section>
   <section class="sec"><h2>App</h2><div class="rw"><span>Farben am Start<small>Im Wechsel: Jeder Start zeigt eine andere Farbwelt.</small></span><span id="sWelt" class="opts" role="group" aria-label="Farben am Start"></span></div><div class="rw"><span>Animationen zeigen</span><button class="sw" id="swAnim" type="button" aria-label="Animationen zeigen"><i></i></button></div><div class="rw" id="secApp" hidden><span>Version <span id="appVer"></span><small id="updState">Updates kommen automatisch.</small></span><button class="kn hell" id="updBtn" type="button" style="background:#fff0e8">Nach Updates suchen</button></div></section>
@@ -143,7 +143,9 @@ try { const r = JSON.parse(localStorage.getItem(RETTUNG));
 } catch(e){}
 const gerettet = !!rettung; rettungWeg();
 const MODELLE = [['claude-opus-5-6','Opus 5.6'],['claude-opus-5-5','Opus 5.5'],['claude-sonnet-5-6','Sonnet 5.6'],['claude-fable-5-2','Fable 5.2']];
-const modellId = () => (MODELLE.find(m => m[0] === D.set.model) || (D.set.model === 'sonnet' ? MODELLE[2] : MODELLE[0]))[0];
+// Selbst gewähltes Modell, leer heißt automatisch: dann entscheidet der Ablauf je Schritt
+const eigenesModell = () => (MODELLE.find(m => m[0] === D.set.model) || (D.set.model === 'sonnet' ? MODELLE[2] : ['']))[0];
+const modellId = () => eigenesModell() || MODELLE[0][0];
 const PRO = !!(window.bauer && window.bauer.make);
 const STAGES = ['Planen','Entwürfe bauen','Im Browser prüfen','Besten auswählen','Nachbessern'], EDITS = ['Ändern','Im Browser prüfen','Nachbessern'];
 const LOOKS = [['auto','Stil: automatisch'],['papier','Druckerei'],['weich','Weich'],['technik','Messgerät'],['laut','Plakat'],['ruhig','Werkbank'],['edel','Vitrine']];
@@ -446,7 +448,7 @@ function onEvent(m){
 }
 async function make(kind, opts){
   const id = Math.random().toString(36).slice(2); lauf = id; $('genug').disabled = false; $('genug').textContent = 'Reicht mir so'; busy.signal.addEventListener('abort', () => window.bauer.abort(id));
-  const r = await window.bauer.make(id, kind, Object.assign({model:modellId()}, opts), onEvent); if (r.error) throw {message:r.error}; return r;
+  const r = await window.bauer.make(id, kind, Object.assign({model:eigenesModell()}, opts), onEvent); if (r.error) throw {message:r.error}; return r;
 }
 function renderSet(){
   const S = D.set, set = (k,v) => { S[k] = v; if (k === 'device') device = v; if (k === 'theme') theme = resolve(v); save(); renderSet(); render(k === 'theme' || k === 'device'); };
@@ -454,7 +456,7 @@ function renderSet(){
   chips($('sTheme'), TH.concat([['auto','Automatisch']]), S.theme, v => set('theme', v));
   chips($('sWelt'), [['wechsel','Im Wechsel'],['glut','Glut'],['bunt','Gnista bunt'],['sorbet','Sorbet']], S.welt || 'wechsel', v => set('welt', v));
   chips($('sCode'), [['html','HTML und CSS'],['react','React'],['vue','Vue']], S.code, v => set('code', v));
-  if (window.bauer){ $('rwModel').hidden = false; chips($('sModel'), MODELLE, modellId(), v => set('model', v)); $('sModel').lastChild.insertAdjacentHTML('beforeend', '<em class="beta">Beta+</em>'); }
+  if (window.bauer){ $('rwModel').hidden = false; chips($('sModel'), [['','Automatisch']].concat(MODELLE), eigenesModell(), v => set('model', v)); $('sModel').lastChild.insertAdjacentHTML('beforeend', '<em class="beta">Beta+</em>'); }
   $('swAnim').setAttribute('aria-pressed', S.anim); $('swAnim').onclick = () => set('anim', !S.anim);
   $('rwFotos').hidden = !PRO; $('swFotos').setAttribute('aria-pressed', S.fotos !== false); $('swFotos').onclick = () => set('fotos', S.fotos === false);
   $('swHist').setAttribute('aria-pressed', S.hist); $('swHist').onclick = () => set('hist', !S.hist);

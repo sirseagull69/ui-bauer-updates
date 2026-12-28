@@ -58,6 +58,12 @@ const J = (...p) => JSON.stringify({ entwuerfe: p.map(([nr, punkte, fehler]) => 
   // Abgeschnittene Antwort wird fortgesetzt; schnell = ein Entwurf ohne Bewertung
   r = rig({ plan: () => PLAN(1), draft: () => H('lang').slice(0, 40), more: () => H('lang').slice(40) }, () => rep(100));
   b = await r.eng.build({ ask: 'x', mode: 'fast' }); assert.equal(b.best.html, H('lang')); assert.deepEqual(r.log, ['plan', 'draft', 'more']);
+  // Modell je Schritt: „Stark“ alles Opus, „Schnell“ baut und bessert mit Sonnet, eigene Wahl gilt immer
+  { const O = 'claude-opus-5-6', S = 'claude-sonnet-5-6', F = 'claude-fable-5-2', mit = async (o, was) => { const l = []; const e = createEngine({ inspect: async () => rep(60, [{ hard: true, text: 'm' }]), ask: async q => { const k = kind(q.input); l.push(k + ' ' + q.model); assert.ok(!('bau' in q));
+        return { text: k === 'plan' ? PLAN(o.mode === 'fast' ? 1 : 3) : k === 'judge' ? J([1, 90, ['x']], [2, 50], [3, 50]) : k === 'draft' ? H('a').slice(0, 30) : k === 'more' ? H('a').slice(30) : k === 'other' ? '' : '<<<<<<< SUCHEN\nfehlt\n=======\nb\n>>>>>>> ERSETZEN' }; } }); await e[was || 'build'](o); return [...new Set(l)].sort(); };
+    assert.deepEqual(await mit({ ask: 'x', mode: 'fast' }), ['draft ' + S, 'more ' + S, 'other ' + S, 'plan ' + O, 'repair ' + S]);
+    assert.ok((await mit({ ask: 'x' })).every(x => x.endsWith(O))); assert.ok((await mit({ ask: 'x', mode: 'fast', model: F })).every(x => x.endsWith(F)));
+    const g = []; const e = createEngine({ inspect: async () => rep(100), ask: async q => { g.push(q.model); return { text: '<<<<<<< SUCHEN\nalt\n=======\nneu\n>>>>>>> ERSETZEN' }; } }); await e.edit({ ask: 'x', wish: 'y', html: H('alt') }); await e.edit({ ask: 'x', wish: 'y', html: H('alt'), model: S }); assert.deepEqual(g, [O, S]); }
   // Ändern
   r = rig({ edit: () => '<<<<<<< SUCHEN\nalt\n=======\nneu\n>>>>>>> ERSETZEN' }, () => rep(100)); assert.equal((await r.eng.edit({ ask: 'x', wish: 'y', html: H('alt') })).best.html, H('neu'));
   // „Reicht mir so“ während des Nachbesserns: bisher Bester bleibt
