@@ -21,7 +21,7 @@ Voraussetzung: Claude Code ist installiert und angemeldet (`claude -p "Sag Hallo
 4. Claude vergleicht die Bildschirmfotos und wählt den besten
 5. Nachbessern: eine Runde, eine zweite nur, wenn noch etwas Schweres offen ist. Übernommen wird nur, was nicht schlechter ist
 
-„Stark“ braucht etwa 6 bis 9 Claude-Anfragen, „Schnell“ 2 bis 3. Danach ändert jede weitere Eingabe die offene Oberfläche. „Speichern“ legt sie als HTML-Datei ab.
+„Stark“ braucht etwa 6 bis 9 Claude-Anfragen, „Schnell“ 2 bis 3. Steht das Modell auf „Automatisch“, arbeitet überall Opus, nur bei „Schnell“ baut und bessert Sonnet. Ein selbst gewähltes Modell gilt für alles. Danach ändert jede weitere Eingabe die offene Oberfläche. „Speichern“ legt sie als HTML-Datei ab.
 
 **Zusehen:** Beim Planen steht groß da, wie der Auftrag verstanden wurde. Danach wächst jeder Entwurf live in seinem Fenster, ohne Skripte und ohne Netz. Ist er fertig geschrieben, läuft er echt.
 
