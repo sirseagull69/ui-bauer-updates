@@ -25,6 +25,8 @@ function rig(geben, start) {
   assert.deepEqual(await r.b.start({ input: 'x', model: 'claude-opus-5-6', images: [{ label: 'Bild', data: 'QUJD' }], onText: x => teile.push(x) }).promise, { text: 'Hallo' });
   assert.deepEqual(teile, ['Hal', 'Hallo']); const q = r.anfragen[0]; assert.equal(q.model, 'claude-opus-5-5'); assert.equal(q.speed, 'fast'); assert.equal(q.tools, undefined); assert.equal(q.messages[0].content.length, 3);
   assert.ok(Math.abs(r.b.kosten() - 0.088) < 1e-9); assert.ok(Math.abs(r.ablage().summe - 0.088) < 1e-9); assert.equal(r.ersatz.length, 0);
+  // Messen in normalem Tempo: Modell des Ablaufs, dessen Preis, kein schneller Modus
+  r = rig(() => antwort(['ok'])); { const b = r.t.bau({ normal: true, ersatz: () => assert.fail() }); await b.start({ input: 'x', model: 'claude-sonnet-5-6' }).promise; assert.equal(r.anfragen[0].model, 'claude-sonnet-5-6'); assert.ok(!('speed' in r.anfragen[0])); assert.ok(Math.abs(b.kosten() - 0.022) < 1e-9); }
   // Guthaben leer: normal weiter mit dem Modell des Ablaufs, und nicht noch einmal versuchen
   r = rig(() => nein(400, 'Your credit balance is too low to access the Anthropic API.')); assert.deepEqual(await r.b.start({ input: 'x', model: 'm1' }).promise, { text: 'normal' }); await r.b.start({ input: 'x', model: 'm2' }).promise;
   assert.equal(r.anfragen.length, 1); assert.deepEqual(r.ersatz, ['m1', 'm2']); assert.match(r.b.grund(), /Guthaben/); assert.ok(r.meldungen.some(m => /Guthaben/.test(m.grund)));

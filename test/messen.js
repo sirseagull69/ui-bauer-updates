@@ -1,5 +1,6 @@
 // Misst Zeit, Tokens und Kosten echter Bauten mit Turbo. Kostet API-Guthaben.
 // electron test/messen.js --user-data-dir=<Daten der App mit gespeichertem Schlüssel> --ziel=<Ordner> --hoechstens=<Dollar> [--nur=1,2]
+// „Stark“ läuft mit Turbo. „Schnell“ läuft wie im Produkt: normales Tempo, Planung Opus 5.6, Bauen und Ändern Sonnet 5.6.
 // Liest den Schlüssel wie die App selbst und schreibt nur Ergebnisse. Grenze der App und --hoechstens gelten beide, geprüft vor jedem Bau und jeder Änderung.
 const { app, safeStorage } = require('electron'), path = require('path'), fs = require('fs');
 const { createEngine, fuellen } = require('../engine'), { createTurbo } = require('../turbo'), { inspect } = require('../inspector'), { fotos } = require('../fotos'), { einbetten } = require('../schriften');
@@ -26,20 +27,20 @@ app.whenReady().then(async () => {
   fs.mkdirSync(ziel, { recursive: true }); const liste = path.join(ziel, 'messung.json'); let alles = []; try { alles = JSON.parse(fs.readFileSync(liste, 'utf8')); } catch (e) {}
   let summe = 0; const darf = () => { const s = turbo.status(); return summe < hoechstens && s.summe < s.grenze; };
   async function messen(nr, art, mode, o, tun) {
-    const schritte = [], ac = new AbortController(), t0 = Date.now(); let r = null, fehler = '';
+    const schritte = []; let runden = 0; const ac = new AbortController(), t0 = Date.now(); let r = null, fehler = '';
     // Ohne Ersatz über Claude Code: gemessen wird nur, was wirklich über die API lief
-    const tb = turbo.bau({ ersatz: () => ({ promise: Promise.resolve({ error: 'Turbo ausgefallen' }), kill() {} }), melden: m => { if (m.schritt) schritte.push(m.schritt); } });
-    const eng = createEngine({ ask: o => tb.start(o).promise, inspect: (h, on) => inspect(einbetten(h), ac.signal, on), fotos: s => fotos(s, ac.signal), signal: ac.signal });
+    const tb = turbo.bau({ normal: mode === 'fast', ersatz: () => ({ promise: Promise.resolve({ error: 'Turbo ausgefallen' }), kill() {} }), melden: m => { if (m.schritt) schritte.push(m.schritt); } });
+    const eng = createEngine({ emit: m => { if (m.stage === 'repair') runden++; }, ask: o => tb.start(o).promise, inspect: (h, on) => inspect(einbetten(h), ac.signal, on), fotos: s => fotos(s, ac.signal), signal: ac.signal });
     try { r = await tun(eng); } catch (e) { fehler = String((e && e.message) || e); }
     ac.abort(); summe += tb.kosten();
-    const z = { nr, art, mode, sekunden: Math.round((Date.now() - t0) / 1000), usd: +tb.kosten().toFixed(4), rein: schritte.reduce((a, s) => a + s.rein, 0), raus: schritte.reduce((a, s) => a + s.raus, 0), schritte, grund: tb.grund(), fehler, note: r && r.best.score, maengel: r && r.best.issues };
+    const z = { nr, art, mode, sekunden: Math.round((Date.now() - t0) / 1000), usd: +tb.kosten().toFixed(4), rein: schritte.reduce((a, s) => a + s.rein, 0), raus: schritte.reduce((a, s) => a + s.raus, 0), schritte, grund: tb.grund(), fehler, geklappt: !!r && !tb.grund(), runden, hinweis: (r && r.hint) || '', note: r && r.best.score, maengel: r && r.best.issues };
     alles.push(z); fs.writeFileSync(liste, JSON.stringify(alles, null, 1)); console.log(JSON.stringify(Object.assign({}, z, { schritte: schritte.length })));
     if (r) fs.writeFileSync(path.join(ziel, nr + '-' + art + '.html'), einbetten(fuellen(r.best.html, o.bilder))); return r;
   }
   for (let i = 0; i < JOBS.length; i++) {
     const [mode, ask, wish] = JOBS[i]; if (nur.length && !nur.includes(i + 1)) continue; if (!darf()) { console.log('Grenze erreicht, Schluss'); break; }
     const o = { ask, mode, style: 'auto', device: 'desktop', theme: 'light', fotos: true, recent: [], bilder: [] }, r = await messen(i + 1, 'bau', mode, o, eng => eng.build(o));
-    if (r && darf()) await messen(i + 1, 'aendern', mode, o, eng => eng.edit({ ask, wish, html: r.best.html, art: r.art, stil: r.stil, nr: 1, device: 'desktop', theme: 'light', bilder: o.bilder }));
+    if (r && darf()) await messen(i + 1, 'aendern', mode, o, eng => eng.edit({ ask, wish, html: r.best.html, art: r.art, stil: r.stil, nr: 1, device: 'desktop', theme: 'light', bilder: o.bilder, model: mode === 'fast' ? 'claude-sonnet-5-6' : '' }));
   }
   console.log('Fertig, zusammen ' + summe.toFixed(2) + ' $'); app.exit(0);
 }).catch(e => { console.log('Fehler: ' + ((e && e.message) || e)); app.exit(1); });

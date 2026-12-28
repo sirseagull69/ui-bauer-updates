@@ -4,8 +4,9 @@ const { SYSTEM } = require('./engine');
 // Opus 5.6 hat über die Claude-API keinen schnellen Modus, Opus 5.5 schon (Stand Dezember 2026).
 const MODELL = 'claude-opus-5-5';
 const PREIS = { fast: [8, 40], standard: [4, 20] }; // Dollar je Million Tokens, rein und raus
+const NORMAL = { 'claude-opus-5-6': [4, 20], 'claude-sonnet-5-6': [2, 10] }; // nur fürs Messen: normales Tempo
 const GRENZEN = [25, 50, 100], STILL = 4 * 60 * 1000;
-const kosten = (rein, raus, tempo) => { const p = PREIS[tempo] || PREIS.fast; return (rein * p[0] + raus * p[1]) / 1e6; };
+const kosten = (rein, raus, tempo, modell) => { const p = NORMAL[modell] || PREIS[tempo] || PREIS.fast; return (rein * p[0] + raus * p[1]) / 1e6; };
 
 // art „aus“: für den Rest dieses Baus nicht noch einmal probieren
 function deuten(A, e) {
@@ -29,33 +30,35 @@ function createTurbo({ laden, sichern, fetch, still = STILL }) {
   const fehler = t => Object.assign(new Error(t), { klar: true });
 
   // Eine Anfrage im schnellen Modus. Bucht auch Abgebrochenes, denn Geschriebenes kostet.
-  async function schnell(key, o, signal) {
+  async function schnell(key, o, signal, normal) {
+    const modell = normal ? o.model : MODELL; if (normal && !NORMAL[modell]) throw fehler('Für dieses Modell ist kein Preis hinterlegt.');
     let text = '', rein = 0, raus = 0, tempo = 'fast', wache, tot = false;
     const ac = new AbortController(), ab = () => ac.abort(); if (signal.aborted) ab(); signal.addEventListener('abort', ab);
     const lebt = () => { clearTimeout(wache); wache = setTimeout(() => { tot = true; ab(); }, still); }; lebt();
     const zahl = u => { if (!u) return; rein = Math.max(rein, (u.input_tokens || 0) + (u.cache_creation_input_tokens || 0) + (u.cache_read_input_tokens || 0)); raus = Math.max(raus, u.output_tokens || 0); if (u.speed) tempo = u.speed; };
     try {
       const stream = client(key).messages.stream({
-        model: MODELL, speed: 'fast', max_tokens: 64000, system: SYSTEM,
+        model: modell, ...(normal ? {} : { speed: 'fast' }), max_tokens: 64000, system: SYSTEM,
         thinking: { type: 'adaptive', display: 'summarized' }, output_config: { effort: o.effort || 'medium' },
         messages: [{ role: 'user', content: [{ type: 'text', text: o.input }].concat(...(o.images || []).map(p => [{ type: 'text', text: p.label }, { type: 'image', source: { type: 'base64', media_type: p.type || 'image/jpeg', data: p.data } }])) }]
       }, { signal: ac.signal });
       for await (const ev of stream) {
         lebt();
         if (ev.type === 'message_start') zahl(ev.message.usage);
-        else if (ev.type === 'message_delta') { zahl(ev.usage); if (ev.delta.stop_reason === 'refusal') throw fehler('Opus 5.5 hat diesen Schritt abgelehnt.'); }
+        else if (ev.type === 'message_delta') { zahl(ev.usage); if (ev.delta.stop_reason === 'refusal') throw fehler('Claude hat diesen Schritt abgelehnt.'); }
         if (ev.type === 'content_block_delta' && ev.delta.type === 'text_delta') { text += ev.delta.text; o.onText && o.onText(text); }
         else if (!text && o.onThink) o.onThink();
       }
       if (!text) throw fehler('Die Claude-API hat nichts geantwortet.');
       return { text };
     } catch (e) { if (tot) throw fehler('Die Claude-API hat zu lange nichts gemeldet.'); throw e; }
-    finally { clearTimeout(wache); signal.removeEventListener('abort', ab); const usd = kosten(rein, Math.max(raus, ac.signal.aborted ? Math.ceil(text.length / 3) : 0), tempo); buchen(usd); if (o.onKosten) o.onKosten(usd, { rein, raus, tempo }); }
+    finally { clearTimeout(wache); signal.removeEventListener('abort', ab); const usd = kosten(rein, Math.max(raus, ac.signal.aborted ? Math.ceil(text.length / 3) : 0), tempo, modell); buchen(usd); if (o.onKosten) o.onKosten(usd, { modell, rein, raus, tempo, usd }); }
   }
 
   // Für einen Bau: liefert start(o) mit derselben Form wie runClaude, also { promise, kill }.
   // ersatz(o) startet das normale Claude Code. melden({ usd, grund, schritt }) sagt, was der Bau bisher kostet und ob Turbo ausfiel.
-  function bau({ ersatz, melden = () => {} }) {
+  // normal: true nimmt das Modell des Ablaufs in normalem Tempo, nur für test/messen.js.
+  function bau({ ersatz, melden = () => {}, normal: langsam = false }) {
     let usd = 0, aus = false, grund = '';
     const start = o => {
       const ac = new AbortController(); let anders = null;
@@ -66,8 +69,8 @@ function createTurbo({ laden, sichern, fetch, still = STILL }) {
         if (!aus && voll(s)) { aus = true; grund = 'Deine Turbo-Grenze von ' + (s.grenze || 100) + ' $ ist erreicht.'; }
         if (aus) return normal();
         try {
-          if (o.onModel) o.onModel(MODELL);
-          return await schnell(s.key, Object.assign({}, o, { onKosten: (x, schritt) => { usd += x; melden({ usd, grund, schritt }); } }), ac.signal);
+          if (o.onModel) o.onModel(langsam ? o.model : MODELL);
+          return await schnell(s.key, Object.assign({}, o, { onKosten: (x, schritt) => { usd += x; melden({ usd, grund, schritt }); } }), ac.signal, langsam);
         } catch (e) {
           if (ac.signal.aborted) return { error: 'Abgebrochen.', aborted: true };
           const d = e && e.klar ? { text: e.message } : deuten(sdk(), e); grund = d.text; if (d.aus) aus = true;
