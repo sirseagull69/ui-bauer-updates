@@ -176,7 +176,7 @@ async function run(html, signal, on = () => {}) {
     c.on('will-prevent-unload', e => e.preventDefault());
     await zu; await limit(c.loadURL('about:blank'), 12000); c.debugger.attach('1.3'); const cdp = (m, p) => limit(c.debugger.sendCommand(m, p), 12000);
     c.debugger.on('message', (e, m, p) => {
-      if (m === 'Runtime.consoleAPICalled' && p.args[0] && /^__klick /.test(p.args[0].value)) on({ doing: 'Klickt „' + p.args[0].value.slice(8, 48) + '“', punkt: p.args[1] ? [p.args[1].value, p.args[2].value] : null });
+      if (m === 'Runtime.consoleAPICalled' && p.args[0] && /^__klick /.test(p.args[0].value)) on({ doing: (w => (/^[A-Z][A-Z0-9]*$/.test(w) && /^(INPUT|TEXTAREA|SELECT|BUTTON|A|DIV|LI|LABEL|SUMMARY|SPAN)$/.test(w) ? (/^(INPUT|TEXTAREA|SELECT)$/.test(w) ? 'Probiert ein Feld aus' : 'Klickt sich durch') : 'Klickt „' + w + '“'))(p.args[0].value.slice(8, 48)), punkt: p.args[1] ? [p.args[1].value, p.args[2].value] : null });
       if (m === 'Runtime.exceptionThrown') { const d = p.exceptionDetails; errs.add(((d.exception && d.exception.description) || d.text || '').split('\n')[0].slice(0, 160) + (d.lineNumber != null ? ' (Zeile ' + (d.lineNumber + 1) + ')' : '')); }
       if (m === 'Network.requestWillBeSent' && /^(https?|file|wss?):/i.test(p.request.url)) blocked.add(p.request.url.slice(0, 90));
     });
