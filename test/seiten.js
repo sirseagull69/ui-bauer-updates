@@ -18,3 +18,5 @@ exports.gequetscht = doc('.x{display:grid;grid-template-columns:170px 1fr;paddin
 exports.halb = exports.gequetscht.replace(/ (neu eindecken|abdichten) lassen| Ziegel verrutscht| einbauen/g, '');
 // Stellt sich beim Laden selbst auf Hell
 exports.stur = doc('', '<h1>Haushaltsbuch für zwei Personen</h1><p>Dezember gesamt</p>', 'document.documentElement.dataset.theme="light"');
+// Spielfeld ohne Knöpfe, ein Feld wirft einen Fehler
+exports.feld = doc('svg rect{cursor:pointer}', '<h1>Spielfeld für zwei Personen</h1><svg width="300" height="300">' + [0,1,2,3,4,5,6,7,8].map(i => '<rect x="' + i%3*100 + '" y="' + (i/3|0)*100 + '" width="96" height="96" fill="#8ac"/>').join('') + '</svg>', 'document.querySelectorAll("rect").forEach((r,i)=>r.addEventListener("pointerdown",()=>{if(i===4)feldFehlt.x=1;r.setAttribute("fill","#c55")}))');

@@ -98,7 +98,7 @@ async function clicker() {
   await wait(1200); seen(mo.takeRecords()); // Was sich von allein bewegt (Uhr, Animation), zählt später nicht
   const vis = e => e.isConnected && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden';
   const state = () => { let h = scrollX + ',' + scrollY + ',' + location.hash; document.querySelectorAll('input,select,textarea').forEach(e => h += '|' + e.value + e.checked); document.querySelectorAll('dialog,details').forEach(e => h += e.open); document.querySelectorAll('canvas').forEach(c => { try { h += c.width * c.height < 4e6 ? c.toDataURL().length : ''; } catch (e) {} }); return h; };
-  const name = e => (e.getAttribute('aria-label') || e.innerText || e.title || e.tagName).trim().replace(/\s+/g, ' ').slice(0, 40), dead = [], done = new Set(); let n = 0;
+  const name = e => String(e.getAttribute('aria-label') || e.innerText || e.getAttribute('title') || e.tagName).trim().replace(/\s+/g, ' ').slice(0, 40), dead = [], done = new Set(); let n = 0;
   // Leere Felder mit Testwerten füllen, damit auch das Absenden wirklich ausprobiert wird
   const fuell = f => { if (f.disabled || f.readOnly || !vis(f)) return; const y = f.type;
     if (y === 'checkbox') { if (f.required && !f.checked) f.click(); return; }
@@ -122,6 +122,13 @@ async function clicker() {
       on = false;
     }
   }
+  // Spielfelder, Karten, Zeichenflächen: alles, was sich als anklickbar zeigt, ohne ein Knopf zu sein. Findet Fehler; ob nichts passieren darf, weiß nur die Seite.
+  const weich = [...document.querySelectorAll('body *')].slice(0, 4000).filter(e => { const p = e.parentElement; return getComputedStyle(e).cursor === 'pointer' && vis(e) && !e.closest('button,a,label,input,select,summary,[role=button],[role=tab],[role=switch]') && !e.querySelector('button,a,input') && !(p && p !== document.body && getComputedStyle(p).cursor === 'pointer'); });
+  const probe = weich.length > 14 ? weich.filter((e, i) => i % Math.ceil(weich.length / 14) === 0) : weich;
+  for (const e of probe) { if (performance.now() - t0 > 24000) break; if (!e.isConnected) continue; const r = e.getBoundingClientRect(), o = { bubbles: true, cancelable: true, composed: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, pointerId: 1, isPrimary: true, button: 0, view: window }; n++;
+    console.debug('__klick ' + (name(e) || 'Fläche'));
+    for (const [K, t] of [[PointerEvent, 'pointerdown'], [MouseEvent, 'mousedown'], [PointerEvent, 'pointerup'], [MouseEvent, 'mouseup'], [MouseEvent, 'click']]) e.dispatchEvent(new K(t, o));
+    await wait(90); }
   mo.disconnect(); return { n, dead };
 }
 
