@@ -319,10 +319,10 @@ Antworte NUR mit JSON: {"entwuerfe":[{"nr":1,"punkte":0,"grund":"ein kurzer Satz
   // Nachbessern zum Mitansehen: meldet, welcher Punkt dran ist und wo er sitzt
   const nummeriert = l => l.map((p, i) => (i + 1) + '. ' + p.voll).join('\n');
   function mitansehen(nr, html, liste) {
-    let sig = '', stand = liste;
-    return { text: t => { const m = PUNKT.mitlesen(t, html, liste), neu = JSON.stringify([m.fertig, m.marke, m.punkte.map(p => p.z)]); if (neu === sig || !/PUNKT|SUCHEN/.test(t)) return; sig = neu; stand = m.punkte;
+    let sig = '', stand = liste, neu = null;
+    return { text: t => { const m = PUNKT.mitlesen(t, html, liste), s = JSON.stringify([m.fertig, m.marke, m.punkte.map(p => p.z)]); if (s === sig || !/PUNKT|SUCHEN/.test(t)) return; sig = s; stand = m.punkte; neu = m.neu;
       say('progress', { nr, punkte: PUNKT.anzeige(m.punkte), marke: m.marke, doing: 'Bessert nach' }); },
-    prueft: part => say('progress', { nr, part, marke: null, punkte: PUNKT.anzeige(stand = stand.map(p => p.z === 'dran' ? Object.assign({}, p, { z: 'fertig' }) : p)), doing: 'Wird noch mal geprüft' }), danach: issues => say('progress', { nr, marke: null, punkte: PUNKT.anzeige(PUNKT.nachgemessen(stand, issues)) }) };
+    prueft: part => say('progress', { nr, part, marke: null, punkte: PUNKT.anzeige(stand = PUNKT.geaendert(stand, neu, part)), doing: 'Wird noch mal geprüft' }), danach: issues => say('progress', { nr, neu: true, doing: 'Wird noch mal geprüft', marke: null, punkte: PUNKT.anzeige(PUNKT.nachgemessen(stand, issues)) }) };
   }
   async function repair(o, c, liste) {
     const zu = mitansehen(c.nr, c.html, liste);
@@ -363,7 +363,7 @@ Antworte NUR mit JSON: {"entwuerfe":[{"nr":1,"punkte":0,"grund":"ein kurzer Satz
     for (let i = 0; i < rounds && !enough(); i++) {
       const hard = best.report.issues.some(x => x.hard), need = strong ? (best.report.issues.length || (best.flaws || []).length) : hard;
       if (!need) break;
-      const liste = PUNKT.punkteVon(best.report.issues, best.flaws); say('repair', { round: i + 1, issues: liste.length }); say('progress', { nr: best.nr, doing: 'Sieht sich die Stellen an', punkte: PUNKT.anzeige(liste), marke: null });
+      const liste = PUNKT.punkteVon(best.report.issues, best.flaws); say('repair', { round: i + 1, issues: liste.length }); say('progress', { nr: best.nr, doing: 'Sieht sich die Stellen an', punkte: PUNKT.anzeige(liste), marke: null, neu: false });
       let next; try { next = await repair(o, best, liste); } catch (e) { if (e && e.aborted) throw e; if (!enough()) hint = (e && e.message) || ''; break; } // der bisherige Stand bleibt gültig
       if (!next || enough()) break;
       say('progress', { nr: best.nr, part: next.html });

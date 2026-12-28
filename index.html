@@ -43,7 +43,7 @@ h1{font-size:clamp(44px,6.2vw,96px);font-weight:600;line-height:.96;letter-spaci
 .sch{position:absolute;left:0;top:0;display:flex;align-items:center;justify-content:center;gap:12px;height:44px;font-size:16px;color:var(--mu);transition:opacity .4s}.sch b{font-weight:600;color:var(--ink);letter-spacing:-.02em}.sch b,.sch span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sch b{flex:none;max-width:60%}.sch.haupt b{font-size:20px}.sch .pill{flex:none;min-height:40px;background:var(--flaeche);color:var(--ink)}.sch .pill:hover{background:var(--ink);color:#fff}
 #punkte{position:absolute;top:50%;translate:0 -50%;max-height:100%;overflow:auto;scrollbar-width:none;display:grid;gap:4px;padding:4px 0;transition:opacity .5s}#punkte.zu{opacity:0;pointer-events:none}
 #punkte li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:12px;padding:9px 0;font-size:17px;font-weight:500;line-height:1.35;letter-spacing:-.01em;color:var(--mu);overflow-wrap:anywhere;transition:color .4s}#punkte li::before{content:"";width:12px;height:12px;margin:5px 6px;border-radius:50%;background:var(--feld-rand);transition:background .3s,box-shadow .3s}
-#punkte .dran,#punkte .zeigt{color:var(--ink)}#punkte .zeigt::before{background:var(--mu)}#punkte .dran::before{background:var(--glutwelt-2);box-shadow:0 0 0 5px color-mix(in srgb,var(--glutwelt-2) 26%,transparent)}#punkte .fertig::before{width:16px;height:8px;margin:5px 4px;border-radius:0;background:none;border:solid var(--gut);border-width:0 0 3px 3px;rotate:-45deg}
+#punkte .dran,#punkte .zeigt{color:var(--ink)}#punkte .offen.zeigt::before{background:var(--mu)}#punkte .dran::before{background:var(--glutwelt-2);box-shadow:0 0 0 5px color-mix(in srgb,var(--glutwelt-2) 26%,transparent)}#punkte .fertig::before{width:16px;height:8px;margin:5px 4px;border-radius:0;background:none;border:solid var(--gut);border-width:0 0 3px 3px;rotate:-45deg}
 #frage{position:absolute;left:0;top:0;width:100%;text-align:center;font-size:clamp(24px,2.3vw,36px);font-weight:600;letter-spacing:-.04em}#frage.neu span{display:inline-block;animation:auf .5s var(--weich)}
 #plan{position:absolute;display:flex;flex-direction:column;gap:.42em;font-size:clamp(23px,2.3vw,42px);font-weight:600;letter-spacing:-.04em;line-height:1.12;translate:0 -50%;overflow-wrap:break-word}#plan p{animation:auf .7s var(--weich) both}#plan p.leise{color:var(--mu);font-size:.66em;font-weight:450;letter-spacing:-.015em;line-height:1.35}#plan .fts{display:flex;gap:10px;margin-top:8px}#plan .fts img{width:clamp(76px,8vw,150px);aspect-ratio:4/3;object-fit:cover;border-radius:20px;animation:auf .6s calc(var(--j)*.09s) var(--weich) both;transition:opacity .5s,transform .6s var(--weich)}
 .unten{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:10px}#genug{animation:rein .5s var(--feder)}
@@ -391,14 +391,14 @@ function ziele(W, H){
 // Beim Nachbessern treten die anderen Entwürfe zurück, daneben steht, was gerade behoben wird
 const punkteDa = () => { const x = rows[haupt]; return !!(x && x.punkte && x.punkte.length && pstep === (editing ? 2 : 4)); };
 let tour = 0, tourN = -1;
-const punkteText = x => { const n = x.punkte.filter(p => p.z === 'fertig').length, d = x.punkte.find(p => p.z === 'dran'); return !$('punkte').classList.contains('zu') || !d ? (n && x.doing !== 'Wird noch mal geprüft' ? n + ' von ' + x.punkte.length + ' erledigt' : x.doing || '') : d.t; };
+const punkteText = x => { const n = x.punkte.filter(p => p.z === 'fertig').length, d = x.punkte.find(p => p.z === 'dran'); return !$('punkte').classList.contains('zu') || !d ? (n && x.doing === 'Bessert nach' ? n + ' von ' + x.punkte.length + ' erledigt' : x.doing || '') : d.t; };
 function punkteZeigen(){
   const L = $('punkte'), x = rows[haupt], f = figs[haupt]; if (!punkteDa()){ if (tour){ clearTimeout(tour); tour = 0; } if (!x || !x.punkte) L.textContent = ''; return; }
-  const P = x.punkte, sig = P.map(p => p.t).join('|'), schaut = !x.marke && P.every(p => p.z === 'offen') && x.doing === 'Sieht sich die Stellen an';
+  const P = x.punkte, sig = P.map(p => p.t).join('|'), schaut = x.marke ? '' : x.neu ? 'neu' : P.every(p => p.z === 'offen') && x.doing === 'Sieht sich die Stellen an' ? 'vor' : ''; if (L.dataset.tour !== schaut){ L.dataset.tour = schaut; clearTimeout(tour); tour = 0; tourN = -1; }
   if (L.dataset.sig !== sig || L.childNodes.length !== P.length){ L.dataset.sig = sig; L.replaceChildren(...P.map(p => { const li = document.createElement('li'); li.textContent = p.t; return li; })); tourN = -1; }
-  // Solange Claude noch überlegt, zeigt die Marke einmal der Reihe nach, wo die Mängel sitzen
-  if (schaut && !tour){ const mit = P.map((p, i) => i).filter(i => P[i].ort && (P[i].ort.sel.length || P[i].ort.text.length)); if (mit.length){ const w = mit.indexOf(tourN) + 1; tourN = tourN === -2 || w >= mit.length ? -2 : mit[w]; if (tourN >= 0) tour = setTimeout(() => { tour = 0; if (phase === 'gen') renderGen(); }, 3500); } } else if (!schaut){ clearTimeout(tour); tour = 0; tourN = -1; }
-  [...L.children].forEach((li, i) => { const k = P[i].z === 'offen' && i === tourN ? 'zeigt' : P[i].z; if (li.className !== k){ li.className = k; if (k === 'dran' || k === 'zeigt') L.scrollTo({top:li.offsetTop - L.clientHeight/2, behavior:ruhig() ? 'auto' : 'smooth'}); } });
+  // Solange Claude noch überlegt, zeigt die Marke einmal der Reihe nach, wo die Mängel sitzen, und danach in der neuen Fassung, was sich geändert hat
+  if (schaut && !tour){ const mit = P.map((p, i) => i).filter(i => (schaut === 'vor' || P[i].z === 'fertig') && P[i].ort && (P[i].ort.sel.length || P[i].ort.text.length)); if (mit.length){ const w = mit.indexOf(tourN) + 1; tourN = tourN === -2 || w >= mit.length ? -2 : mit[w]; if (tourN >= 0) tour = setTimeout(() => { tour = 0; if (phase === 'gen') renderGen(); }, 3500); } }
+  [...L.children].forEach((li, i) => { const k = P[i].z + (i === tourN ? ' zeigt' : ''); if (li.className !== k){ li.className = k; if (/dran|zeigt/.test(k)) L.scrollTo({top:li.offsetTop - L.clientHeight/2, behavior:ruhig() ? 'auto' : 'smooth'}); } });
   if (!f || !f.da) return; const m = x.marke || (tourN >= 0 ? P[tourN].ort : null), ms = JSON.stringify(m), jetzt = performance.now();
   if (ms !== f.ms){ if (m && jetzt - (f.mz || 0) < 1100){ clearTimeout(f.mt); f.mt = setTimeout(() => { if (phase === 'gen') renderGen(); }, 1150 - jetzt + f.mz); } else { f.ms = ms; f.mz = jetzt; senden(f, {marke:m, ruhig:ruhig()}); } }
 }
@@ -485,7 +485,7 @@ function planZeilen(){
   da.forEach((e, k) => { if (!soll.has(k)) e.remove(); }); if (neuDa && figs[haupt] && !ruhig()) figs[haupt].wel = figs[haupt].wel.concat(heroT).slice(-3);
 }
 // Ist der Entwurf fertig geschrieben, läuft er im Fenster wirklich, mit allem, was erst sein Skript zeichnet
-function echt(f, html){ const n = document.createElement('iframe'); n.setAttribute('sandbox', 'allow-scripts allow-forms'); n.tabIndex = -1; n.setAttribute('aria-hidden', 'true'); n.onload = () => { if (!n.isConnected) return; n.style.opacity = 1; const alt = f.rahmen; f.rahmen = n; f.da = true; setTimeout(() => { if (alt !== f.erst) alt.remove(); }, 700); renderGen(); }; n.srcdoc = themed(html).replace(/<head(\s[^>]*)?>/i, m => m + '<style>html{scrollbar-width:none!important}</style><script>' + LIVE + '<\/script>'); f.nimm.before(n); }
+function echt(f, html){ const n = document.createElement('iframe'); n.setAttribute('sandbox', 'allow-scripts allow-forms'); n.tabIndex = -1; n.setAttribute('aria-hidden', 'true'); n.onload = () => { if (!n.isConnected) return; n.style.opacity = 1; const alt = f.rahmen; f.rahmen = n; f.da = true; f.ms = null; setTimeout(() => { if (alt !== f.erst) alt.remove(); }, 700); renderGen(); }; n.srcdoc = themed(html).replace(/<head(\s[^>]*)?>/i, m => m + '<style>html{scrollbar-width:none!important}</style><script>' + LIVE + '<\/script>'); f.nimm.before(n); }
 // In großen Überschriften ist das Wichtige kräftig, der Rest leicht: *so* markiert
 const fett = (el, t) => el.replaceChildren(...t.split('*').map((x, i) => { if (i % 2 === 0) return x; const b = document.createElement('b'); b.textContent = x; return b; }));
 const senden = (f, m) => f.rahmen.contentWindow && f.rahmen.contentWindow.postMessage(m, '*');
@@ -551,7 +551,7 @@ function onEvent(m){
     rettung.entwuerfe.push({nr:m.nr, name:(r && r.name) || 'Entwurf ' + m.nr, html:m.part}); rettung.bilder = genBilder.slice();
     genBilder.forEach(id => { const b = BILD.get(id); if (b) bdbTx(s => s.put(b)); }); retten(); }
   if (m.stage === 'picked'){ const r = rows.find(x => x.nr === m.nr); if (r) r.state = 'ausgewählt'; }
-  if (m.stage === 'repair'){ line = m.issues + (m.issues === 1 ? ' Punkt wird' : ' Punkte werden') + ' nachgebessert.'; rows.forEach(x => { x.punkte = x.marke = null; }); const k = rows.findIndex(x => x.state === 'ausgewählt'); if (k >= 0){ haupt = k; gewaehlt = false; } }
+  if (m.stage === 'repair'){ line = m.issues + (m.issues === 1 ? ' Punkt wird' : ' Punkte werden') + ' nachgebessert.'; rows.forEach(x => { x.punkte = x.marke = x.neu = null; }); const k = rows.findIndex(x => x.state === 'ausgewählt'); if (k >= 0){ haupt = k; gewaehlt = false; } }
   if (phase === 'gen') renderGen();
 }
 async function make(kind, opts){

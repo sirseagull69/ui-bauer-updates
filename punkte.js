@@ -42,17 +42,19 @@ function ort(html, find) {
 // Liest mit, während Claude die Änderungsblöcke schreibt: welcher Punkt ist dran, welche sind durch, wo sitzt die Stelle?
 function mitlesen(t, html, liste) {
   const nr = s => { const m = [...s.matchAll(/PUNKTE?\s*:?\s*(\d+(?:\s*(?:,|und)\s*\d+)*)/gi)].pop(); return m ? m[1].match(/\d+/g).map(x => x - 1).filter(x => liste[x]) : null; };
-  const teile = t.split(/<{5,}\s*SUCHEN[^\n]*\n/), gesehen = new Set(); let dran = nr(teile[0]) || [], marke = null, fertig = 0;
+  const teile = t.split(/<{5,}\s*SUCHEN[^\n]*\n/), gesehen = new Set(); let dran = nr(teile[0]) || [], marke = null, fertig = 0; const neu = liste.map(() => []);
   for (let i = 1; i < teile.length; i++) {
-    const [block, ...rest] = teile[i].split(/>{5,}\s*ERSETZEN/), zu = rest.length > 0, f = /^([\s\S]*?)\r?\n={5,}/.exec(block);
-    if (f) marke = ort(html, f[1]); if (!zu) continue; fertig++;
+    const [block, ...rest] = teile[i].split(/>{5,}\s*ERSETZEN/), zu = rest.length > 0, f = /^([\s\S]*?)\r?\n={5,}\r?\n?([\s\S]*)/.exec(block);
+    if (f) marke = ort(html, f[1]); if (!zu) continue; fertig++; if (f && f[2].trim()) dran.forEach(x => neu[x].push(f[2].trim()));
     const n = nr(rest.join('')); if (n || i < teile.length - 1) { const alt = dran; dran = n || []; alt.forEach(x => dran.includes(x) || gesehen.add(x)); }
   }
   if (marke && dran.length) { const o = liste[dran[0]].ort; marke = { sel: marke.sel.concat(o.sel), text: marke.text.concat(o.text) }; }
-  return { fertig, marke, punkte: liste.map((p, i) => Object.assign({}, p, { z: gesehen.has(i) ? 'fertig' : dran.includes(i) ? 'dran' : 'offen' })) };
+  return { fertig, marke, neu, punkte: liste.map((p, i) => Object.assign({}, p, { z: gesehen.has(i) ? 'fertig' : dran.includes(i) ? 'dran' : 'offen' })) };
 }
+// Steht die neue Fassung im Fenster, zeigt der Rundgang, was sich geändert hat
+const geaendert = (liste, neu, html) => liste.map((p, i) => { const l = ((neu || [])[i] || []).map(x => ort(html, x)); return Object.assign({}, p, { z: p.z === 'dran' ? 'fertig' : p.z, ort: { sel: [].concat(...l.map(o => o.sel)).slice(0, 4), text: [].concat(...l.map(o => o.text)).slice(0, 2) } }); });
 // Nach der neuen Prüfung zählt die Messung, nicht was Claude behauptet
 const nachgemessen = (liste, issues) => liste.map(p => Object.assign({}, p, { z: p.k ? (issues.some(i => i.k === p.k && vorn(i.text) === p.v) ? 'offen' : 'fertig') : p.z === 'offen' ? 'offen' : 'fertig' }));
 
 const REGEL = 'Schreib direkt vor jeden Änderungsblock eine eigene Zeile „PUNKT n“ mit der Nummer des Punkts, den er behebt, bei mehreren „PUNKT 2, 5“. Alle Blöcke zu einem Punkt stehen direkt nacheinander.';
-module.exports = { punkteVon, anzeige, mitlesen, nachgemessen, ort, einfach, REGEL };
+module.exports = { punkteVon, anzeige, mitlesen, geaendert, nachgemessen, ort, einfach, REGEL };
