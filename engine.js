@@ -211,7 +211,7 @@ function createEngine({ ask, inspect, fotos, emit = () => {}, signal, enough = (
 Auftrag:
 ${zitat('auftrag', o.ask)}
 ${bildRegel(o)}Heute ist ${heute()}.
-Ist der Auftrag vage, leg dich auf ein konkretes Produkt mit einem klaren täglichen Nutzen fest, statt alles ein bisschen zu zeigen.
+Ist der Auftrag vage, leg dich auf ein konkretes Produkt mit einem klaren täglichen Nutzen fest, statt alles ein bisschen zu zeigen.${o.frei ? '\nWird es ein design (Plakat, Karte, Einladung): Datum, Uhrzeit, Ort, Namen von Verein, Firma oder Personen, Preise und Kontakt nur so, wie der Auftrag sie nennt. Fehlt eine Angabe, schreib in allen Feldern, auch in den Richtungen, den Platzhalter in eckigen Klammern: [DATUM], [UHRZEIT], [ORT], [NAME]. Nichts davon erfinden.' : ''}
 Hauptgerät: ${o.device === 'phone' ? 'Handy' : 'Desktop'}
 ${fixed ? `Vorgegebener Stil „${fixed.name}“: ${fixed.rule}\nAlle Richtungen bleiben in diesem Stil.` : 'Der Stil ist frei. Nennt der Auftrag selbst Farben oder einen Stil, gilt das.'}
 ${o.recent && o.recent.length ? 'Zuletzt schon verwendet, diesmal deutlich anders: ' + o.recent.map(x => cut(x, 80)).join('; ') : ''}
@@ -276,7 +276,7 @@ Muss nachweisbar klappen: ${JSON.stringify(p.pflicht || [])}
 Gestaltung „${r.name}“ (konsequent durchziehen):
 ${JSON.stringify(r)}${STYLES[o.style] ? '\nStilregeln: ' + STYLES[o.style].rule : ''}
 
-${regeln()}
+${regeln()}${frei && art === 'design' ? '\nSteht in der Planung oben doch ein erfundenes Datum, ein Ort oder ein Name, der nicht im Auftrag steht: Der Platzhalter in eckigen Klammern gilt, nicht die Planung.' : ''}
 ${bildRegel(o)}
 Antworte NUR mit dem HTML-Dokument.`;
 
@@ -284,7 +284,7 @@ Antworte NUR mit dem HTML-Dokument.`;
   const facts = rep => rep.issues.length ? rep.issues.map(i => '- ' + (i.hard ? '[schwer] ' : '') + i.text).join('\n') : '- keine';
 
   async function judge(o, p, cands) {
-    const t = await call(`Du bist ein strenger Design-Direktor. Bewerte ${cands.length > 1 ? 'diese Entwürfe anhand der Bildschirmfotos' : 'diesen Entwurf anhand der Bildschirmfotos'}.
+    const t = await call(`Du bist ein strenger Design-Direktor. Bewerte ${cands.length > 1 ? 'diese Entwürfe anhand der Bildschirmfotos' : 'diesen Entwurf anhand der Bildschirmfotos'}.${frei ? '\nPlatzhalter in eckigen Klammern wie [DATUM] oder [TELEFON] sind gewollt und kein Mangel.' + (art === 'design' ? ' Nennt das Blatt dagegen ein Datum, eine Uhrzeit, einen Ort oder einen Namen, der nicht im Auftrag steht, ist das erfunden: Nenne es als Fehler und zieh dafür 10 Punkte ab.' : '') : ''}
 Auftrag:
 ${zitat('auftrag', o.ask)}
 So ist er gemeint: ${p.verstanden || 'wie im Auftrag beschrieben'}${stil ? '\nGewünschter Stil: ' + stil + ' Ist er nicht auf den ersten Blick zu erkennen: höchstens 45 Punkte.' : ''}
