@@ -4,7 +4,7 @@ const UA = 'GnistaBuilder/2.6 (https://github.com/sirseagull69/ui-bauer-updates)
 const zeit = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), ms))]);
 // Eigene Sitzung ohne Speicher: getrennt vom Fenster der App, das selbst nicht ins Netz darf
 let ses = null; const netz = () => ses || (ses = session.fromPartition('fotos'));
-const MAX = 15 * 1024 * 1024, BILDER = /^https:\/\/upload\.wikimedia\.org\//;
+const MAX = 15 * 1024 * 1024, BILDER = /^https:\/\/(?:upload|thumb)\.wikimedia\.org\//; // Vorschaubilder kommen seit Ende 2026 von thumb.wikimedia.org
 const holen = (url, signal) => zeit(netz().fetch(url, { signal, headers: { 'User-Agent': UA, 'Api-User-Agent': UA } }), 15000).then(r => { if (!r.ok) throw new Error(String(r.status)); return r; });
 const FREI = /^(cc0|public domain|pd\b|pd-|no restrictions)/i;
 const text = h => String(h || '').replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim().slice(0, 80);
@@ -23,7 +23,7 @@ async function suche(q, signal) {
   return [];
 }
 async function laden(b, signal) {
-  if (!BILDER.test(b.url)) throw new Error('fremde Adresse'); // nur der Bildserver von Wikimedia
+  if (!BILDER.test(b.url)) throw new Error("fremde Adresse"); // nur die Bildserver von Wikimedia
   const r = await holen(b.url, signal); if (Number(r.headers.get('content-length')) > MAX) throw new Error('zu groß');
   const roh = Buffer.from(await r.arrayBuffer()); if (roh.length > MAX) throw new Error('zu groß');
   const im = nativeImage.createFromBuffer(roh), g = im.getSize(); if (!g.width || !g.height) throw new Error('leer');
