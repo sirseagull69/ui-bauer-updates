@@ -28,6 +28,7 @@
       "engine.js",
       "inspector.js",
       "fotos.js",
+      "schutz.js",
       "styles.js",
       "index.html",
       "fonts/**",
