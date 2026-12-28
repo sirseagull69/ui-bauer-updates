@@ -9,13 +9,16 @@ const holen = (url, signal) => zeit(netz().fetch(url, { signal, headers: { 'User
 const FREI = /^(cc0|public domain|pd\b|pd-|no restrictions)/i;
 const text = h => String(h || '').replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim().slice(0, 80);
 
+// Erst die genaue Suche (Lizenz und Breite schon bei Wikimedia gefiltert). Ist die Suche dort überlastet, was bei den teuren Filtern öfter vorkommt,
+// folgt die einfache Suche nur mit den Wörtern; Lizenz und Breite werden dann hier geprüft.
 async function suche(q, signal) {
-  const url = 'https://commons.wikimedia.org/w/api.php?' + new URLSearchParams({ action: 'query', format: 'json', formatversion: '2', generator: 'search', gsrnamespace: '6', gsrlimit: '12', gsrsearch: q + ' filetype:bitmap haslicense:unrestricted filew:>1400', prop: 'imageinfo', iiprop: 'url|size|mime|extmetadata', iiextmetadatafilter: 'LicenseShortName|Artist', iiurlwidth: '1600' });
-  for (let i = 0; i < 3; i++) {
-    const j = await (await holen(url, signal)).json();
-    if (j.error) { await new Promise(r => setTimeout(r, 900 * (i + 1))); continue; } // Suche gerade überlastet
-    return ((j.query && j.query.pages) || []).sort((a, b) => (a.index || 0) - (b.index || 0)).map(p => { const b = (p.imageinfo || [])[0] || {}, m = b.extmetadata || {}; return { titel: String(p.title || '').replace(/^File:|\.[a-z0-9]+$/gi, ''), url: b.thumburl, seite: b.descriptionurl, mime: b.mime, w: b.width, h: b.height, lizenz: text((m.LicenseShortName || {}).value), von: text((m.Artist || {}).value) }; })
-      .filter(b => b.url && /jpeg|png|webp/.test(b.mime || '') && FREI.test(b.lizenz) && b.w / b.h < 2.6 && b.h / b.w < 1.8);
+  const adresse = (wie, n) => 'https://commons.wikimedia.org/w/api.php?' + new URLSearchParams({ action: 'query', format: 'json', formatversion: '2', generator: 'search', gsrnamespace: '6', gsrlimit: String(n), gsrsearch: q + wie, prop: 'imageinfo', iiprop: 'url|size|mime|extmetadata', iiextmetadatafilter: 'LicenseShortName|Artist', iiurlwidth: '1600' });
+  for (const [wie, n, pause] of [[' filetype:bitmap haslicense:unrestricted filew:>1400', 12, 900], [' filetype:bitmap haslicense:unrestricted filew:>1400', 12, 2500], [' filetype:bitmap', 40, 1500], ['', 40, 3000]]) {
+    let j; try { j = await (await holen(adresse(wie, n), signal)).json(); } catch (e) { if (signal && signal.aborted) throw e; j = { error: e }; }
+    if (j.error) { await new Promise(r => setTimeout(r, pause)); continue; } // Suche gerade überlastet
+    const t = ((j.query && j.query.pages) || []).sort((a, b) => (a.index || 0) - (b.index || 0)).map(p => { const b = (p.imageinfo || [])[0] || {}, m = b.extmetadata || {}; return { titel: String(p.title || '').replace(/^File:|\.[a-z0-9]+$/gi, ''), url: b.thumburl, seite: b.descriptionurl, mime: b.mime, w: b.width, h: b.height, lizenz: text((m.LicenseShortName || {}).value), von: text((m.Artist || {}).value) }; })
+      .filter(b => b.url && /jpeg|png|webp/.test(b.mime || '') && FREI.test(b.lizenz) && b.w >= 1400 && b.w / b.h < 2.6 && b.h / b.w < 1.8);
+    if (t.length || !wie) return t;
   }
   return [];
 }
