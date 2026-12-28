@@ -29,6 +29,7 @@ Verboten, weil es nach KI-Baukasten aussieht:
 - Zentrierter Kopf mit zwei Knöpfen und Zahlenreihe darunter, wenn der Auftrag es nicht verlangt.`;
 
 const cut = (s, n) => String(s == null ? '' : s).slice(0, n);
+const heute = () => new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 // Kürzen für die Anzeige: nach einem ganzen Satz, sonst nach einem ganzen Wort
 const kurz = (s, n) => { s = String(s == null ? '' : s).trim(); if (s.length <= n) return s; const t = s.slice(0, n), p = t.search(/[.!?:](?=\s[^.!?:]*$)/); return p > n * .4 ? t.slice(0, p) + '.' : t.replace(/\s+\S*$/, '').replace(/[,;:.]$/, '') + ' …'; };
 function parseJson(t) {
@@ -83,6 +84,8 @@ function createEngine({ ask, inspect, emit = () => {}, signal, enough = () => fa
     const prompt = `Plane eine Oberfläche, bevor sie gebaut wird.
 
 Auftrag: ${o.ask}
+Heute ist ${heute()}.
+Ist der Auftrag vage, leg dich auf ein konkretes Produkt mit einem klaren täglichen Nutzen fest, statt alles ein bisschen zu zeigen.
 Hauptgerät: ${o.device === 'phone' ? 'Handy' : 'Desktop'}
 ${fixed ? `Vorgegebener Stil „${fixed.name}“: ${fixed.rule}\nAlle Richtungen bleiben in diesem Stil und unterscheiden sich in Aufbau, Motiv und Farbe.` : 'Der Stil ist frei. Leite ihn aus der Welt des Themas ab (Materialien, Werkzeuge, Orte, Drucksachen), nicht aus üblichen Webseiten. Nennt der Auftrag selbst Farben oder einen Stil, gilt das.'}
 ${o.recent && o.recent.length ? 'Zuletzt schon verwendet, diesmal deutlich anders: ' + o.recent.map(x => cut(x, 80)).join('; ') : ''}
@@ -100,6 +103,7 @@ Genau ${count} Richtung${count > 1 ? 'en. Sie unterscheiden sich im Aufbau, nich
   const draftPrompt = (o, p, r) => `Baue diese Oberfläche als fertiges Produkt.
 
 Auftrag: ${o.ask}
+Heute ist ${heute()}. Kommen Tage vor, rechne sie im Code ab new Date(), damit die Seite auch morgen stimmt.
 Hauptgerät: ${o.device === 'phone' ? 'Handy (390px), muss aber auch am Desktop gut aussehen' : 'Desktop (1280px), muss aber auch am Handy gut funktionieren'}
 Nutzer: ${p.nutzer || ''}
 Wichtigste Aufgabe: ${p.aufgabe || ''}
