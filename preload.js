@@ -16,6 +16,7 @@ contextBridge.exposeInMainWorld('bauer', {
     status: () => ipcRenderer.invoke('bauer:online:status'), verbinden: key => ipcRenderer.invoke('bauer:online:verbinden', String(key)), trennen: () => ipcRenderer.invoke('bauer:online:trennen'),
     hoch: ({ name, html, projekt }) => ipcRenderer.invoke('bauer:online:hoch', { name: String(name), html: String(html), projekt: projekt ? String(projekt) : '' }), weg: projekt => ipcRenderer.invoke('bauer:online:weg', String(projekt))
   },
+  schriften: () => ipcRenderer.invoke('bauer:schriften'),
   info: () => ipcRenderer.invoke('bauer:info'),
   checkUpdate: () => ipcRenderer.send('bauer:checkUpdate'),
   installUpdate: () => ipcRenderer.send('bauer:installUpdate'),

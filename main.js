@@ -2,6 +2,7 @@ const { app, BrowserWindow, ipcMain, shell, dialog, Notification, Menu, safeStor
 const path = require('path'), fs = require('fs');
 const { runClaude } = require('./runner');
 const { createEngine, SYSTEM } = require('./engine');
+const { einbetten, daten: schriftDaten } = require('./schriften');
 const { inspect } = require('./inspector'), { fotos } = require('./fotos'), { abschotten, eigene } = require('./schutz'), { createOnline } = require('./online');
 
 const runs = new Map();
@@ -114,12 +115,13 @@ app.whenReady().then(() => {
     const emit = m => { if (!e.sender.isDestroyed()) e.sender.send('bauer:event', { id, m }); };
     const ask = async o => { const r = runClaude(Object.assign({ model, sysFile, cwd: workDir, onModel: name => emit({ stage: 'model', name }) }, o)); kids.add(r); try { return await r.promise; } finally { kids.delete(r); } };
     const balken = v => { if (win && !win.isDestroyed()) win.setProgressBar(v); }; balken(2);
-    try { const eng = createEngine({ ask, inspect: (h, on) => inspect(h, ac.signal, on), fotos: s => fotos(s, ac.signal), emit, signal: ac.signal, enough: () => genug }); const r = await (kind === 'edit' ? eng.edit(opts) : eng.build(opts)); melden(kind === 'edit' ? 'Änderung ist fertig' : '„' + r.best.name + '“ ist fertig', String(opts.wish || opts.ask || '').slice(0, 120)); return r; }
+    try { const eng = createEngine({ ask, inspect: (h, on) => inspect(einbetten(h), ac.signal, on), fotos: s => fotos(s, ac.signal), emit, signal: ac.signal, enough: () => genug }); const r = await (kind === 'edit' ? eng.edit(opts) : eng.build(opts)); melden(kind === 'edit' ? 'Änderung ist fertig' : '„' + r.best.name + '“ ist fertig', String(opts.wish || opts.ask || '').slice(0, 120)); return r; }
     catch (x) { if (!ac.signal.aborted) melden('Das hat nicht geklappt', (x && x.message) || ''); return { error: (x && x.message) || 'Das hat nicht geklappt.', aborted: ac.signal.aborted }; }
     finally { ac.abort(); runs.delete(id); balken(-1); }
   });
   ipcMain.on('bauer:enough', (e, id) => { const r = runs.get(id); if (r && r.enough) r.enough(); }); // Nachbessern überspringen, bisher Bester gilt
   ipcMain.on('bauer:abort', (e, id) => { const r = runs.get(id); if (r) r.kill(); });
+  ipcMain.handle('bauer:schriften', () => schriftDaten()); // mitgelieferte Schriften für Vorschau, Speichern und Online-Stellen
   ipcMain.handle('bauer:save', async (e, { name, html }) => {
     const datei = String(name || '').replace(/[<>:"/\\|?*\x00-\x1f]/g, '').trim().slice(0, 60) || 'Oberfläche';
     const r = await dialog.showSaveDialog(win, { title: 'Als Datei speichern', defaultPath: path.join(app.getPath('documents'), datei + '.html'), filters: [{ name: 'Webseite', extensions: ['html'] }] });

@@ -107,7 +107,7 @@ const ART = {
 - Glaubwürdige Beispieldaten, Rechnungen gehen auf. Übergänge zeigen Ursache und Wirkung.`,
   spiel: `Das wird ein SPIEL. Das Spielfeld füllt den Bildschirm. Punktestand und eine Zeile Hinweis, mehr nicht. In 5 Sekunden ohne Anleitung verständlich. Eigene klare Formen und zwei bis drei kräftige Farben, jede Aktion hat eine sichtbare, befriedigende Reaktion.`
 };
-// Versuch „frei“: kein fester Bauplan. Aufbau, Dichte und Schrift kommen aus dem Thema, die Planung legt die Maße fest.
+// Freie Regeln (Standard, mit frei:false gelten die alten): kein fester Bauplan. Aufbau, Dichte und Schrift kommen aus dem Thema, die Planung legt die Maße fest.
 const FREI = {}; FREI.website = `Das wird eine WEBSITE, die man liest und scrollt, kein Programm mit Seitenleisten, Listen und Filtern.
 - Es gibt keinen Standardaufbau. Frag dich bei jedem Abschnitt: Wie würde ein Gestalter genau dieses Thema zeigen, der noch nie eine Vorlage gesehen hat? Eine Speisekarte darf eine Karte sein, ein Handwerker eine Preisliste, ein Verein ein Aushang, ein Fotograf fast nur Bild.
 - Der erste Bildschirm muss nicht „Überschrift, Satz, Knopf, Bild“ sein. Er zeigt das, was im Plan als erster Blick steht, in der Form, die dazu passt. Die Maße aus dem Plan gelten: so viele Wörter, so große Hauptzeile.
@@ -119,18 +119,22 @@ const FREI = {}; FREI.website = `Das wird eine WEBSITE, die man liest und scroll
 - Höchstens eine Sache zum Bedienen, und nur, wenn sie dem Besucher wirklich hilft.
 - Zeigen statt behaupten: Was der Betrieb kann oder anbietet, führt die Seite im Kleinen selbst vor, statt es nur zu beschreiben. Ein Maler zeigt eine Wand, die die Farbe wechselt, ein Buchungsdienst einen Termin, der sich mit einem Tipp buchen lässt, ein Softwarestudio eine kleine Sache, die wirklich funktioniert. Eine schmückende Form ohne Bedeutung (Kugel, Farbwolke, Verlauf) ist kein Ersatz dafür.
 - Substanz, wo ein Besucher sie sucht: Bietet jemand etwas an, stehen Preise oder Preisrahmen, Ablauf, Ort und ein Weg zum Kontakt da. Fehlt eine echte Angabe im Auftrag, steht ein deutlich markierter Platzhalter in eckigen Klammern wie [TELEFON], nie etwas Erfundenes.
-- Bewegung: eine einzige, ruhige Idee, die etwas erklärt (ein Vorher und Nachher, ein Ablauf beim Scrollen), nicht bloß schmückt. Insgesamt höchstens etwa 24000 Zeichen Code.`;
+- Bewegung: eine einzige, ruhige Idee, die etwas erklärt (ein Vorher und Nachher, ein Ablauf beim Scrollen), nicht bloß schmückt. Insgesamt höchstens etwa 20000 Zeichen Code: lieber eine Sache gut zeigen als fünf andeuten.
+- Die Bildidee des ersten Bildschirms trägt bis unten: Sie kehrt in jedem Abschnitt verwandelt wieder (als Ausschnitt, Linie, Raster oder Farbe). Kein Abschnitt besteht nur aus Überschrift und Fließtext.
+- Am Handy stehen Bild und zugehöriger Text immer direkt beieinander. Was am Desktop beim Scrollen stehen bleibt und sich verwandelt, wird am Handy zu einer einfachen Folge aus Bild, dann Text, ohne feste Position und ohne leere Strecken.`;
 FREI.app = `Das wird eine APP, die man bedient.
 - Beim Öffnen sieht man sofort, was zu tun ist, und der Anfangszustand ist schon nützlich gefüllt. Auf jedem Bildschirm gibt es eine Hauptsache, alles Weitere liegt einen Klick entfernt.
 - Dichte folgt der Aufgabe. Ein Werkzeug für jeden Tag darf viele Zeilen und eine richtige Tabelle zeigen, wenn Ausrichtung und Rangordnung stimmen. Ein Helfer für eine einzige Sache ist groß und einfach.
 - Kein Standard-Dashboard: Seitenleiste, Kachelreihe mit Kennzahlen und Karten nur, wenn genau diese Aufgabe sie braucht. Frag dich, wie das beste Fachwerkzeug für diese Arbeit aussähe (Kassenzettel, Stundenplan, Mischpult, Logbuch), ohne den Gegenstand nachzubauen.
 - Jeder Zustand ist gestaltet: leer, ausgewählt, erledigt, Fehler. Übergänge zeigen Ursache und Wirkung.
 - Fließtext und Bedienelemente mindestens 16px, Nebentext mindestens 14px. Höchstens zwei Schriften, eine Akzentfarbe nur für die Hauptaktion und Zustände.
-- Glaubwürdige Beispieldaten aus dem Fach, Rechnungen gehen auf.`;
+- Glaubwürdige Beispieldaten aus dem Fach, Rechnungen gehen auf.
+- Insgesamt höchstens etwa 22000 Zeichen Code. Eine Ansicht richtig gut statt vier halb: Was über die Hauptaufgabe hinausgeht, fehlt.`;
 FREI.spiel = `Das wird ein SPIEL. Das Spielfeld füllt den Bildschirm, es geht sofort los, in 5 Sekunden ohne Anleitung verständlich. Punktestand und eine Zeile Hinweis, mehr nicht.
 - Eine eigene kleine Welt: Formen, Farben, Schrift und Bewegung kommen aus dem Thema des Spiels und passen zusammen. Kein grauer Kasten mit bunten Quadraten, kein Neon auf Schwarz aus Gewohnheit.
 - Es fühlt sich gut an: Jede Aktion hat sofort eine sichtbare Reaktion, Treffer und Fehler unterscheiden sich deutlich, die Schwierigkeit steigt spürbar.
-- Geht mit Tastatur, Maus und Finger. Nach dem Ende ein Klick zum Neustart, die Bestleistung bleibt sichtbar.`;
+- Geht mit Tastatur, Maus und Finger. Nach dem Ende ein Klick zum Neustart, die Bestleistung bleibt sichtbar.
+- Insgesamt höchstens etwa 20000 Zeichen Code.`;
 FREI.design = `Das wird ein DESIGN zum Ansehen: ein einziges Blatt (Plakat, Karte, Einladung, Titelbild, Logo-Blatt), keine Website und kein Programm.
 - Ein festes Format, das zum Auftrag passt (hoch, quer oder quadratisch). Das Blatt passt am Desktop und am Handy ganz in den Bildschirm, mit ruhigem Rand darum. Nichts scrollt.
 - Kein Menü, keine Knöpfe, keine Abschnitte. Höchstens ein unauffälliger Umschalter zwischen Fassungen, wenn der Auftrag Varianten verlangt.
@@ -310,7 +314,7 @@ Antworte NUR mit JSON: {"entwuerfe":[{"nr":1,"punkte":0,"grund":"ein kurzer Satz
 
   async function build(o) {
     const strong = o.mode !== 'fast', count = strong ? 3 : 1;
-    frei = !!o.frei; say('plan'); const p = await plan(o, count); await fotosDazu(o, p);
+    if (o.frei == null) o.frei = true; frei = !!o.frei; say('plan'); const p = await plan(o, count); await fotosDazu(o, p);
     say('draft', { title: p.titel, art, stil, drafts: p.richtungen.map((r, i) => ({ nr: i + 1, name: cut(r.name, 40), idea: kurz(r.idee, 170), special: kurz(r.besonders, 150), colors: [...new Set((JSON.stringify(r.farben || '').match(/#[0-9a-f]{6}\b/gi) || []).map(x => x.toLowerCase()))].slice(0, 6), state: 'baut', chars: 0 })) });
     let lastErr = null, offen = p.richtungen.length; const fertig = () => { if (!--offen) say('check'); };
     const cands = (await Promise.all(p.richtungen.map(async (r, i) => {
@@ -353,7 +357,7 @@ Antworte NUR mit JSON: {"entwuerfe":[{"nr":1,"punkte":0,"grund":"ein kurzer Satz
   }
 
   async function edit(o) {
-    art = artVon(o.art); stil = cut(o.stil, 500); frei = !!o.frei; say('edit'); const nr = o.nr || 0, on = s => say('progress', Object.assign({ nr }, s));
+    art = artVon(o.art); stil = cut(o.stil, 500); frei = o.frei !== false; say('edit'); const nr = o.nr || 0, on = s => say('progress', Object.assign({ nr }, s));
     // Der alte Stand wird gemessen, während Claude schon ändert. Das spart Zeit und zeigt etwas.
     const alt = Object.assign({}, o, { bilder: (o.bilder || []).map(b => Object.assign({}, b, { neu: false })) }), vorher = look(alt, o.html, s => s.shot && on({ shot: s.shot, shotKind: s.shotKind })); vorher.catch(() => {});
     let html = await change(o.html, `Ändere diese Oberfläche nach Wunsch. Ändere nur, was der Wunsch verlangt, alles andere bleibt wie es ist.\nUrsprünglicher Auftrag:\n${zitat('auftrag', o.ask)}\nWunsch:\n${zitat('wunsch', o.wish)}${stelle(o.stelle)}\n${bildRegel(o, true)}`, t => { const n = (t.match(/ERSETZEN/g) || []).length; on({ chars: t.length, doing: n ? n + (n === 1 ? ' Stelle' : ' Stellen') + ' geändert' : 'Sucht die richtigen Stellen' }); }, true, bildAnhang(o, true));

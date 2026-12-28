@@ -25,6 +25,10 @@ Voraussetzung: Claude Code ist installiert und angemeldet (`claude -p "Sag Hallo
 
 **Zusehen:** Beim Planen steht groß da, wie der Auftrag verstanden wurde. Danach wächst jeder Entwurf live in seinem Fenster, ohne Skripte und ohne Netz. Ist er fertig geschrieben, läuft er echt.
 
+**Eigenständig statt Baukasten:** Es gibt keinen festen Aufbau. Die Planung leitet Aufbau, Dichte, Textmenge und Schrift aus dem Thema ab und entscheidet, ob es eine Website, eine App, ein Spiel oder ein Design (ein einzelnes Blatt wie ein Plakat) wird. Der erste Bildschirm muss das Thema zeigen, ohne dass man liest: ein echtes Foto oder ein einziges Zeichen aus dem Fach.
+
+**Schriften:** Acht freie Schriften liegen bei (`schriften/`, alle SIL Open Font License). Im Code einer Seite steht nur der Name, die Datei kommt beim Prüfen, Anzeigen, Speichern und Online-Stellen hinein.
+
 **Fotos:** Auf Wunsch sucht die App gemeinfreie Fotos bei Wikimedia Commons (nur die Suchwörter gehen raus, abschaltbar in den Einstellungen).
 
 **Bilder dazu:** Fotos und Logo über den Knopf, per Ziehen oder Einfügen (höchstens 8). Im Code stehen sie als `bild-1.webp`, die Daten liegen auf dem Gerät und kommen beim Anzeigen, Kopieren und Speichern hinein.
@@ -42,6 +46,8 @@ Claude Code läuft dabei ohne persönliche Notizen (CLAUDE.md, Gedächtnis), Erw
 - `engine.js` Ablauf und Aufträge an Claude
 - `inspector.js` Prüfung im unsichtbaren Browserfenster
 - `styles.js` feste Stilrichtungen
+- `schriften.js` mitgelieferte Schriften und ihr Einbetten
+- `test/vergleich.js` baut Aufträge mit echtem Claude nach alten und neuen Regeln (von Hand, kostet Kontingent)
 - `schutz.js` sperrt das Netz für die Vorschau und hält das Fenster bei der eigenen Oberfläche
 - `index.html` Oberfläche (dieselbe Datei läuft auch als Artifact in Claude)
 - `online.js` Hochladen zu Vercel, nur für den Besitzer sichtbar

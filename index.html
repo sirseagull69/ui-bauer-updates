@@ -171,7 +171,11 @@ const DEV = [['desktop','Desktop'],['phone','Handy']], TH = [['light','Hell'],['
 // Eigene Bilder: liegen in IndexedDB, im Seitencode steht nur bild-1.webp
 const BILD = new Map(); let bdb = null, neu = [], stelle = null, genBilder = [];
 const bilderVon = b => (b && b.bilder) || [];
-const fuellen = (html, ids) => ids && ids.length ? html.replace(/(?:\.?\/)?\bbild-(\d+)\.webp/g, (m,n) => { const b = BILD.get(ids[n - 1]); return b ? b.voll : m; }) : html;
+// Mitgelieferte Schriften: im Seitencode steht nur der Name, die Daten kommen wie bei den Bildern erst hier hinein (gleiche Regel wie schriften.js)
+let SCHRIFT = []; const schriftCss = s => '@font-face{font-family:"' + s.name + '";src:url(data:font/woff2;base64,' + s.data + ') format("woff2");font-weight:' + s.gewicht + ';font-display:block}';
+if (window.bauer && window.bauer.schriften) window.bauer.schriften().then(l => { SCHRIFT = Array.isArray(l) ? l : []; }).catch(() => {});
+const mitSchrift = html => { if (!SCHRIFT.length || html.includes('data-gnista-schrift')) return html; const css = SCHRIFT.filter(s => new RegExp('(?:font(?:-family)?|--[\\w-]+)\\s*:(?:[^;}]*[\\s,"\'])?' + s.name + '[\\s,;"\'}!]', 'i').test(html)).map(schriftCss).join(''); return css ? html.replace(/<head(\s[^>]*)?>/i, m => m + '<style data-gnista-schrift>' + css + '</style>') : html; };
+const fuellen = (html, ids) => mitSchrift(ids && ids.length ? html.replace(/(?:\.?\/)?\bbild-(\d+)\.webp/g, (m,n) => { const b = BILD.get(ids[n - 1]); return b ? b.voll : m; }) : html);
 const bdbTx = f => { if (bdb) try { f(bdb.transaction('b', 'readwrite').objectStore('b')); } catch(e){} };
 try { const q = indexedDB.open('gnista-bilder', 1); q.onupgradeneeded = () => q.result.createObjectStore('b', {keyPath:'id'});
   q.onsuccess = () => { bdb = q.result; const a = bdb.transaction('b').objectStore('b').getAll(); a.onsuccess = () => { const used = new Set([].concat(...D.builds.map(bilderVon))); // Verwaistes aufräumen
@@ -356,7 +360,7 @@ const LIVE = '(' + (() => {
 function fenster(f, i){
   const [w, h] = GR(), n = document.createElement('div'), r = document.createElement('iframe'), b = document.createElement('button'), s = document.createElement('div'), z = Math.random().toString(36).slice(2); n.className = 'fen'; n.style.cssText = 'width:' + w + 'px;height:' + h + 'px;visibility:hidden';
   r.setAttribute('sandbox', 'allow-scripts'); r.tabIndex = -1; r.setAttribute('aria-hidden', 'true'); r.onload = () => { f.da = true; const g = genBilder.map(id => (BILD.get(id) || {}).klein || ''); r.contentWindow.postMessage({bilder:g}, '*'); f.bn = g.length; if (phase === 'gen') renderGen(); };
-  r.srcdoc = '<!DOCTYPE html><html><head><meta http-equiv="Content-Security-Policy" content="default-src \'none\';style-src \'unsafe-inline\';img-src data: blob:;font-src data:;script-src \'nonce-' + z + '\'"><style data-g>html{scrollbar-width:none}</style></head><body></body><script nonce="' + z + '">' + LIVE + '<\/script></html>';
+  r.srcdoc = '<!DOCTYPE html><html><head><meta http-equiv="Content-Security-Policy" content="default-src \'none\';style-src \'unsafe-inline\';img-src data: blob:;font-src data:;script-src \'nonce-' + z + '\'"><style data-g>html{scrollbar-width:none}' + SCHRIFT.map(schriftCss).join('') + '</style></head><body></body><script nonce="' + z + '">' + LIVE + '<\/script></html>';
   b.type = 'button'; b.setAttribute('aria-label', (rows[i].name || 'Entwurf') + ' groß ansehen'); b.onclick = () => { if (i !== haupt){ haupt = i; gewaehlt = true; renderGen(); } }; n.append(r, b);
   s.className = 'sch'; s.innerHTML = '<b></b><span></span><button class="pill" type="button" hidden>Ausprobieren</button>'; s.lastChild.onclick = () => vorab(rows[i]); $('szene').append(n, s); Object.assign(f, {fen:n, rahmen:r, erst:r, nimm:b, sch:s, sb:s.children[0], ss:s.children[1], sp:s.children[2]});
 }
