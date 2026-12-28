@@ -60,9 +60,13 @@ const J = (...p) => JSON.stringify({ entwuerfe: p.map(([nr, punkte, fehler]) => 
     const foto = { name: 'x', w: 9, h: 9, type: 'image/jpeg', data: 'QUJD', voll: 'data:v', suche: 'oak' }; let wahltext = '', bautext = '', bessern = 0;
     const lauf = (auftrag, funde) => createEngine({ fotos: async () => funde, inspect: async () => rep(100), ask: async o => { if (/^Plane/.test(o.input)) return { text: '{"art":"website","fotos":["oak"],"richtungen":[{"name":"A"}]}' }; if (/^Wähle Fotos/.test(o.input)) { wahltext = o.input; return { text: '{"fotos":[{"nr":1,"zeigt":"Eiche"}]}' }; }
       if (/^Bessere/.test(o.input)) { bessern++; assert.match(o.input, /verlangt Fotos, zu sehen ist keins/); return { text: '<<<<<<< SUCHEN\n<p>a</p>\n=======\n<img src="bild-1.webp">\n>>>>>>> ERSETZEN' }; } bautext = o.input; return { text: H('a') }; } }).build({ ask: auftrag, mode: 'fast' });
-    let r = await lauf('Tischlerei, mit Fotos', [foto]); assert.equal(bessern, 1); assert.ok(r.best.html.includes('bild-1.webp')); assert.deepEqual(r.best.issues, []); assert.equal(r.ohneFotos, false); assert.match(wahltext, /mindestens das beste/); assert.match(bautext, /Der Auftrag verlangt Fotos/);
+    let r = await lauf('Tischlerei, mit Fotos', [foto]); assert.equal(bessern, 1); assert.ok(r.best.html.includes('bild-1.webp')); assert.deepEqual(r.best.issues, []); assert.equal(r.ohneFotos, false); assert.match(wahltext, /mindestens eins, sobald/); assert.match(bautext, /Der Auftrag verlangt Fotos/);
     r = await lauf('Tischlerei', [foto]); assert.equal(bessern, 1); assert.equal(r.ohneFotos, false); assert.match(bautext, /sind ein Angebot/);
-    r = await lauf('Tischlerei, mit Fotos', []); assert.equal(bessern, 1); assert.equal(r.ohneFotos, true); }
+    r = await lauf('Tischlerei, mit Fotos', []); assert.equal(bessern, 1); assert.equal(r.ohneFotos, true);
+    // Passt nichts, wird einmal mit einfacheren Wörtern gesucht, sonst nicht
+    for (const [auftrag, soll] of [['Tischlerei mit Fotos', [['oak'], ['wood planks']]], ['Tischlerei', [['oak']]]]) { const gesucht = []; let n = 0;
+      const x = await createEngine({ fotos: async q => { gesucht.push(q); return [foto]; }, inspect: async () => rep(100), ask: async o => ({ text: /^Plane/.test(o.input) ? '{"art":"website","fotos":["oak"],"richtungen":[{"name":"A"}]}' : /^Die Fotosuche/.test(o.input) ? '{"fotos":["oak","wood planks"]}' : /^Wähle/.test(o.input) ? (n++ ? '{"fotos":[{"nr":1,"zeigt":"Bretter"}]}' : '{"fotos":[]}') : '<!DOCTYPE html><html><body><img src="bild-1.webp"></body></html>' }) }).build({ ask: auftrag, mode: 'fast' });
+      assert.deepEqual(gesucht, soll); assert.equal(x.ohneFotos, false); } }
   assert.equal(kurz('Erster Satz ist da. Zweiter ist zu lang', 30), 'Erster Satz ist da.'); assert.equal(kurz('eins zwei drei vier', 12), 'eins zwei …'); assert.equal(kurz('kurz', 9), 'kurz');
   // Bester gewinnt, Nachbesserung wird übernommen
   let r = rig({ plan: () => PLAN(3), draft: (o, n) => H('d' + n), judge: (o, n) => n === 1 ? J([1, 60], [2, 80, ['x']], [3, 70]) : J([2, 92]), repair: () => '<<<<<<< SUCHEN\n<p>d2</p>\n=======\n<p>neu</p>\n>>>>>>> ERSETZEN' }, () => rep(100));
