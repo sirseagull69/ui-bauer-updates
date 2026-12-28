@@ -61,7 +61,7 @@ async function clicker() {
       const href = e.getAttribute('href') || ''; if (/^(mailto|tel):/.test(href)) continue;
       const active = ['aria-selected', 'aria-pressed', 'aria-checked'].some(a => e.getAttribute(a) === 'true') || (e.getAttribute('aria-current') || 'false') !== 'false' || (e.type === 'radio' && e.checked) || /(^|[\s_-])(active|aktiv|selected|current|is-on|on)([\s_-]|$)/i.test(typeof e.className === 'string' ? e.className : '');
       const form = e.form, sub = form && (e.type === 'submit') && !form.checkValidity(); if (sub) continue; // fehlende Pflichtfelder: Browser meldet sich selbst
-      const label = name(e), a = state(); mo.takeRecords(); hit = 0; on = true;
+      const label = name(e), a = state(); console.debug('__klick ' + label); mo.takeRecords(); hit = 0; on = true;
       try { e.click(); } catch (x) {}
       await wait(130); seen(mo.takeRecords()); if (!hit && state() === a) { await wait(350); seen(mo.takeRecords()); }
       if (!hit && state() === a && !active) dead.push(label);
@@ -80,7 +80,7 @@ function isolated() {
 const limit = (p, ms) => { let t; return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(new Error('timeout')), ms); })]).finally(() => clearTimeout(t)); };
 const WEIGHT = { hard: 18, soft: 5, haengt: 60 };
 
-async function run(html, signal) {
+async function run(html, signal, on = () => {}) {
   const issues = [], shots = [], errs = new Set(), blocked = new Set(), checks = { klicks: 0, groessen: 0, bilder: 0 };
   const add = i => { if (!issues.some(x => x.text === i.text)) issues.push(i); };
   const page = (dark, probe) => 'data:text/html;charset=utf-8;base64,' + Buffer.from(html.replace(/<html([^>]*)>/i, (m, a) => '<html' + a.replace(/\sdata-theme=("[^"]*"|'[^']*')/i, '') + ' data-theme="' + (dark ? 'dark' : 'light') + '">').replace(/<head(\s[^>]*)?>/i, m => m + '<script>window.__dlg=[];["alert","confirm","prompt"].forEach(function(k){window[k]=function(){window.__dlg.push(k);return k==="confirm"}})</script>'), 'utf8').toString('base64');
@@ -93,6 +93,7 @@ async function run(html, signal) {
     c.on('will-prevent-unload', e => e.preventDefault());
     await limit(c.loadURL('about:blank'), 12000); c.debugger.attach('1.3'); const cdp = (m, p) => limit(c.debugger.sendCommand(m, p), 12000);
     c.debugger.on('message', (e, m, p) => {
+      if (m === 'Runtime.consoleAPICalled' && p.args[0] && /^__klick /.test(p.args[0].value)) on({ doing: 'Klickt „' + p.args[0].value.slice(8, 48) + '“' });
       if (m === 'Runtime.exceptionThrown') { const d = p.exceptionDetails; errs.add(((d.exception && d.exception.description) || d.text || '').split('\n')[0].slice(0, 160) + (d.lineNumber != null ? ' (Zeile ' + (d.lineNumber + 1) + ')' : '')); }
       if (m === 'Network.requestWillBeSent' && /^(https?|file|wss?):/i.test(p.request.url)) blocked.add(p.request.url.slice(0, 90));
     });
@@ -107,7 +108,7 @@ async function run(html, signal) {
     const shot = async (kind, label, W) => {
       const full = await js('()=>Math.min(document.documentElement.scrollHeight,innerHeight*2)');
       const r = await cdp('Page.captureScreenshot', { format: 'jpeg', quality: 72, captureBeyondViewport: true, clip: { x: 0, y: 0, width: W, height: Math.max(full, 600), scale: W > 1000 ? 0.8 : 1 } });
-      shots.push({ kind, label, data: r.data }); checks.bilder++;
+      shots.push({ kind, label, data: r.data }); checks.bilder++; on({ shot: r.data, shotKind: kind, doing: label + ' angesehen' });
     };
     await open(1280, 800, false, false); (await js(audit, false)).forEach(add); await shot('desktop', 'Desktop hell', 1280);
     await open(390, 844, true, false); (await js(audit, true)).forEach(i => add(Object.assign(i, { text: 'Handy: ' + i.text }))); await shot('phone', 'Handy hell', 390);
@@ -126,5 +127,5 @@ async function run(html, signal) {
   return { score, issues, shots, checks };
 }
 // Immer nur ein Prüffenster gleichzeitig
-function inspect(html, signal) { const p = queue.then(() => run(html, signal)); queue = p.catch(() => {}); return p; }
+function inspect(html, signal, on) { const p = queue.then(() => run(html, signal, on)); queue = p.catch(() => {}); return p; }
 module.exports = { inspect };

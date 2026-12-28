@@ -4,7 +4,9 @@ const { spawn, execFile } = require('child_process');
 const SAFE = ['-p', '--output-format', 'stream-json', '--verbose', '--include-partial-messages'];
 const FULL = SAFE.concat(['--max-turns', '1', '--no-session-persistence', '--strict-mcp-config', '--disable-slash-commands', '--disallowedTools', '"*"']);
 
-function once({ input, images, model, sysFile, cwd, onText, minimal }) {
+const LOGIN = 'Deine Anmeldung bei Claude Code ist abgelaufen. Öffne die PowerShell, gib „claude.cmd auth login“ ein und melde dich im Browser an. Danach einfach noch mal bauen.';
+
+function once({ input, images, model, sysFile, cwd, onText, onThink, onModel, minimal }) {
   const args = (minimal ? SAFE : FULL).slice();
   const pics = images && images.length;
   if (pics) args.push('--input-format', 'stream-json');
@@ -19,8 +21,10 @@ function once({ input, images, model, sysFile, cwd, onText, minimal }) {
     const line = l => {
       if (!l.trim()) return;
       let m; try { m = JSON.parse(l); } catch (e) { return; }
+      if (m.type === 'system' && m.model && onModel) onModel(String(m.model));
       if (m.type === 'stream_event' && m.event && m.event.delta && m.event.delta.type === 'text_delta' && !m.parent_tool_use_id) {
         text += m.event.delta.text; onText && onText(text);
+      } else if (m.type === 'stream_event' && m.event && !text) { onThink && onThink(); // denkt noch: nur ein Lebenszeichen
       } else if (m.type === 'result') result = m;
     };
     child.stdout.setEncoding('utf8');
@@ -32,6 +36,7 @@ function once({ input, images, model, sysFile, cwd, onText, minimal }) {
       line(buf);
       if (killed) return finish({ error: 'Abgebrochen.', aborted: true });
       if (result && !result.is_error) return finish({ text: (typeof result.result === 'string' && result.result) || text });
+      if (result && result.is_error && /authenticat|auth login|log ?in|invalid api key/i.test(String(result.result))) return finish({ error: LOGIN });
       if (result && result.is_error) return finish({ error: String(result.result || result.subtype || 'Claude Code meldet einen Fehler.').slice(0, 400) });
       if (code === 0 && text) return finish({ text });
       if (/not recognized|not found|ENOENT|nicht erkannt|wurde nicht gefunden/i.test(err) || code === 127 || code === 9009)

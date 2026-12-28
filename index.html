@@ -27,18 +27,33 @@ h1{font-size:clamp(44px,6.2vw,96px);font-weight:600;line-height:.96;letter-spaci
 .empty{padding:18px 20px;color:var(--mu)}
 /* Start */
 #start{flex:1;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);align-items:center;gap:4vw;padding:12px 0 24px}#start p{margin-top:20px;max-width:27em;font-size:clamp(17px,1.4vw,21px);color:var(--mu)}
-#startF{width:100%;max-height:52vh;overflow:visible}#startF path{transform-box:fill-box;transform-origin:center;animation:plopp .9s calc(var(--i)*.09s) var(--feder) both}@keyframes plopp{from{transform:scale(0) rotate(-90deg)}}
+#startF{width:100%;max-height:52vh;overflow:visible}.sat,.sat>*{transform-box:fill-box;transform-origin:center}.sat{animation:plopp .9s calc(.15s + var(--i)*.1s) var(--feder) both;cursor:pointer}@keyframes plopp{from{transform:scale(0) rotate(-120deg)}}.sat>path{transition:transform .5s var(--feder)}.sat:hover>path{transform:scale(1.12)}.sat.takt>path{animation:dreh 1.1s var(--feder)}@keyframes dreh{to{transform:rotate(var(--w))}}.sat.huepf>path{animation:huepf .5s var(--weich)}@keyframes huepf{35%{transform:translateY(-22px) scale(1.12,.92)}}
+#gross{cursor:pointer;transform-box:view-box;transform-origin:300px 232px;animation:plopp .9s var(--feder) both}#gross stop{transition:stop-color .9s}.hofs{transform-box:fill-box;transform-origin:center;animation:atmen 3.4s ease-in-out infinite}@keyframes atmen{50%{transform:scaleX(.88);opacity:.6}}
+.sz{opacity:0;pointer-events:none;transition:opacity .2s}.sz.an{opacity:1;transition:opacity .3s .3s}.sz *{transform-box:fill-box}.an .b1{transform-origin:0 50%;animation:zieh .6s calc(.45s + var(--n,0)*.13s) var(--weich) both}.an .b2{transform-origin:50% 100%;animation:hoch .7s calc(.45s + var(--n,0)*.11s) var(--feder) both}@keyframes hoch{from{transform:scaleY(0)}}.an .b3{transform-origin:center;animation:rein .5s calc(.5s + var(--n,0)*.35s) var(--feder) both}@keyframes rein{from{transform:scale(0)}}.an .b4{stroke-dasharray:40;animation:strich .35s calc(.85s + var(--n,0)*.35s) ease-out both}@keyframes strich{from{stroke-dashoffset:40}}.an .b5{animation:fall .8s calc(.45s + var(--n,0)*.4s) cubic-bezier(.5,0,.75,.6) both}@keyframes fall{0%{transform:translateY(-150px) rotate(-14deg);opacity:0}30%{opacity:1}100%{transform:none;opacity:1}}
+#wasw{transition:opacity .25s}
+#start.los .sat{animation:rein2 .5s calc(var(--i)*.05s) cubic-bezier(.6,-.3,.9,.6) forwards}@keyframes rein2{to{transform:translate(var(--zx),var(--zy)) scale(0) rotate(160deg)}}#start.los #gross{animation:schluck .7s .2s var(--feder)}@keyframes schluck{45%{transform:scale(1.16)}}#start.los>div{transition:opacity .3s,transform .5s var(--weich);opacity:0;transform:translateX(-40px)}
 #note{border-radius:24px;background:#ffcdb9;padding:18px 24px;font-weight:560;margin-top:22px;overflow-wrap:anywhere;max-width:34em}
 /* Bauen */
 #bau{flex:1;display:flex;flex-direction:column;padding-bottom:20px}.auftrag{font-size:18px;color:var(--mu);margin-bottom:10px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-#reihe{flex:1;display:grid;grid-template-columns:repeat(var(--n,1),minmax(0,1fr));gap:2vw;align-items:center;padding:12px 0}#reihe figure{margin:0;display:grid;justify-items:center;gap:4px;transition:transform .8s var(--weich),opacity .5s}
-.fo{position:relative;width:min(100%,38vh);aspect-ratio:1;display:grid;place-items:center;transition:transform .8s var(--weich)}.fo>*{grid-area:1/1}.fo svg.sh{width:100%;height:100%;overflow:visible}.fo b{position:relative;font-size:clamp(26px,4vw,62px);font-weight:600;letter-spacing:-.05em;line-height:1;text-align:center;color:#fff}.fo b.dk{color:#4a3600}
-figcaption{font-size:clamp(18px,1.7vw,25px);font-weight:600;letter-spacing:-.03em;text-align:center}figcaption small{display:block;font-size:16px;font-weight:400;letter-spacing:0;color:var(--mu)}
-#reihe .raus{opacity:.35}#reihe .raus .fo{transform:scale(.6)}#reihe .sieg .fo{transform:scale(1.08)}
+.kopfz{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin-bottom:16px}.kopfz h1{font-size:clamp(38px,5vw,76px)}#zeit{flex:none;font-size:clamp(26px,2.6vw,40px);font-weight:600;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+#reihe{flex:1;display:grid;grid-template-columns:repeat(var(--n,1),minmax(0,1fr));gap:14px;min-height:330px;margin-bottom:16px;transition:grid-template-columns .9s var(--weich)}#reihe.leer{display:grid;place-items:center}
+.ka{position:relative;display:flex;flex-direction:column;margin:0;border-radius:36px;background:rgba(255,255,255,.72);overflow:hidden;animation:auf .7s calc(var(--i)*.13s) var(--weich) both;transition:opacity .5s,background .4s}.leer .ka{background:none;animation:none;overflow:visible}.leer .fo b{font-size:clamp(26px,3.2vw,46px);line-height:1.02;text-align:center;max-width:6.2em}.fo b.neu{animation:auf .5s var(--weich)}
+.ka .oben{display:flex;align-items:center;gap:14px;padding:16px 20px 10px 16px}.fo{position:relative;flex:none;width:76px;aspect-ratio:1;display:grid;place-items:center;transition:width .7s var(--weich)}.leer .fo{width:min(42vh,340px)}.fo>*{grid-area:1/1}.fo svg.sh{width:100%;height:100%;overflow:visible}.fo b{position:relative;font-size:23px;font-weight:600;letter-spacing:-.04em;color:#fff}
+.ka h2{font-size:clamp(21px,1.9vw,29px);font-weight:600;letter-spacing:-.04em;line-height:1.05}.ka small{display:block;font-size:16px;color:var(--mu);line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.oben>div:last-child{flex:1}
+.buehne{position:relative;flex:1;margin:4px 10px 10px;border-radius:26px;overflow:hidden;background:#fff}.leer .buehne,.leer .oben>div:last-child{display:none}.buehne>*{position:absolute;inset:0;transition:opacity .5s}
+.idee{background:#fff;padding:20px 22px;display:flex;flex-direction:column;gap:14px;font-size:clamp(17px,1.35vw,21px);line-height:1.35;font-weight:540;letter-spacing:-.01em}.idee p+p{font-size:16px;font-weight:400;color:var(--mu)}.farb{display:flex;gap:0;margin-top:auto}.farb i{flex:1;height:46px;transform-origin:0 50%;animation:zieh .7s calc(.5s + var(--j)*.12s) var(--weich) both}.farb i:first-child{border-radius:23px 0 0 23px}.farb i:last-child{border-radius:0 23px 23px 0}@keyframes zieh{from{transform:scaleX(0)}}
+.idee.denkt p:first-child{background:linear-gradient(100deg,var(--ink) 40%,#c9a596 50%,var(--ink) 60%) 0 0/300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:lauf 3.2s linear infinite}@keyframes lauf{from{background-position:100% 0}to{background-position:0 0}}
+.code{margin:0;padding:18px 20px;background:#231512;color:#ffcdb9;font:15px/1.5 Consolas,ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden}
+.live{border:0;background:#fff;transform-origin:0 0;width:1280px;height:800px;inset:0 auto auto 0!important;pointer-events:none}.foto{width:100%;height:100%;object-fit:cover;object-position:0 0;animation:da .5s}@keyframes da{from{opacity:0}}.foto.phone{object-fit:contain;object-position:center;background:#e9f3ff}
+.tut{inset:auto 10px 10px 10px!important;width:max-content;max-width:calc(100% - 20px);padding:9px 16px;border-radius:20px;background:var(--ink);color:#fff;font-size:16px;font-weight:560;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tut.neu{animation:tippen .28s var(--weich)}@keyframes tippen{from{transform:scale(.9)}}.ka.pruef .buehne::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(255,255,255,0),rgba(114,116,240,.32) 92%,#7274f0 92%);height:34%;animation:lesen 2.4s ease-in-out infinite alternate}@keyframes lesen{from{transform:translateY(-100%)}to{transform:translateY(290%)}}
+.fo.pop{animation:pop .7s var(--feder)}@keyframes pop{40%{transform:scale(1.35) rotate(14deg)}}#titel.neu{animation:titel .6s var(--weich)}@keyframes titel{from{opacity:0;transform:translateY(.35em)}}
+.konf{position:fixed;z-index:60;pointer-events:none;width:34px;height:34px;overflow:visible}
+.ka.raus{opacity:.45}.ka.sieg{background:#fff}
 #leiste{display:flex;flex-wrap:wrap;justify-content:center;gap:5px}#leiste li{display:flex;align-items:center;min-height:48px;padding:0 20px;border-radius:15px;background:rgba(255,255,255,.62);font-weight:600;font-size:16px;transition:border-radius .35s var(--weich),background .3s,color .3s}#leiste .act{background:var(--ink);color:#fff;border-radius:24px}#leiste .done{border-radius:24px;background:#fff}#leiste .done::after{content:"";width:12px;height:6px;margin:-4px 0 0 10px;border:solid #1f7a4f;border-width:0 0 3px 3px;rotate:-45deg}
 /* Fertig */
 #fertig{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:22px;align-items:start;padding-bottom:18px}.fw{display:flex;justify-content:center}
-#frame{position:relative;width:100%;aspect-ratio:16/10;max-height:calc(100vh - 250px);border-radius:34px;overflow:hidden;background:#fff;box-shadow:0 0 0 10px #fff,0 44px 54px -40px rgba(70,35,15,.5);margin:10px;animation:gross .8s var(--weich)}@keyframes gross{from{transform:scale(.86);border-radius:50%}}
+#frame{position:relative;width:100%;aspect-ratio:16/10;max-height:calc(100vh - 250px);border-radius:34px;overflow:hidden;background:#fff;box-shadow:0 0 0 10px #fff,0 44px 54px -40px rgba(70,35,15,.5);margin:10px;}#frame.auf{animation:gross 1s var(--weich)}@keyframes gross{from{clip-path:circle(6% at 50% 50%);transform:scale(.7) rotate(-6deg)}60%{clip-path:circle(60% at 50% 50%)}to{clip-path:circle(120% at 50% 50%)}}#card.auf>*{animation:auf .6s calc(.25s + var(--k,0)*.07s) var(--weich) both}
 #frame.phone{width:auto;height:calc(100vh - 290px);min-height:420px;max-height:none;aspect-ratio:390/760}#frame.big{position:fixed;inset:14px;width:auto;height:auto;max-height:none;aspect-ratio:auto;margin:0;z-index:50;box-shadow:0 0 0 100vmax rgba(35,21,18,.75);animation:none}#frame.big.phone{inset:14px auto;left:50%;translate:-50% 0;aspect-ratio:390/760}
 #closeBig{position:fixed;top:26px;right:26px;z-index:51}#pv{position:absolute;left:0;top:0;border:0;background:#fff;transform-origin:0 0}
 #card{display:flex;flex-direction:column;gap:12px}#card h2{font-size:34px;font-weight:600;letter-spacing:-.05em;line-height:1}#facts{display:grid;gap:6px;font-size:16px;line-height:1.35}#facts li{padding:12px 18px;border-radius:18px;background:#e0f3e8;color:#0d3b25;overflow-wrap:anywhere}#facts li.bad{background:#ffe0d3;color:#6b1f00}
@@ -55,7 +70,7 @@ form{padding:12px;border-radius:40px;background:#fff;box-shadow:0 40px 50px -44p
 .sw{flex:none;width:72px;height:44px;border-radius:22px;background:#ffcdb9;padding:0 6px;transition:background .25s}.sw i{display:block;width:30px;height:30px;border-radius:50%;background:#fff;transition:transform .4s var(--feder)}.sw[aria-pressed=true]{background:#1f7a4f}.sw[aria-pressed=true] i{transform:translateX(30px)}
 @keyframes auf{from{opacity:0;transform:translateY(16px)}}
 @media(max-width:960px){#fertig{grid-template-columns:minmax(0,1fr)}#frame{max-height:none}#start{grid-template-columns:minmax(0,1fr)}#startF{display:none}}
-@media(max-width:620px){.lo{font-size:0;gap:0}header .kn{padding:0 14px;font-size:15px}#reihe{grid-template-columns:minmax(0,1fr)}#reihe figure{grid-template-columns:96px 1fr;justify-items:start;align-items:center;gap:16px}#reihe figcaption{text-align:left}.fo b{font-size:22px}#ask{font-size:17px;padding:0 18px}}
+@media(max-width:620px){.lo{font-size:0;gap:0}header .kn{padding:0 14px;font-size:15px}#reihe{grid-template-columns:minmax(0,1fr)}.ka{min-height:300px}#ask{font-size:17px;padding:0 18px}}
 @media(prefers-reduced-motion:reduce){*,*::before{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 </head>
@@ -66,8 +81,8 @@ form{padding:12px;border-radius:40px;background:#fff;box-shadow:0 40px 50px -44p
   <button class="kn hell" id="openHist" type="button" popovertarget="pop">Verlauf</button><button class="kn hell" id="navSet" type="button">Einstellungen</button><button class="kn" id="new" type="button">Neu</button></header>
 <div id="pop" popover><ol id="hist"></ol><p class="empty" id="histEmpty" hidden>Noch nichts gebaut.</p></div>
 <main id="vBuild">
-  <section id="start"><div><h1>Was bauen wir?</h1><p id="startP"></p><div id="note" role="status" hidden></div></div><svg id="startF" viewBox="0 0 600 460" aria-hidden="true"></svg></section>
-  <section id="bau" hidden><p class="auftrag" id="bubble"></p><h1 id="titel" role="status" aria-live="polite"></h1><div id="reihe"></div><ol id="leiste"></ol></section>
+  <section id="start"><div><h1>Bauen wir <span id="wasw" style="white-space:nowrap">was?</span></h1><p id="startP"></p><div id="note" role="status" hidden></div></div><svg id="startF" viewBox="0 0 600 460" aria-hidden="true"></svg></section>
+  <section id="bau" hidden><p class="auftrag" id="bubble"></p><div class="kopfz"><h1 id="titel" role="status" aria-live="polite"></h1><span id="zeit" aria-label="Laufzeit"></span></div><div id="reihe"></div><ol id="leiste"></ol></section>
   <section id="fertig" hidden><div class="fw"><div id="frame"><iframe id="pv" aria-label="Vorschau der gebauten Oberfläche" sandbox="allow-scripts"></iframe></div></div><button class="kn" id="closeBig" type="button" hidden>Schließen</button>
     <div id="card"><h2 id="name"></h2><p class="auftrag" id="ask0" style="margin:0"></p><ul id="facts" hidden></ul><div id="alts" role="group" aria-label="Entwürfe" hidden></div>
       <div class="acts"><button class="kn" id="big" type="button">Groß ansehen</button><button class="kn hell" id="copy" type="button">Code kopieren</button><button class="kn hell" id="undo" type="button" hidden>Letzte Änderung zurück</button><button class="kn hell" id="again" type="button">Komplett neu bauen</button></div>
@@ -167,32 +182,85 @@ function renderHist(){
 const FORM = {kreis:[0,0], klee:[4,.17], blume:[8,.075], strahl:[12,.05], eck:[5,.06], kissen:[4,-.09]}, FARBE = [['#ffa25c','#ee4e1b','#fff'],['#7274f0','#3d3cb4','#fff'],['#4fae7d','#1f6b47','#fff'],['#ffe27a','#ffbe2e','#4a3600']];
 function path(n, a, R, rot, cx, cy){ let d = ''; for (let i = 0; i < 120; i++){ const w = i/120*Math.PI*2, q = R*(1 + a*Math.cos(n*w))/(1 + Math.abs(a)); d += (i ? 'L' : 'M') + (cx + q*Math.cos(w + rot)).toFixed(1) + ' ' + (cy + q*Math.sin(w + rot)).toFixed(1); } return d + 'Z'; }
 const verlauf = (id, c) => '<linearGradient id="' + id + '" x1="0" y1="0" x2=".7" y2="1"><stop stop-color="' + c[0] + '"/><stop offset="1" stop-color="' + c[1] + '"/></linearGradient>';
-$('startF').innerHTML = '<defs>' + FARBE.map((c,i) => verlauf('s' + i, c)).join('') + '</defs>' + [['klee',165,300,235,0,'s0'],['blume',72,105,110,.2,'s1'],['eck',78,505,115,-.3,'s3'],['kissen',82,488,345,.78,'s2'],['strahl',52,92,372,0,'s3']].map((f,i) => '<path style="--i:' + i + '" fill="url(#' + f[5] + ')" d="' + path(FORM[f[0]][0], FORM[f[0]][1], f[1], f[4], f[2], f[3]) + '"/>').join('');
-let figs = [], anim = 0, pstep = 0;
+const SAT = [['blume',62,98,102,.2,'s1','60deg'],['eck',68,512,96,-.3,'s3','72deg'],['kissen',70,520,372,.78,'s2','90deg'],['strahl',50,86,380,0,'s3','60deg']];
+const ok = (x, y, n, c) => '<g style="--n:' + n + '"><circle class="b3" cx="' + x + '" cy="' + y + '" r="15" fill="' + c + '"/><path class="b4" d="M' + (x-6) + ' ' + y + 'l4.500 5 8-10" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g>', bar = (x, y, w, h, n, c, k) => '<rect class="' + (k || 'b1') + '" style="--n:' + n + '" x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + Math.min(w, h, 28)/2 + '" fill="' + c + '"/>';
+// Was man bauen kann: Name, Form als Radius je Winkel, Farben, Bild darin, Beispielauftrag
+const eckig = (a, b, p) => w => Math.pow(Math.pow(Math.abs(Math.cos(w))/a, p) + Math.pow(Math.abs(Math.sin(w))/b, p), -1/p);
+const SZENEN = [
+  ['', w => 158*(1 + .17*Math.cos(4*w))/1.05, FARBE[0], '', ''],
+  ['Website', eckig(178, 122, 7), FARBE[0], bar(148,136,304,36,0,'#ffd9c7') + [0,1,2].map(n => '<circle class="b3" style="--n:' + n*.3 + '" cx="' + (170 + n*22) + '" cy="154" r="7" fill="#c23c10"/>').join('') + bar(152,192,190,30,1,'#fff') + bar(152,232,130,30,2,'#fff') + bar(152,288,110,42,4,'#231512') + '<circle class="b3" style="--n:2" cx="388" cy="262" r="56" fill="#ffd24d"/>', 'Website für eine Schreinerei mit Beispielen und Anfrage'],
+  ['App', eckig(96, 172, 6), FARBE[1], bar(228,92,144,58,0,'#ffd955') + [0,1,2].map(n => bar(228, 168 + n*56, 144, 44, n + 1, 'rgba(255,255,255,.2)') + bar(242, 183 + n*56, 66 - n*9, 14, n + 2, '#fff') + ok(348, 190 + n*56, n + 1, '#3da673')).join(''), 'App für einen Fußballverein: Wer kommt zum Training?'],
+  ['Shop', w => eckig(138, 132, 6)(w)*(1 + .06*Math.sin(w)), FARBE[2], '<path class="b3" d="M250 150v-26a50 50 0 0 1 100 0v26" fill="none" stroke="#fff" stroke-width="15" stroke-linecap="round"/>' + ['#ff7a3d','#ffc83d','#b3b4ff'].map((c,n) => '<rect class="b5" style="--n:' + n + '" x="' + (190 + n*78) + '" y="' + (234 - (n % 2)*22) + '" width="66" height="' + (96 + (n % 2)*22) + '" rx="14" fill="' + c + '"/>').join(''), 'Shop für eine kleine Kaffeerösterei'],
+  ['Dashboard', eckig(160, 140, 6), FARBE[3], [70,120,92,160,134].map((h,n) => bar(172 + n*53, 340 - h, 42, h, n, ['#c23c10','#3d3cb4','#1f6b47','#c23c10','#3d3cb4'][n], 'b2')).join('') + bar(172,120,120,22,0,'#4a3600') + bar(172,150,70,14,1,'#8a6700'), 'Dashboard für ein Café: Umsatz, Gäste und Bestseller']];
+$('startF').innerHTML = '<defs>' + FARBE.map((c,i) => verlauf('s' + i, c)).join('') + verlauf('sg', FARBE[0]) + '</defs><ellipse class="hofs" cx="300" cy="436" rx="130" ry="13" fill="#5a1e0a" opacity=".13"/>' + SAT.map((f,i) => '<g class="sat" style="--i:' + i + ';--w:' + f[6] + ';--zx:' + (300 - f[2]) + 'px;--zy:' + (232 - f[3]) + 'px"><path fill="url(#' + f[5] + ')" d="' + path(FORM[f[0]][0], FORM[f[0]][1], f[1], f[4], f[2], f[3]) + '"/></g>').join('') + '<g id="gross"><path fill="url(#sg)"/>' + SZENEN.map(z => '<g class="sz">' + z[3] + '</g>').join('') + '</g>';
+const G = $('gross').firstChild, SATS = [...document.querySelectorAll('.sat')], ruhig = () => !D.set.anim || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); let sz = 0, rad = Array.from({length:120}, (_,i) => SZENEN[0][1](i/60*Math.PI)), tempo = rad.map(() => 0), szT = performance.now(), hero = 0, satT = 0;
+function szene(n){ sz = n; szT = performance.now(); const z = SZENEN[n]; document.querySelectorAll('.sz').forEach((g,i) => g.classList.toggle('an', i === n)); $('sg').children[0].style.stopColor = z[2][0]; $('sg').children[1].style.stopColor = z[2][1];
+  const w = $('wasw'); w.style.opacity = 0; setTimeout(() => { w.textContent = z[0] ? 'eine ' + z[0] + '?' : 'was?'; if (z[0] === 'Shop') w.textContent = 'einen Shop?'; if (z[0] === 'Dashboard') w.textContent = 'ein Dashboard?'; w.style.opacity = 1; }, 230); }
+function heroLoop(t){
+  if ($('start').hidden){ hero = 0; return; } hero = requestAnimationFrame(heroLoop); const still = ruhig();
+  if (!still && !$('ask').value && t - szT > (sz ? 3600 : 2600)) szene((sz + 1) % SZENEN.length);
+  if (!still && t - satT > 1500){ satT = t; const e = SATS[Math.floor(t/1500) % SATS.length]; wackel(e, 'takt'); }
+  let d = ''; for (let i = 0; i < 120; i++){ const w = i/60*Math.PI, ziel = SZENEN[sz][1](w)*(still || sz ? 1 : 1 + .02*Math.sin(t/500)); if (still) rad[i] = ziel; else { tempo[i] = (tempo[i] + (ziel - rad[i])*.045)*.8; rad[i] += tempo[i]; } d += (i ? 'L' : 'M') + (300 + rad[i]*Math.cos(w)).toFixed(1) + ' ' + (232 + rad[i]*Math.sin(w)).toFixed(1); }
+  G.setAttribute('d', d + 'Z');
+}
+const wackel = (e, k) => { if (ruhig()) return; e.classList.remove('takt', 'huepf'); void e.getBoundingClientRect(); e.classList.add(k); };
+SATS.forEach(e => e.onclick = () => wackel(e, 'takt')); $('gross').onclick = () => { if (!SZENEN[sz][4]) return szene(1); $('ask').value = SZENEN[sz][4]; $('ask').focus(); };
+$('ask').addEventListener('input', () => { if (!$('start').hidden) wackel(SATS[$('ask').value.length % SATS.length], 'huepf'); });
+// Kleine Formen fliegen aus einem Punkt
+function konfetti(el){ if (ruhig() || !el.animate) return; const q = el.getBoundingClientRect(), x = q.left + q.width/2, y = q.top + q.height/2;
+  for (let i = 0; i < 26; i++){ const k = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), f = Object.values(FORM)[i % 6], w = Math.random()*6.283, l = 160 + Math.random()*340, g = .5 + Math.random()*.9; k.setAttribute('viewBox', '-100 -100 200 200'); k.setAttribute('class', 'konf'); k.style.left = x - 17 + 'px'; k.style.top = y - 17 + 'px'; k.innerHTML = '<path fill="' + ['#ff7038','#5a5ad0','#3da673','#ffc83d','#ff9f78'][i % 5] + '" d="' + path(f[0], f[1], 96, 0, 0, 0) + '"/>'; document.body.append(k);
+    k.animate([{transform:'scale(0)'},{transform:'translate(' + Math.cos(w)*l*.8 + 'px,' + (Math.sin(w)*l*.8 - 90) + 'px) scale(' + g + ') rotate(' + w*90 + 'deg)', offset:.4, easing:'ease-in'},{transform:'translate(' + Math.cos(w)*l + 'px,' + (Math.sin(w)*l + 260) + 'px) scale(0) rotate(' + w*220 + 'deg)'}], {duration:1500 + Math.random()*700, easing:'cubic-bezier(.1,.8,.3,1)'}).onfinish = () => k.remove(); } }
+const FRAGEN = ['Für wen?','Was zählt?','Welcher Stil?','Welche Farben?','Was überrascht?'];
+let modell = '', figs = [], anim = 0, pstep = 0;
 const k1 = n => (n/1000).toFixed(1).replace('.', ',') + 'k';
-function gestalt(x){ return x.state === 'ausgefallen' ? 'kreis' : x.state === 'wird geprüft' ? 'strahl' : x.state === 'ausgewählt' ? 'klee' : x.state === 'geprüft' ? (x.found ? 'eck' : 'kissen') : x.chars ? 'klee' : 'blume'; }
+function gestalt(x){ if (!x.name && !editing) return ['klee','blume','eck','kissen','strahl'][Math.floor((Date.now() - t0)/3000) % 5]; return x.state === 'ausgefallen' ? 'kreis' : x.state === 'wird geprüft' ? 'strahl' : x.state === 'ausgewählt' ? 'klee' : x.state === 'geprüft' ? (x.found ? 'eck' : 'kissen') : x.chars ? 'klee' : 'blume'; }
 function draw(){
   if (phase !== 'gen'){ anim = 0; return; }
+  const sek = Math.floor((Date.now() - t0)/1000), uhr = Math.floor(sek/60) + ':' + String(sek % 60).padStart(2, '0'); if ($('zeit').textContent !== uhr) $('zeit').textContent = uhr;
+  if (figs[0] && figs[0].leer && !editing){ const q = FRAGEN[Math.floor(sek/3) % FRAGEN.length], b = figs[0].b; if (b.textContent !== q){ b.textContent = q; b.className = ''; void b.offsetWidth; b.className = 'neu'; } }
   const T = D.set.anim && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) ? (Date.now() - t0)/1000 : 0;
   figs.forEach((f,i) => { const x = rows[i] || {chars:0}, z = FORM[gestalt(x)]; if (f.n !== z[0]){ f.to = z; f.a += (0 - f.a)*.2; if (Math.abs(f.a) < .006){ f.n = z[0]; } } else f.a += (z[1] - f.a)*.12; // erst rund werden, dann neue Gestalt
-    const goal = x.state === 'baut' || !x.state ? 46 + 50*(1 - Math.exp(-(x.chars || 0)/16000)) : 96; f.r += (goal - f.r)*.06;
+    const goal = x.name && x.state === 'baut' ? 62 + 34*(1 - Math.exp(-(x.chars || 0)/16000)) + (Date.now() - (x.think || 0) < 500 ? 8 : 0) : 96; f.r += (goal - f.r)*.06;
     f.p.setAttribute('d', path(f.n, f.a, f.r*(1 + (T ? .015*Math.sin(T*2.4 + i) : 0)), T*.35 + i, 0, 0)); });
   anim = requestAnimationFrame(draw);
 }
+// Eine Karte je Entwurf: erst Idee und Farben, dann laufender Code, dann die wachsende Seite, dann die Fotos der Prüfung
+function karte(x, i){
+  const c = FARBE[(x.name ? i : 0) % 3], el = document.createElement('figure'); el.className = 'ka'; el.style.setProperty('--i', i);
+  el.innerHTML = '<div class="oben"><div class="fo"><svg class="sh" viewBox="-100 -100 200 200" aria-hidden="true"><defs>' + verlauf('f' + i, c) + '</defs><path fill="url(#f' + i + ')"/></svg><b></b></div><div><h2></h2><small></small></div></div><div class="buehne"><pre class="code" aria-hidden="true"></pre><div class="idee"><p></p><p></p><div class="farb"></div></div><div class="tut" hidden></div></div>';
+  const q = k => el.querySelector(k); q('h2').textContent = x.name; q('.idee p').textContent = x.idea || ''; q('.idee p+p').textContent = x.special || '';
+  (x.colors || []).forEach((f,j) => { if (!/^#[0-9a-f]{6}$/.test(f)) return; const e = document.createElement('i'); e.style.background = f; e.style.setProperty('--j', j); q('.farb').append(e); });
+  $('reihe').append(el); return {el, p:q('path'), b:q('.fo b'), s:q('small'), bu:q('.buehne'), idee:q('.idee'), code:q('.code'), tut:q('.tut'), n:8, a:.075, r:30};
+}
+// Unfertige Seite ohne Skripte laden und erst zeigen, wenn sie steht: so flackert nichts
+function wachsen(f, html){
+  f.lp = html; f.laedt = true; const n = document.createElement('iframe'), W = device === 'phone' ? 390 : 1280, k = f.bu.clientWidth/W; n.className = 'live'; n.setAttribute('sandbox', ''); n.tabIndex = -1; n.setAttribute('aria-hidden', 'true');
+  n.style.cssText = 'width:' + W + 'px;height:' + Math.ceil(f.bu.clientHeight/k) + 'px;transform:scale(' + k + ');opacity:0';
+  n.onload = () => { n.style.opacity = 1; const alt = f.live; f.live = n; f.laedt = false; setTimeout(() => alt && alt.remove(), 550); }; n.srcdoc = themed(html); f.bu.insertBefore(n, f.tut);
+}
+// claude-opus-5-6-20261101 wird zu Claude Opus 5.6
+const schoen = n => { const t = String(n).replace(/\[.*$/, '').replace(/-\d{8}$/, '').split('-'), z = t.filter(x => /^\d+$/.test(x)); return t.filter(x => !/^\d+$/.test(x)).map(x => x[0].toUpperCase() + x.slice(1)).join(' ') + (z.length ? ' ' + z.join('.') : ''); };
 function renderGen(){
-  const names = editing ? EDITS : (PRO ? STAGES : ['Planen','Bauen','Feinschliff']), L = $('leiste'); L.textContent = '';
-  names.forEach((n,i) => { const li = document.createElement('li'); li.textContent = n; li.className = i < pstep ? 'done' : i === pstep ? 'act' : ''; L.append(li); });
+  $('bubble').textContent = ask + (modell ? ' · gebaut von ' + schoen(modell) : '');
+  const names = editing ? EDITS : (PRO ? STAGES : ['Planen','Bauen','Feinschliff']), L = $('leiste'); if (L.dataset.n !== names.join()){ L.dataset.n = names.join(); L.textContent = ''; names.forEach(n => { const li = document.createElement('li'); li.textContent = n; L.append(li); }); }
+  [...L.children].forEach((li,i) => li.className = i < pstep ? 'done' : i === pstep ? 'act' : '');
   document.body.dataset.s = editing ? [1,2,4][pstep] : (PRO ? pstep : [0,1,4][pstep]);
   if (!rows.length) rows = [{nr:0, name:'', chars:0, state:'baut'}];
-  if (figs.length !== rows.length){ const R = $('reihe'); R.textContent = ''; R.style.setProperty('--n', rows.length);
-    figs = rows.map((x,i) => { const c = rows.length === 1 && !PRO ? FARBE[0] : (rows.length === 1 && pstep === 0 && !editing ? FARBE[3] : FARBE[i % 3]), fig = document.createElement('figure');
-      fig.innerHTML = '<div class="fo"><svg class="sh" viewBox="-100 -100 200 200" aria-hidden="true"><defs>' + verlauf('f' + i, c) + '</defs><path fill="url(#f' + i + ')"/></svg><b' + (c[2] === '#fff' ? '' : ' class="dk"') + '></b></div><figcaption></figcaption>';
-      R.append(fig); return {el:fig, p:fig.querySelector('path'), b:fig.querySelector('b'), c:fig.querySelector('figcaption'), n:8, a:.075, r:30}; }); }
-  rows.forEach((x,i) => { const f = figs[i], z = x.state;
-    f.b.textContent = z === 'geprüft' || z === 'ausgewählt' ? (x.found ? x.found : '✓') : z === 'ausgefallen' ? '–' : x.chars ? k1(x.chars) : '';
-    f.c.textContent = x.name || ''; const s = document.createElement('small'); s.textContent = z === 'geprüft' ? (x.found ? (x.found === 1 ? 'Mangel gefunden' : 'Mängel gefunden') : (x.checks ? x.checks.klicks + ' Klicks, alles sauber' : 'sauber')) : z === 'baut' ? (x.name ? (x.chars ? 'Zeichen Code' : 'denkt nach') : '') : (z || ''); f.c.append(s);
-    f.el.className = pstep >= 3 && !editing && rows.length > 1 && rows.some(q => q.state === 'ausgewählt') ? (z === 'ausgewählt' ? 'sieg' : 'raus') : ''; });
-  $('titel').textContent = line || (editing ? ['Wird geändert.','Wird geprüft.','Kleinigkeiten noch.'][pstep] : PRO ? ['Erst mal nachdenken.', rows.length > 1 ? 'Drei Entwürfe entstehen.' : 'Der Entwurf entsteht.','Jeder Knopf wird geklickt.','Welcher ist der beste?','Jetzt der Feinschliff.'][pstep] : ['Erst mal nachdenken.','Wird gebaut.','Fast fertig.'][pstep]);
+  const R = $('reihe'), sig = rows.map(x => x.nr + x.name).join('|'); R.classList.toggle('leer', !rows[0].name);
+  if (R.dataset.sig !== sig || !figs.length){ const q = figs[0] && figs[0].el.querySelector('.fo'), alt = q && !rows[0].x && figs[0].leer ? q.getBoundingClientRect() : null; R.dataset.sig = sig; R.textContent = ''; R.style.setProperty('--n', rows.length); figs = rows.map((x,i) => karte(x, i)); figs.forEach(f => f.leer = !rows[0].name);
+    if (alt && rows[0].name && !ruhig()) requestAnimationFrame(() => figs.forEach((f,i) => { const e = f.el.querySelector('.fo'), n = e.getBoundingClientRect(), k = alt.width/n.width; f.el.style.overflow = 'visible'; f.el.style.zIndex = 5;
+      e.animate([{transform:'translate(' + (alt.left + alt.width/2 - n.left - n.width/2) + 'px,' + (alt.top + alt.height/2 - n.top - n.height/2) + 'px) scale(' + k*.9 + ')'},{transform:'none'}], {duration:1000, delay:i*110, fill:'backwards', easing:'cubic-bezier(.5,0,.15,1)'}).onfinish = () => { f.el.style.overflow = f.el.style.zIndex = ''; }; })); }
+  rows.forEach((x,i) => { const f = figs[i], z = x.state, fertig = z === 'geprüft' || z === 'ausgewählt';
+    if (fertig && f.z !== z){ const e = f.b.parentNode; e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); if (z === 'ausgewählt') konfetti(e); } f.z = z; f.el.classList.toggle('pruef', z === 'wird geprüft');
+    if (x.name) f.b.textContent = fertig ? (x.found ? x.found : '✓') : z === 'ausgefallen' ? '–' : '';
+    f.s.textContent = z === 'geprüft' ? (x.found ? x.found + (x.found === 1 ? ' Mangel gefunden' : ' Mängel gefunden') : x.checks.klicks + ' Klicks, alles sauber') : z === 'baut' ? (x.chars ? k1(x.chars) + ' Zeichen' : 'überlegt noch') : z === 'fertig' ? 'wartet auf die Prüfung' : z === 'ausgewählt' ? (pstep === 4 ? 'wird nachgebessert' : 'der beste') : (z || '');
+    f.idee.classList.toggle('denkt', !x.chars); f.idee.style.opacity = x.chars ? 0 : 1;
+    if (x.code && x.code !== f.lc){ f.lc = x.code; f.code.textContent = x.code; }
+    if (x.part && x.part !== f.lp && !f.laedt) wachsen(f, x.part);
+    if (x.shot && x.shot !== f.ls){ f.ls = x.shot; const m = new Image(); m.className = 'foto ' + (x.shotKind || ''); m.alt = ''; m.src = 'data:image/jpeg;base64,' + x.shot; f.bu.querySelectorAll('.foto').forEach(o => o !== f.foto && o.remove()); f.foto = m; f.bu.insertBefore(m, f.tut); }
+    f.tut.hidden = !x.doing || !(z === 'wird geprüft' || (z === 'ausgewählt' && pstep === 4)); if (x.doing && x.doing !== f.td){ f.td = x.doing; f.tut.textContent = x.doing; f.tut.classList.remove('neu'); void f.tut.offsetWidth; f.tut.classList.add('neu'); }
+    const w = rows.length > 1 && rows.some(q => q.state === 'ausgewählt'); f.el.classList.toggle('sieg', w && z === 'ausgewählt'); f.el.classList.toggle('raus', w && z !== 'ausgewählt'); if (w) R.style.gridTemplateColumns = rows.map(q => q.state === 'ausgewählt' ? '2.2fr' : '1fr').join(' '); else R.style.gridTemplateColumns = ''; });
+  const tt = line || (editing ? ['Wird geändert.','Wird geprüft.','Kleinigkeiten noch.'][pstep] : PRO ? ['Erst mal nachdenken.', rows.length > 1 ? 'Drei Entwürfe entstehen.' : 'Der Entwurf entsteht.','Jeder Knopf wird geklickt.','Welcher ist der beste?','Jetzt der Feinschliff.'][pstep] : ['Erst mal nachdenken.','Wird gebaut.','Fast fertig.'][pstep]); if ($('titel').textContent !== tt){ $('titel').textContent = tt; $('titel').className = ''; void $('titel').offsetWidth; $('titel').className = 'neu'; }
   if (!anim) anim = requestAnimationFrame(draw);
 }
 function render(reload){
@@ -206,6 +274,7 @@ function render(reload){
   chips($('cDev'), DEV, device, v => { device = v; render(); }); chips($('cTheme'), TH, theme, v => { theme = v; render(true); });
   $('cPro').hidden = !PRO || !!done; $('selStyle').value = D.set.style || 'auto'; $('selMode').value = D.set.mode || 'strong';
   if (gen) renderGen(); if (done) renderDone(b); if (done && reload) show(b.html);
+  if (!gen && !done && !hero) hero = requestAnimationFrame(heroLoop);
   renderHist(); requestAnimationFrame(fit);
 }
 function renderDone(b){
@@ -221,6 +290,7 @@ function renderDone(b){
 }
 function onEvent(m){
   const i = (editing ? {edit:0, check:1, repair:2} : {plan:0, draft:1, check:2, judge:3, repair:4})[m.stage]; if (i !== undefined){ pstep = i; line = ''; }
+  if (m.stage === 'model') modell = m.name;
   if (m.stage === 'draft') rows = m.drafts;
   if (m.stage === 'progress'){ const r = rows.find(x => x.nr === m.nr); if (r) Object.assign(r, m); }
   if (m.stage === 'picked'){ const r = rows.find(x => x.nr === m.nr); if (r) r.state = 'ausgewählt'; }
@@ -256,10 +326,12 @@ async function bauerSample(input, opts){
 async function getSample(){ if (window.bauer) return bauerSample; return window.claude && window.claude.use ? await window.claude.use('sample') : null; }
 const ERR = {not_granted:'Ohne deine Freigabe kann Claude hier nichts bauen.', rate_limited:'Zu viele Anfragen. Warte kurz und versuch es noch mal.'};
 
+function auftritt(){ [$('frame'), $('card')].forEach(e => { e.classList.remove('auf'); void e.offsetWidth; e.classList.add('auf'); }); [...$('card').children].forEach((e,i) => e.style.setProperty('--k', i)); setTimeout(() => [$('frame'), $('card')].forEach(e => e.classList.remove('auf')), 1700); if (!ruhig()) setTimeout(() => konfetti($('frame')), 250); }
 async function run(text, change){
   if (busy || !text) return;
-  editing = !!change; rows = []; figs = []; line = ''; pstep = 0; const target = change ? build() : null;
+  editing = !!change; rows = []; figs = []; delete $('reihe').dataset.sig; line = ''; pstep = 0; const target = change ? build() : null;
   const prev = {cur, phase};
+  modell = ''; if (!$('start').hidden && !ruhig() && !busy){ busy = {abort(){}}; $('start').classList.add('los'); if (sz) szene(0); await new Promise(f => setTimeout(f, 720)); $('start').classList.remove('los'); }
   note = null; ask = text; phase = 'gen'; t0 = Date.now(); msg(''); $('ask').value = ''; location.hash = 'bauen';
   busy = new AbortController(); render();
   try {
@@ -272,7 +344,7 @@ async function run(text, change){
       const r = await make('build', {ask:text, device, style:D.set.style || 'auto', mode:D.set.mode || 'strong', recent:D.builds.map(b => b.name).filter(Boolean).slice(0,6)});
       const b = Object.assign({id:Date.now().toString(36), ask:text, temp:!D.set.hist, alts:r.others}, r.best);
       D.builds.unshift(b); if (D.builds.length > 12) D.builds.pop();
-      cur = b.id; phase = 'done'; save(); render(true); msg(b.why || (D.set.hist ? '' : 'Nicht im Verlauf gespeichert.')); return;
+      cur = b.id; phase = 'done'; save(); render(true); auftritt(); msg(b.why || (D.set.hist ? '' : 'Nicht im Verlauf gespeichert.')); return;
     }
     const sample = await getSample();
     if (!sample) throw {message:'Claude ist in dieser Ansicht nicht erreichbar. Öffne die Seite direkt in Claude.'};
