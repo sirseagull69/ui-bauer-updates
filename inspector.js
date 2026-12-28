@@ -86,7 +86,8 @@ function overlap(phone) {
     for (const t of T) { const a = t.b.t - dy, b = t.b.b - dy; if (t.fertig || a < 2 || b > H - 2) continue; t.fertig = true; let zu = 0, alle = 0, wer = null;
       for (const fy of [.05, .5, .95]) for (const fx of [.03, .25, .5, .75, .97]) { const e = document.elementFromPoint(t.b.l + (t.b.r - t.b.l) * fx, a + (b - a) * fy); alle++; if (!e || !fremd(e, t.el) || e.closest('svg') || fest(e)) continue;
         for (let p = e; p && !p.contains(t.el); p = p.parentElement) { const s = getComputedStyle(p); if (Number(s.opacity) > .6 && (deckt(s.backgroundColor) || /url|gradient/.test(s.backgroundImage))) { zu++; wer = e; break; } } }
-      if (zu > 1 && zu < alle) out.add(kurz(t.n.data) + ' halb verdeckt' + ((wer.innerText || '').trim() ? ' von ' + kurz(wer.innerText) : '')); } }
+      const doppelt = zu > 1 && (wer.textContent || '').replace(/\s+/g, ' ').includes(t.n.data.trim().replace(/\s+/g, ' ')); // dieselben Wörter noch einmal deckungsgleich darüber: gewollter Farbwechsel, kein Versehen
+      if (zu > 1 && zu < alle && !doppelt) out.add(kurz(t.n.data) + ' halb verdeckt' + ((wer.innerText || '').trim() ? ' von ' + kurz(wer.innerText) : '')); } }
   st.remove(); scrollTo({ top: y0, left: x0, behavior: 'instant' });
   const l = [...out], m = [...raus], erg = [];
   if (l.length) erg.push({ k: 'ueberlappt', hard: l.length > 2, text: 'Text überlappt (' + l.length + ' Stellen): ' + l.slice(0, 5).join(', ') });
