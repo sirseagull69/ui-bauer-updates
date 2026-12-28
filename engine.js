@@ -293,7 +293,7 @@ ${cands.map(c => `Entwurf ${c.nr} („${c.name}“), im Browser gemessen:\n${fac
 
 Punkte 0 bis 100. 90 heißt: könnte von einem sehr guten Studio stammen. 60 heißt: sieht nach KI-Baukasten aus.
 Zu voll ist der schlimmste Fehler. Höchstens 60, wenn der erste Bildschirm mehr als eine Hauptsache hat, wenn drei oder mehr Spalten oder viele kleine Kästen, Etiketten und Texte um Aufmerksamkeit streiten, oder wenn gezeichnete Clipart-Figuren zu sehen sind.${art === 'website' ? ' Höchstens 55, wenn es wie ein Programm statt wie eine Website aussieht.' : ''} Ruhe, Mut zur Größe und eine klare Idee zählen mehr als Einfallsreichtum im Detail. Die Fotos sind verkleinert, die mit „weiter unten“ auf etwa die Hälfte: Beurteile Schriftgrößen deshalb nie nach dem Foto, zu kleine Schrift wird im Browser gemessen und steht dann oben bei den Messwerten. Jedes Foto zeigt genau einen Bildschirm: Feste Leisten am Rand sind gewollt und kein Mangel, solange man darunter weiterscrollen kann. Geh die ganze Seite bis zum Ende durch: Wirkt sie wie aus einem Guss, oder passt ein Abschnitt oder Foto nicht zum Rest? Sieht etwas nach Versehen aus (schiefe Einrückung, harte Kante mitten im Bild, leerer Streifen)? Achte auf Rangordnung, Ausrichtung, Abstände, abgeschnittenen oder überlappenden Text, unabsichtliche Löcher (großzügige Leere ist gut), Handy-Fassung und eigenen Charakter.
-Antworte NUR mit JSON: {"entwuerfe":[{"nr":1,"punkte":0,"grund":"ein kurzer Satz","fehler":[{"kurz":"der Mangel in höchstens 7 einfachen Wörtern, ohne Fachwort","stelle":"ein paar Wörter, die genau dort auf der Seite stehen, sonst leer","text":"sichtbarer Mangel mit Ort und konkreter Abhilfe"}]}]}`+'\nHöchstens 5 Fehler je Entwurf, die wichtigsten zuerst. Nur was auf den Fotos wirklich zu sehen ist. Schlag als Abhilfe zuerst Weglassen oder Vergrößern vor, nie etwas Zusätzliches.',
+Antworte NUR mit JSON: {"entwuerfe":[{"nr":1,"punkte":0,"grund":"ein kurzer Satz","fehler":[{"kurz":"was man Falsches sieht, in höchstens 7 einfachen Wörtern, ohne Fachwort","stelle":"betrifft der Mangel einen Text: seine ersten Wörter wörtlich von der Seite, sonst leer","text":"sichtbarer Mangel mit Ort und konkreter Abhilfe"}]}]}`+'\nHöchstens 5 Fehler je Entwurf, die wichtigsten zuerst. Nur was auf den Fotos wirklich zu sehen ist. Schlag als Abhilfe zuerst Weglassen oder Vergrößern vor, nie etwas Zusätzliches.',
     { effort: 'medium', images: [].concat(...cands.map(c => shots(c.report, 'Entwurf ' + c.nr, cands.length === 1))) });
     const j = parseJson(t), list = j && Array.isArray(j.entwuerfe) ? j.entwuerfe : [];
     cands.forEach(c => { const e = list.find(x => Number(x.nr) === c.nr); c.seen = !!e;
@@ -316,12 +316,12 @@ Antworte NUR mit JSON: {"entwuerfe":[{"nr":1,"punkte":0,"grund":"ein kurzer Satz
     }
     const w = cleanHtml(t); return w && isWhole(w) ? w : html;
   }
-  // Nachbessern zum Mitansehen: meldet, welcher Punkt dran ist, wo er sitzt und wie die Seite bis hierhin aussieht
+  // Nachbessern zum Mitansehen: meldet, welcher Punkt dran ist und wo er sitzt
   const nummeriert = l => l.map((p, i) => (i + 1) + '. ' + p.voll).join('\n');
   function mitansehen(nr, html, liste) {
-    let sig = '', n = 0, stand = liste;
+    let sig = '', stand = liste;
     return { text: t => { const m = PUNKT.mitlesen(t, html, liste), neu = JSON.stringify([m.fertig, m.marke, m.punkte.map(p => p.z)]); if (neu === sig || !/PUNKT|SUCHEN/.test(t)) return; sig = neu; stand = m.punkte;
-      const q = { nr, punkte: PUNKT.anzeige(m.punkte), marke: m.marke, doing: 'Bessert nach' }; if (m.fertig > n) { n = m.fertig; q.zwischen = applyPatches(html, t).html; } say('progress', q); },
+      say('progress', { nr, punkte: PUNKT.anzeige(m.punkte), marke: m.marke, doing: 'Bessert nach' }); },
     prueft: part => say('progress', { nr, part, marke: null, punkte: PUNKT.anzeige(stand = stand.map(p => p.z === 'dran' ? Object.assign({}, p, { z: 'fertig' }) : p)), doing: 'Wird noch mal geprüft' }), danach: issues => say('progress', { nr, marke: null, punkte: PUNKT.anzeige(PUNKT.nachgemessen(stand, issues)) }) };
   }
   async function repair(o, c, liste) {

@@ -2,7 +2,7 @@
 const WORTE = {
   breit: 'Die Seite ist breiter als der Bildschirm', leer: 'Die Seite zeigt fast keinen Text', kontrast: 'Schrift ist schlecht zu lesen', klein: 'Schrift ist zu klein', dicht: 'Zu viel kleiner Text',
   schnitt: 'Text ist abgeschnitten', tippen: 'Zu klein zum Tippen', name: 'Ein Knopf hat keine Beschriftung', lorem: 'Blindtext steht noch da', ueberlappt: 'Text liegt übereinander', raus: 'Text ragt aus seinem Kasten',
-  treppe: 'Zeilen sind schief eingerückt', halbleer: 'Rechts bleibt zu viel leer', weg: 'Ein Link führt aus der Seite heraus', thema: 'Die dunkle Fassung stimmt noch nicht', tot: 'Knöpfe reagieren nicht', dialog: 'Ein Browser-Fenster springt auf',
+  treppe: 'Zeilen sind schief eingerückt', halbleer: 'Rechts bleibt zu viel leer', weg: 'Ein Link führt aus der Seite heraus', thema: 'Die dunkle Fassung stimmt noch nicht', tot: 'Ein Klick bewirkt nichts', dialog: 'Ein Browser-Fenster springt auf',
   haengt: 'Die Seite bleibt hängen', js: 'Ein Fehler im Programm der Seite', netz: 'Die Seite lädt etwas aus dem Internet', funk: 'Die Seite will ins Internet', voll: 'Der erste Bildschirm ist zu voll', rang: 'Die Hauptüberschrift ist zu klein',
   groessen: 'Zu viele verschiedene Schriftgrößen', bild: 'Dein Bild fehlt noch'
 };
