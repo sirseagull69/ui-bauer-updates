@@ -10,7 +10,7 @@ const TECH = `Technik (Pflicht):
 - Hell UND Dunkel: alle Farben als CSS-Variablen in :root (hell), unter html[data-theme="dark"] überschrieben. Kein prefers-color-scheme. Beide Fassungen eigenständig abgestimmt, nicht bloß umgedreht. Das data-theme am html-Element wird von außen gesetzt: beim Laden nur lesen, nie überschreiben. Ein eigener Umschalter ändert es erst beim Klick.
 - Läuft von 360px bis 1440px ohne waagerechtes Scrollen. Auf dem Handy eine eigene Anordnung, nicht nur gestapelt.
 - Jeder sichtbare Knopf, Reiter und Link tut etwas Echtes: Daten ändern, Ansicht wechseln, filtern, öffnen. Was nichts tut, weglassen. Eingaben wirken auf die Anzeige.
-- Zustand liegt in Variablen. Was jemand eingibt und später wieder braucht (Einträge, Einstellungen), wird zusätzlich in localStorage gesichert und beim Laden gelesen, jeder Zugriff in try/catch: In der Vorschau ist der Speicher gesperrt, dann läuft alles ohne Fehler nur mit den Variablen weiter. Nichts in window.name oder der Adresse ablegen. Kein alert/confirm/prompt. Formulare mit preventDefault.
+- Zustand liegt in Variablen. Was jemand eingibt und später wieder braucht (Einträge, Einstellungen), wird zusätzlich in localStorage gesichert und beim Laden gelesen, jeder Zugriff in try/catch: In der Vorschau ist der Speicher gesperrt, dann läuft alles ohne Fehler nur mit den Variablen weiter. Gespeichertem nie trauen: Beim Laden jeden Eintrag einzeln prüfen (richtige Art, Pflichtfelder da, Zahl ist eine Zahl), Unbrauchbares weglassen, die guten Einträge behalten. Ist alles unlesbar oder null, beginnt die Seite mit dem Anfangszustand. Nichts in window.name oder der Adresse ablegen. Kein alert/confirm/prompt. Formulare mit preventDefault.
 - Textkontrast mindestens 4.5:1. Tippflächen am Handy mindestens 44px. Tastaturfokus sichtbar. prefers-reduced-motion beachten.
 - Lange Inhalte verdrängen nichts: Ein großer Betrag wie 10.000,00 €, ein langer Name oder ein Wort ohne Leerzeichen bricht um oder wird gekürzt (overflow-wrap:anywhere, min-width:0), Knöpfe und Zahlen daneben bleiben ganz sichtbar.
 - Kein Text überlappt anderen Text oder wird halb verdeckt, auch nicht durch bewegliche Schildchen, Marken oder Achsenbeschriftungen.
@@ -34,6 +34,15 @@ function funk(html) {
   const f = new Set(), h = String(html || '');
   for (const m of h.matchAll(/\b(fetch|XMLHttpRequest|WebSocket|sendBeacon|EventSource|RTCPeerConnection|importScripts)\b\s*\(?/g)) if (m[1] !== 'fetch' || /\($/.test(m[0])) f.add(m[1]);
   if (/\s(?:src|action|formaction|poster|ping)\s*=\s*["']?\s*(?:https?:)?\/\//i.test(h) || /url\(\s*["']?\s*(?:https?:)?\/\//i.test(h) || /@import\b/i.test(h)) f.add('fremde Adresse');
+  return [...f];
+}
+// Kontaktdaten, die nirgends im Auftrag stehen. Nur eindeutige Muster; Firmennamen erkennt erst die Bewertung.
+function erfunden(html, quelle) {
+  const klar = t => t.replace(/&nbsp;|&#160;|\u00a0/g, ' ').replace(/&amp;/g, '&').replace(/&#(\d+);/g, (m, n) => String.fromCharCode(n)), h = String(html || ''), q = klar(String(quelle || '')).toLowerCase(), ziffern = t => t.replace(/\D/g, '').replace(/^(00)?49(?=[1-9])/, '').replace(/^0/, ''), qz = q.replace(/[\s()\/–-]/g, '');
+  const t = klar([...h.matchAll(/href\s*=\s*["'](?:mailto|tel):([^"'?]+)/gi)].map(m => m[1]).join(' | ') + ' | ' + h.replace(/<!--[\s\S]*?-->|<(script|style|svg)\b[\s\S]*?<\/\1>/gi, ' ').replace(/<\/?(?:b|i|em|strong|span|a)\b[^>]*>/gi, '').replace(/<[^>]+>/g, ' | ')), f = new Set();
+  for (const [m] of t.matchAll(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g)) if (!q.includes(m.toLowerCase()) && !/@(?:beispiel|example)\./i.test(m)) f.add(m);
+  for (const [m] of t.matchAll(/(?:\+49|\b0(?=[1-9(\s]))[\s(0)]*[1-9]\d{1,4}[\s\/)–-]{0,3}\d{3,}(?:[ -]?\d+)*/g)) { const z = ziffern(m); if (z.length > 6 && z.length < 14 && !qz.includes(z)) f.add(m.trim()); }
+  for (const [m] of t.matchAll(/(?:[A-ZÄÖÜ][\wäöüß.-]*[ -])?(?:[A-ZÄÖÜ][\wäöüß-]*(?:straße|strasse|str\.|gasse|allee)|Straße|Allee|[A-ZÄÖÜ][\wäöüß-]*(?:weg|platz|ring|ufer|damm)(?= \d{1,3} ?[a-z]?[ ,|]{1,4}\d{5}\b)) \d{1,3}(?: ?[a-z]\b)?/g)) if (!q.includes(m.toLowerCase()) && !/^(die|der|diese|eine|unsere|jede) /i.test(m)) f.add(m.trim());
   return [...f];
 }
 const cut = (s, n) => String(s == null ? '' : s).slice(0, n);
@@ -105,7 +114,8 @@ const ART = {
 - Beim Öffnen sieht man sofort, was zu tun ist. Höchstens 6 Einträge pro Liste ohne Nachladen, höchstens 2 Angaben pro Eintrag.
 - Fließtext und Bedienelemente mindestens 16px, Nebentext mindestens 14px. Lieber weniger zeigen als klein drucken.
 - Eine Schriftfamilie, höchstens 5 Größen. Ruhige Flächen, eine Akzentfarbe nur für die Hauptaktion und Zustände.
-- Glaubwürdige Beispieldaten, Rechnungen gehen auf. Übergänge zeigen Ursache und Wirkung.`,
+- Glaubwürdige Beispieldaten, Rechnungen gehen auf. Übergänge zeigen Ursache und Wirkung.
+- Beispieldaten nimmt man mit einem Tipp weg: Startet die App mit erfundenen Einträgen und kann man eigene anlegen, gibt es dort, wo die Einträge stehen, einen unauffälligen Knopf „Beispiele entfernen“. Er entfernt alle Beispiele auf einmal, lässt eigene Einträge stehen, bietet Rückgängig an und verschwindet danach. Dann zeigt die App ihren gestalteten leeren Zustand, auch nach dem Neuladen: Beispiele kommen nie von selbst zurück.`,
   spiel: `Das wird ein SPIEL. Das Spielfeld füllt den Bildschirm. Punktestand und eine Zeile Hinweis, mehr nicht. In 5 Sekunden ohne Anleitung verständlich. Eigene klare Formen und zwei bis drei kräftige Farben, jede Aktion hat eine sichtbare, befriedigende Reaktion.`
 };
 // Freie Regeln (Standard, mit frei:false gelten die alten): kein fester Bauplan. Aufbau, Dichte und Schrift kommen aus dem Thema, die Planung legt die Maße fest.
@@ -130,6 +140,7 @@ FREI.app = `Das wird eine APP, die man bedient.
 - Jeder Zustand ist gestaltet: leer, ausgewählt, erledigt, Fehler. Übergänge zeigen Ursache und Wirkung.
 - Fließtext und Bedienelemente mindestens 16px, Nebentext mindestens 14px. Höchstens zwei Schriften, eine Akzentfarbe nur für die Hauptaktion und Zustände.
 - Glaubwürdige Beispieldaten aus dem Fach, Rechnungen gehen auf.
+- Beispieldaten nimmt man mit einem Tipp weg: Startet die App mit erfundenen Einträgen und kann man eigene anlegen, gibt es dort, wo die Einträge stehen, einen unauffälligen Knopf „Beispiele entfernen“. Er entfernt alle Beispiele auf einmal, lässt eigene Einträge stehen, bietet Rückgängig an und verschwindet danach. Dann zeigt die App ihren gestalteten leeren Zustand, auch nach dem Neuladen: Beispiele kommen nie von selbst zurück.
 - Insgesamt höchstens etwa 22000 Zeichen Code. Eine Ansicht richtig gut statt vier halb: Was über die Hauptaufgabe hinausgeht, fehlt.`;
 FREI.spiel = `Das wird ein SPIEL. Das Spielfeld füllt den Bildschirm, es geht sofort los, in 5 Sekunden ohne Anleitung verständlich. Punktestand und eine Zeile Hinweis, mehr nicht.
 - Eine eigene kleine Welt: Formen, Farben, Schrift und Bewegung kommen aus dem Thema des Spiels und passen zusammen. Kein grauer Kasten mit bunten Quadraten, kein Neon auf Schwarz aus Gewohnheit.
@@ -150,6 +161,10 @@ const ERKENNBAR = `
 - Das Zeichen muss eindeutig sein: Könnte es ohne Text auch etwas anderes sein (ein Dreieck als Segel, Zelt oder Pizzastück), fehlt ihm das eine Merkmal, das es festlegt (Mast und Rumpf), oder es ist das falsche Zeichen.
 - Weiterhin keine gezeichneten Menschen, Gesichter, Tiere oder Essen, und kein Sammelsurium aus mehreren Zeichen. Ein Zeichen, konsequent. Ausnahme: Nennt der Auftrag selbst eine Figur oder ein Tier als Hauptsache (ein Spiel mit einer Katze), darf sie gezeichnet sein, flächig und einfach, ohne Gesichtsausdruck.`;
 for (const k of ['website', 'app', 'spiel', 'design']) FREI[k] += ERKENNBAR;
+// Eine Website spricht für einen echten Betrieb: Ein erfundener Name oder eine falsche Nummer fällt sonst erst auf, wenn sie online ist
+const ECHT = `
+- Name, Anschrift, Telefon, E-Mail, Inhaber, Gründungsjahr und Rechtsform stehen nur da, wenn der Auftrag sie nennt. Nennt er keinen Namen, erfinde keinen, auch nicht als Schriftzug, im Seitentitel, in der Fußzeile oder in einer Adresse mit @. Oben steht dann schlicht, was es ist und wo („Bäckerei in Ehrenfeld“). Nur wo ein Name oder eine Angabe unverzichtbar ist, etwa bei Kontakt und Impressum, steht je einmal ein Platzhalter wie [NAME], [STRASSE], [TELEFON]. Der erste Bildschirm kommt ohne Platzhalter aus.`;
+FREI.website += ECHT; ART.website += ECHT;
 const SCHRIFTREGEL = () => `Schriften: Diese Schriften sind mitgeliefert und dürfen ohne @font-face und ohne Einbinden einfach beim Namen genannt werden, immer mit dem Ersatz dahinter:
 - ${SCHRIFT.liste()}
 Höchstens zwei davon je Seite. Die Wahl kommt aus dem Thema, nicht aus Gewohnheit. Andere Schriften nur aus Systemschrift-Stapeln.`;
@@ -173,8 +188,11 @@ function stand(t) {
 // Ohne eigene Wahl des Nutzers: Opus plant, bewertet und baut. Bei „Schnell“ baut und bessert Sonnet, das braucht etwa die halbe Zeit.
 const MODELL = { gut: 'claude-opus-5-6', schnell: 'claude-sonnet-5-6' };
 
+// „Schnell“ bessert auch kleine Mängel nach, wenn man sie beim Benutzen merkt. Reine Feinheiten (viele Schriftgrößen, fehlende Beschriftung) lohnen die halbe Minute nicht.
+const STOERT = /^(kontrast|klein|schnitt|tippen|tot|ueberlappt|raus|dialog)$/;
+
 function createEngine({ ask, inspect, fotos, emit = () => {}, signal, enough = () => false }) {
-  let art = 'app', stil = '', frei = false, masse = null; const regeln = () => (frei && FREI[art] ? FREI[art] : ART[art]) + (stil ? '\n\nGewünschter Stil, geht allen anderen Regeln vor und muss auf den ersten Blick zu erkennen sein: ' + stil : '') + '\n\n' + (frei ? TECH.replace(' Schriften nur aus Systemschrift-Stapeln.', '').replace('Verboten, weil', SCHRIFTREGEL() + '\nVerboten, weil') : TECH) + INHALT;
+  let quelle = null, art = 'app', stil = '', frei = false, masse = null; const regeln = () => (frei && FREI[art] ? FREI[art] : ART[art]) + (stil ? '\n\nGewünschter Stil, geht allen anderen Regeln vor und muss auf den ersten Blick zu erkennen sein: ' + stil : '') + '\n\n' + (frei ? TECH.replace(' Schriften nur aus Systemschrift-Stapeln.', '').replace('Verboten, weil', SCHRIFTREGEL() + '\nVerboten, weil') : TECH) + INHALT;
   const stop = () => { if (signal && signal.aborted) throw { message: 'Abgebrochen.', aborted: true }; };
   const say = (stage, more) => emit(Object.assign({ stage }, more));
   let fest = '', schnell = false; // vom Nutzer gewähltes Modell, sonst je Schritt
@@ -185,9 +203,12 @@ function createEngine({ ask, inspect, fotos, emit = () => {}, signal, enough = (
     const rep = await inspect(fuellen(html, o.bilder), on), d = rep.checks && rep.checks.dichte;
     const maxW = masse ? masse.woerter : 90, minH = masse ? masse.h1 : 48;
     if (d && art === 'website' && (d.woerter > maxW || d.knoepfe > 12)) { rep.issues.push({ k: 'voll', hard: true, text: 'Der erste Bildschirm ist zu voll: ' + d.woerter + ' Wörter, ' + d.knoepfe + ' Bedienelemente. Streichen, nicht verkleinern' }); rep.score = Math.max(0, rep.score - 18); }
-    if (d && art === 'website' && d.h1 && (d.h1 < minH || d.h1 < d.h2 * (masse ? 1.1 : 1.25))) { rep.issues.push({ k: 'rang', hard: true, text: 'Die Hauptüberschrift ist mit ' + d.h1 + 'px zu klein' + (d.h2 ? ' (Abschnitte darunter: ' + d.h2 + 'px)' : '') + (masse ? '. Geplant waren mindestens ' + minH + 'px, und größer als jede andere Schrift' : '. Am Desktop mindestens 64px und deutlich größer als jede andere Schrift') }); rep.score = Math.max(0, rep.score - 18); }
+    if (d && art === 'website' && d.h1 && (d.h1 < minH || d.h1 < d.h2 * (masse ? 1.1 : 1.25))) { rep.issues.push({ k: 'rang', hard: true, text: masse && d.h1 >= minH ? 'Die Hauptüberschrift (' + d.h1 + 'px) hebt sich nicht ab: Abschnitte darunter sind mit ' + d.h2 + 'px genauso groß oder fast so groß. Die Abschnitte kleiner setzen' : 'Die Hauptüberschrift ist mit ' + d.h1 + 'px zu klein' + (d.h2 ? ' (Abschnitte darunter: ' + d.h2 + 'px)' : '') + (masse ? '. Geplant waren mindestens ' + minH + 'px, und größer als jede andere Schrift' : '. Am Desktop mindestens 64px und deutlich größer als jede andere Schrift') }); rep.score = Math.max(0, rep.score - 18); }
     if (d && d.groessen > (art === 'website' ? 6 : 8)) { rep.issues.push({ k: 'groessen', text: d.groessen + ' verschiedene Schriftgrößen auf einem Bildschirm. Ähnliche kleine Größen zusammenlegen, die Hauptüberschrift bleibt unverändert groß' }); rep.score = Math.max(0, rep.score - 5); }
     const netz = funk(html); if (netz.length) { rep.issues.push({ k: 'funk', hard: true, text: 'Der Code will ins Netz (' + netz.join(', ') + '). Die Seite muss ganz ohne Netz auskommen: diese Stellen entfernen' }); rep.score = Math.max(0, rep.score - 18); }
+    const b = rep.checks && rep.checks.beispiele, leer = art === 'app' && { fehlt: 'Die Beispieleinträge lassen sich nicht auf einmal entfernen. Es fehlt ein unauffälliger Knopf „Beispiele entfernen“ bei den Einträgen, eigene Einträge bleiben stehen', wirkungslos: 'Der Knopf zum Entfernen der Beispiele nimmt sie nicht weg (oder sichert das nicht)', 'zurück': 'Entfernte Beispiele sind nach dem Neuladen wieder da. Auch den leeren Zustand sichern' }[b];
+    if (leer) { rep.issues.push({ k: 'beispiele', hard: true, text: leer }); rep.score = Math.max(0, rep.score - 18); }
+    const falsch = art === 'website' || art === 'design' ? erfunden(html, quelle) : []; if (falsch.length) { rep.issues.push({ k: 'erfunden', hard: true, text: 'Erfundene Angaben, die nicht im Auftrag stehen: ' + falsch.slice(0, 5).join(', ') + '. Durch Platzhalter wie [TELEFON] ersetzen oder weglassen' }); rep.score = Math.max(0, rep.score - 18); }
     (o.bilder || []).forEach((b, i) => { if (b.neu && !new RegExp('\\bbild-' + (i + 1) + '\\.webp').test(html)) { rep.issues.push({ k: 'bild', hard: true, text: 'Dein Bild „' + cut(b.name, 40) + '“ ist noch nicht eingebaut (bild-' + (i + 1) + '.webp)' }); rep.score = Math.max(0, rep.score - 18); } });
     return rep;
   }
@@ -212,6 +233,7 @@ Auftrag:
 ${zitat('auftrag', o.ask)}
 ${bildRegel(o)}Heute ist ${heute()}.
 Ist der Auftrag vage, leg dich auf ein konkretes Produkt mit einem klaren täglichen Nutzen fest, statt alles ein bisschen zu zeigen.${o.frei ? '\nWird es ein design (Plakat, Karte, Einladung): Datum, Uhrzeit, Ort, Namen von Verein, Firma oder Personen, Preise und Kontakt nur so, wie der Auftrag sie nennt. Fehlt eine Angabe, schreib in allen Feldern, auch in den Richtungen, den Platzhalter in eckigen Klammern: [DATUM], [UHRZEIT], [ORT], [NAME]. Nichts davon erfinden.' : ''}
+Wird es eine website: Nennt der Auftrag keinen Namen, erfinde in keinem Feld einen (auch nicht für Inhaber), ebenso keine Anschrift, Telefonnummer oder E-Mail. Die Seite sagt dann, was es ist und wo.
 Hauptgerät: ${o.device === 'phone' ? 'Handy' : 'Desktop'}
 ${fixed ? `Vorgegebener Stil „${fixed.name}“: ${fixed.rule}\nAlle Richtungen bleiben in diesem Stil.` : 'Der Stil ist frei. Nennt der Auftrag selbst Farben oder einen Stil, gilt das.'}
 ${o.recent && o.recent.length ? 'Zuletzt schon verwendet, diesmal deutlich anders: ' + o.recent.map(x => cut(x, 80)).join('; ') : ''}
@@ -234,12 +256,14 @@ ${o.frei ? 'Mitgelieferte Schriften, höchstens zwei je Richtung, jede Richtung 
 Antworte NUR mit JSON, in dieser Reihenfolge:
 {"verstanden":"ein einfacher Satz ohne Fachwörter: was gebaut wird, für wen und in welchem Stil, höchstens 18 Wörter","titel":"2-4 Wörter","stil":"nur wenn der Auftrag einen Stil nennt: was das konkret für Flächen, Farben, Kanten und Licht heißt, 1-2 Sätze; sonst leer","art":"website | app | spiel${o.frei ? ' | design' : ''}","nutzer":"beginnt mit Für, höchstens 8 Wörter","aufgabe":"das eine Ziel, höchstens 8 Wörter","erster_blick":"was man in den ersten fünf Sekunden sieht, ein Satz",${o.frei ? '"erkennbar":"woran man ohne ein Wort zu lesen sieht, um welches Thema es geht: das Foto oder das eine Zeichen aus dem Fach, konkret",' : ''}"weglassen":["3 naheliegende Dinge, die bewusst fehlen, je 1-3 Wörter"],"abschnitte":["3 bis 5, je eine Aussage"],"pflicht":["2 bis 4 prüfbare Punkte"],${o.frei ? '"masse":{"woerter_oben":"Zahl: höchstens so viele Wörter im ersten Bildschirm, 15 bis 200","h1_px":"Zahl: Mindestgröße der Hauptzeile am Desktop, 32 bis 220"},' : ''}"fotos":["bis zu 3 englische Suchbegriffe für echte Fotos, je 1-3 Wörter, konkret, z. B. rye bread; leer nur, wenn echte Fotos zum Thema gar nicht passen. Nennt der Auftrag Fotos oder Bilder, oder geht es um einen Ort, ein Handwerk, Essen, Sport oder Natur: immer 2-3 Begriffe"],"richtungen":[{"name":"1-2 Wörter","idee":"ein Satz, wie es wirkt","aufbau":"erster Bildschirm und Abfolge, Desktop und Handy","farben":"höchstens 4 Hexwerte mit Rolle, hell und dunkel","schrift":"${o.frei ? 'Schriftname(n) aus der Liste mit Ersatz' : 'Systemschrift-Stapel'}, Größen, Gewichte","besonders":"das Einzige, das man sich merkt"}]}
 Genau ${count} Richtung${count > 1 ? 'en' : ''}.`;
-    let letzte = ''; const zeigen = t => { const x = teilPlan(t), k = JSON.stringify(x); if (k !== letzte) { letzte = k; say('planung', { plan: x }); } };
+    let letzte = '', wort = ''; const zeigen = t => { const x = teilPlan(t), k = JSON.stringify(x); if (k !== letzte) { letzte = k; say('planung', { plan: x }); } };
     for (let i = 0; i < 2; i++) {
-      const p = parseJson(await call(prompt, Object.assign({ onText: zeigen }, bildAnhang(o))));
+      wort = String(await call(prompt, Object.assign({ onText: zeigen }, bildAnhang(o)))); const p = parseJson(wort);
       if (p && Array.isArray(p.richtungen) && p.richtungen.length) { p.richtungen = p.richtungen.slice(0, count); art = p.art = artVon(p.art); stil = cut(p.stil, 500); const kl = (v, a, b, s) => Math.max(a, Math.min(b, Number(String(v).replace(/[^\d.]/g, '')) || s)); masse = o.frei && art === 'website' ? { woerter: kl(p.masse && p.masse.woerter_oben, 15, 200, 90) + 10, h1: kl(p.masse && p.masse.h1_px, 32, 220, 48) } : null; zeigen(JSON.stringify(p)); return p; }
     }
-    throw { message: 'Die Planung hat nicht geklappt. Versuch es noch mal.' };
+    // Kein Plan, sondern ein Satz: Claude lehnt ab oder fragt nach. Das soll man lesen können
+    const satz = /[{}]/.test(wort) ? '' : kurz(wort.replace(/[*_#`]+/g, '').replace(/\s+/g, ' ').trim(), 220);
+    throw { message: satz ? 'Claude hat dazu keinen Plan gemacht, sondern geschrieben: „' + satz + '“ Beschreib deine Idee etwas anders.' : 'Die Planung hat nicht geklappt. Versuch es noch mal.' };
   }
 
   // Echte Fotos suchen und Claude die passenden aussuchen lassen
@@ -284,7 +308,7 @@ Antworte NUR mit dem HTML-Dokument.`;
   const facts = rep => rep.issues.length ? rep.issues.map(i => '- ' + (i.hard ? '[schwer] ' : '') + i.text).join('\n') : '- keine';
 
   async function judge(o, p, cands) {
-    const t = await call(`Du bist ein strenger Design-Direktor. Bewerte ${cands.length > 1 ? 'diese Entwürfe anhand der Bildschirmfotos' : 'diesen Entwurf anhand der Bildschirmfotos'}.${frei ? '\nPlatzhalter in eckigen Klammern wie [DATUM] oder [TELEFON] sind gewollt und kein Mangel.' + (art === 'design' ? ' Nennt das Blatt dagegen ein Datum, eine Uhrzeit, einen Ort oder einen Namen, der nicht im Auftrag steht, ist das erfunden: Nenne es als Fehler und zieh dafür 10 Punkte ab.' : '') : ''}
+    const t = await call(`Du bist ein strenger Design-Direktor. Bewerte ${cands.length > 1 ? 'diese Entwürfe anhand der Bildschirmfotos' : 'diesen Entwurf anhand der Bildschirmfotos'}.${frei ? '\nPlatzhalter in eckigen Klammern wie [DATUM] oder [TELEFON] sind gewollt und kein Mangel.' + (art === 'design' ? ' Nennt das Blatt dagegen ein Datum, eine Uhrzeit, einen Ort oder einen Namen, der nicht im Auftrag steht, ist das erfunden: Nenne es als Fehler und zieh dafür 10 Punkte ab.' : art === 'website' ? ' Trägt die Seite dagegen einen Firmennamen, Inhaber, eine Anschrift oder Nummer, die nicht im Auftrag steht, ist das erfunden: Nenne es als Fehler und zieh dafür 10 Punkte ab.' : '') : ''}
 Auftrag:
 ${zitat('auftrag', o.ask)}
 So ist er gemeint: ${p.verstanden || 'wie im Auftrag beschrieben'}${stil ? '\nGewünschter Stil: ' + stil + ' Ist er nicht auf den ersten Blick zu erkennen: höchstens 45 Punkte.' : ''}
@@ -334,7 +358,7 @@ Antworte NUR mit JSON: {"entwuerfe":[{"nr":1,"punkte":0,"grund":"ein kurzer Satz
   const pub = c => ({ nr: c.nr, name: c.name, html: c.html, score: total(c), why: c.why || '', checks: c.report.checks, issues: c.report.issues.map(i => i.text) });
 
   async function build(o) {
-    const strong = o.mode !== 'fast', count = strong ? 3 : 1; fest = o.model || ''; schnell = !strong;
+    const strong = o.mode !== 'fast', count = strong ? 3 : 1; fest = o.model || ''; schnell = !strong; quelle = o.ask;
     if (o.frei == null) o.frei = true; frei = !!o.frei; say('plan'); const p = await plan(o, count); await fotosDazu(o, p);
     say('draft', { title: p.titel, art, stil, drafts: p.richtungen.map((r, i) => ({ nr: i + 1, name: cut(r.name, 40), idea: kurz(r.idee, 170), special: kurz(r.besonders, 150), colors: [...new Set((JSON.stringify(r.farben || '').match(/#[0-9a-f]{6}\b/gi) || []).map(x => x.toLowerCase()))].slice(0, 6), state: 'baut', chars: 0 })) });
     let lastErr = null, offen = p.richtungen.length; const fertig = () => { if (!--offen) say('check'); };
@@ -361,7 +385,7 @@ Antworte NUR mit JSON: {"entwuerfe":[{"nr":1,"punkte":0,"grund":"ein kurzer Satz
 
     const rounds = strong ? 2 : 1; let hint = '';
     for (let i = 0; i < rounds && !enough(); i++) {
-      const hard = best.report.issues.some(x => x.hard), need = strong ? (best.report.issues.length || (best.flaws || []).length) : hard;
+      const hard = best.report.issues.some(x => x.hard), need = strong ? (best.report.issues.length || (best.flaws || []).length) : hard || best.report.issues.some(x => STOERT.test(x.k));
       if (!need) break;
       const liste = PUNKT.punkteVon(best.report.issues, best.flaws); say('repair', { round: i + 1, issues: liste.length }); say('progress', { nr: best.nr, doing: 'Sieht sich die Stellen an', punkte: PUNKT.anzeige(liste), marke: null, neu: false });
       let next; try { next = await repair(o, best, liste); } catch (e) { if (e && e.aborted) throw e; if (!enough()) hint = (e && e.message) || ''; break; } // der bisherige Stand bleibt gültig
@@ -378,7 +402,7 @@ Antworte NUR mit JSON: {"entwuerfe":[{"nr":1,"punkte":0,"grund":"ein kurzer Satz
   }
 
   async function edit(o) {
-    fest = o.model || ''; schnell = false; art = artVon(o.art); stil = cut(o.stil, 500); frei = o.frei !== false; say('edit'); const nr = o.nr || 0, on = s => say('progress', Object.assign({ nr }, s));
+    fest = o.model || ''; schnell = false; quelle = o.ask + ' ' + o.wish + ' ' + o.html; art = artVon(o.art); stil = cut(o.stil, 500); frei = o.frei !== false; say('edit'); const nr = o.nr || 0, on = s => say('progress', Object.assign({ nr }, s));
     // Der alte Stand wird gemessen, während Claude schon ändert. Das spart Zeit und zeigt etwas.
     const alt = Object.assign({}, o, { bilder: (o.bilder || []).map(b => Object.assign({}, b, { neu: false })) }), vorher = look(alt, o.html, s => s.shot && on({ shot: s.shot, shotKind: s.shotKind })); vorher.catch(() => {});
     let html = await change(o.html, `Ändere diese Oberfläche nach Wunsch. Ändere nur, was der Wunsch verlangt, alles andere bleibt wie es ist.\nUrsprünglicher Auftrag:\n${zitat('auftrag', o.ask)}\nWunsch:\n${zitat('wunsch', o.wish)}${stelle(o.stelle)}\n${bildRegel(o, true)}`, t => { const n = (t.match(/ERSETZEN/g) || []).length; on({ chars: t.length, doing: n ? n + (n === 1 ? ' Stelle' : ' Stellen') + ' geändert' : 'Sucht die richtigen Stellen' }); }, true, bildAnhang(o, true));
@@ -397,4 +421,4 @@ Antworte NUR mit JSON: {"entwuerfe":[{"nr":1,"punkte":0,"grund":"ein kurzer Satz
   }
   return { build, edit };
 }
-module.exports = { funk, createEngine, applyPatches, cleanHtml, parseJson, SYSTEM, kurz, fuellen, teilPlan, stand };
+module.exports = { funk, erfunden, createEngine, applyPatches, cleanHtml, parseJson, SYSTEM, kurz, fuellen, teilPlan, stand };

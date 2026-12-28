@@ -31,7 +31,7 @@ h1{font-size:clamp(44px,6.2vw,96px);font-weight:600;line-height:.96;letter-spaci
 .empty{display:grid;justify-items:center;gap:6px;padding:14px 20px 26px;text-align:center;color:var(--mu)}.empty canvas{width:170px;height:150px}.empty b{font-size:26px;font-weight:600;letter-spacing:-.04em;line-height:1.1;color:var(--ink)}
 /* Start */
 #start{flex:1;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);align-items:center;gap:4vw;padding:12px 0 24px}#start p{margin-top:20px;max-width:27em;font-size:clamp(17px,1.4vw,21px);color:var(--mu)}
-#startF{display:block;width:calc(100% + max(20px,3vw));height:max(320px,min(70vh,46vw));margin-right:calc(-1*max(20px,3vw))}
+#startF{--raus:calc(max(20px,3vw) + max(0px,(100vw - 2300px)/2));display:block;width:calc(100% + var(--raus));height:max(320px,min(70vh,46vw));margin-right:calc(-1*var(--raus))}
 #start.los>div,#start.los>div *{animation:none}#start.los>div{transition:opacity .3s,transform .5s var(--weich);opacity:0;transform:translateX(-40px)}
 #note{border-radius:24px;background:var(--pfirsich);padding:18px 24px;font-weight:560;margin-top:22px;overflow-wrap:anywhere;max-width:34em}
 /* Bauen */
@@ -87,7 +87,7 @@ form{position:sticky;bottom:14px;z-index:6;padding:12px;border-radius:40px;backg
 @media(min-width:961px){#vBuild:has(#fertig:not([hidden])) form{width:calc(100% - 342px);align-self:flex-start}#card{margin-bottom:-150px}}
 @media(min-width:1700px){#fertig{grid-template-columns:minmax(0,1fr) 380px;gap:32px}#frame{aspect-ratio:auto;height:calc(100vh - 296px);max-height:none}#frame.phone{aspect-ratio:390/760}#start{gap:6vw}h1{font-size:clamp(96px,6vw,150px)}.kopfz h1{font-size:clamp(76px,4.4vw,110px)}form,#leiste{max-width:1500px}form{width:100%;align-self:center}#vBuild:has(#fertig:not([hidden])) form{width:calc(100% - 412px);max-width:none}}
 @media(max-width:1100px){#leiste li{padding:0 13px;font-size:15px}}@media(max-width:960px){#fertig{grid-template-columns:minmax(0,1fr)}#frame{max-height:none}#start{grid-template-columns:minmax(0,1fr)}#startF{display:none}#vBuild:has(#fertig:not([hidden])) form{position:static}}@media(max-height:620px){form{position:static}}
-@media(max-width:620px){.lo{font-size:0;gap:0}header .kn{padding:0 14px;font-size:15px}#leiste li:not(.act){flex:none;justify-content:center;width:36px;padding:0;font-size:0}#leiste .done::after{margin:-4px 0 0}#leiste li:not(.act,.done)::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--feld-rand)}.kopfz h1{white-space:normal}#ask{font-size:17px;padding:18px 18px}#bubble{display:block}#bubble b{display:block}form>.opts{gap:5px}h1{font-size:40px}}
+@media(max-width:620px){.lo{font-size:0;gap:0}header .kn{padding:0 14px;font-size:15px}#leiste li:not(.act){flex:none;justify-content:center;width:36px;padding:0;font-size:0}#leiste .done::after{margin:-4px 0 0}#leiste li:not(.act,.done)::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--feld-rand)}.kopfz h1{white-space:normal}#ask{font-size:17px;padding:18px 18px}#bubble,#bubble span{display:block}#bubble b{display:block}form>.opts{gap:5px}h1{font-size:40px}}
 @media(prefers-reduced-motion:reduce){*,*::before{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 @media(max-width:760px){.scol{display:block}.scol nav{position:static}.scol:not(.offen)>.secs,.scol.offen>nav{display:none}.sec{gap:14px}.sec .zur{display:inline-flex;margin-bottom:4px}#sNav [aria-current=true]{background:var(--flaeche)!important}#sNav li:not(:first-child):not(:last-child) [aria-current=true]{border-radius:18px!important}#sNav [aria-current=true] small{color:var(--mu)}.karte{padding:8px 20px 10px;border-radius:28px}.wahl .kn{width:100%}form>.opts{gap:6px}}
 </style>
@@ -152,10 +152,13 @@ const RULES = 'Du bist ein preisgekrönter UI-Designer und Frontend-Entwickler. 
 
 const $ = id => document.getElementById(id);
 const KEY = 'ui-bauer.v2', OLD = 'ui-bauer.v1';
+// Gespeichertes kann beschädigt sein oder aus einer alten Version stammen. Ein kaputter Eintrag darf nicht den ganzen Start verhindern: Was fehlt, wird ergänzt, ohne Seite fällt er weg
+const liste = x => Array.isArray(x) ? x : [], seite = x => !!x && typeof x === 'object' && typeof x.html === 'string' && !!x.html;
+function heil(b){ if (!seite(b) || b.id == null) return null; const s = x => { x.issues = liste(x.issues).map(String); if (!x.checks || typeof x.checks !== 'object') delete x.checks; x.old = liste(x.old).filter(seite); return x; }; s(b); b.id = String(b.id); b.ask = String(b.ask || b.name || 'Oberfläche'); b.alts = liste(b.alts).filter(seite).map(s); b.bilder = liste(b.bilder).map(String); if (!b.online || typeof b.online.url !== 'string') delete b.online; return b; }
 let D = {builds:[], set:{device:'desktop', theme:'light', code:'html', anim:true, hist:true}, wiped:false};
 try {
   const s = JSON.parse(localStorage.getItem(KEY));
-  if (s && s.set){ D = s; D.builds = D.builds || []; }
+  if (s && s.set){ const S = D.set; D = s; D.set = Object.assign(S, typeof s.set === 'object' ? s.set : {}); if (!['desktop','phone'].includes(S.device)) S.device = 'desktop'; if (!['light','dark','auto'].includes(S.theme)) S.theme = 'light'; D.builds = liste(D.builds).map(heil).filter(Boolean); }
   else { // Fassungen aus der ersten Version übernehmen
     const o = JSON.parse(localStorage.getItem(OLD));
     if (o && o.versions) D.builds = o.versions.filter(v => !v.example && v.html).reverse().map((v,i) => ({id:'o'+i, ask:String(v.label||'Oberfläche').replace(/^↳ /,''), html:v.html}));
@@ -326,7 +329,8 @@ function heroLoop(jetzt){
 $('ask').addEventListener('input', () => { if (!$('start').hidden && !ruhig() && !(heroT - wellen[wellen.length - 1] < .45)) wellen = wellen.concat(heroT).slice(-4); }); // Tippen schickt eine sanfte Welle durch
 const FRAGEN = ['Für wen?','Was zählt?','Welcher Stil?','Welche Farben?','Was kann weg?'];
 const FAST = ['Planen','Entwurf bauen','Im Browser prüfen','Nachbessern'];
-let szK = 0, lauf = '', modell = '', figs = [], anim = 0, pstep = 0, plan = null, haupt = 0, gewaehlt = false, szZ = 0, szSig = '';
+const WARTEN = {netz:'*Keine Verbindung* zu Claude. Neuer Versuch läuft.', last:'*Claude ist überlastet.* Neuer Versuch läuft.'};
+let wartet = '', szK = 0, lauf = '', modell = '', figs = [], anim = 0, pstep = 0, plan = null, haupt = 0, gewaehlt = false, szZ = 0, szSig = '';
 // Aus den Farben, die Claude wählt, wird eine Familie: die erste kräftige in fünf Stufen, die nächste ist der Akzent. Reines Grau bliebe tot.
 const mischen = (h, k) => '#' + [1,3,5].map(i => Math.round(parseInt(h.slice(i, i + 2), 16)*(1 - k) + 255*k).toString(16).padStart(2, '0')).join('');
 function schichten(l, sonst){
@@ -512,7 +516,7 @@ function renderGen(){
     if (x.punkt && x.punkt !== f.pu){ f.pu = x.punkt; if (!ruhig()) senden(f, {klick:x.punkt}); }
     f.nimm.hidden = i === haupt || punkteDa(); f.sch.classList.toggle('haupt', i === haupt); f.sb.textContent = x.name; f.sp.hidden = !(i === haupt && !(punkteDa() && innerWidth < 760) && x.part && z !== 'baut' && z !== 'ausgefallen' && !editing && pstep !== 3);
     const s = z === 'geprüft' ? 'geprüft' : z === 'baut' ? (i === haupt ? '' : x.baut || 'überlegt noch') : i === haupt && punkteDa() ? punkteText(x) : z === 'ausgewählt' ? (pstep === 4 && x.doing || 'der beste') : z === 'ausgefallen' ? 'ausgefallen' : x.doing || z || ''; if (f.ss.textContent !== s) f.ss.textContent = s; });
-  const hx = rows[haupt], frei = t => t.replace(/\*/g, ''), tt = line ? frei(line) : (editing ? ['Wird *geändert.*','Wird *geprüft.*','*Kleinigkeiten* noch.'][pstep] : PRO ? ['Erst mal *nachdenken.*', hx && hx.state === 'baut' ? hx.baut ? frei(hx.baut) + (/“$/.test(hx.baut) ? '' : '.') : 'Überlegt sich *den Aufbau.*' : rows.length > 1 ? 'Die Entwürfe *entstehen.*' : 'Der Entwurf *entsteht.*','*Jeder Knopf* wird geklickt.','Welcher ist *der beste?*','Jetzt der *Feinschliff.*'][pstep] : ['Erst mal *nachdenken.*','Wird *gebaut.*','Fast *fertig.*'][pstep]); if ($('titel').title !== frei(tt)){ fett($('titel'), tt); $('titel').title = frei(tt); $('titel').className = ''; void $('titel').offsetWidth; $('titel').className = 'neu'; }
+  const hx = rows[haupt], frei = t => t.replace(/\*/g, ''), tt = WARTEN[wartet] || (line ? frei(line) : (editing ? ['Wird *geändert.*','Wird *geprüft.*','*Kleinigkeiten* noch.'][pstep] : PRO ? ['Erst mal *nachdenken.*', hx && hx.state === 'baut' ? hx.baut ? frei(hx.baut) + (/“$/.test(hx.baut) ? '' : '.') : 'Überlegt sich *den Aufbau.*' : rows.length > 1 ? 'Die Entwürfe *entstehen.*' : 'Der Entwurf *entsteht.*','*Jeder Knopf* wird geklickt.','Welcher ist *der beste?*','Jetzt der *Feinschliff.*'][pstep] : ['Erst mal *nachdenken.*','Wird *gebaut.*','Fast *fertig.*'][pstep])); if ($('titel').title !== frei(tt)){ fett($('titel'), tt); $('titel').title = frei(tt); $('titel').className = ''; void $('titel').offsetWidth; $('titel').className = 'neu'; }
   punkteZeigen();
   if (!anim) anim = requestAnimationFrame(draw);
 }
@@ -551,6 +555,7 @@ function onEvent(m){
   const i = (editing ? {edit:0, check:1, repair:2} : {plan:0, draft:1, check:2, judge:3, repair:4})[m.stage]; if (i !== undefined){ pstep = i; line = ''; }
   if (m.stage === 'model') modell = m.name;
   if (m.stage === 'turbo'){ if (m.grund && (!turboStand || !turboStand.grund)) meldung('Turbo pausiert: ' + m.grund + ' Ich baue ohne Guthaben weiter.'); turboStand = m; }
+  if (m.stage === 'warten') wartet = m.grund;
   if (m.stage === 'draft'){ rows = m.drafts; if (rettung) Object.assign(rettung, {art:m.art, stil:m.stil}); }
   if (m.stage === 'planung') plan = Object.assign(plan || {}, m.plan);
   if (m.stage === 'fotosuche') Object.assign(plan = plan || {}, {suchen:m.suchen, funde:(m.funde || []).map(d => 'data:image/jpeg;base64,' + d)});
@@ -620,9 +625,13 @@ const ERR = {not_granted:'Ohne deine Freigabe kann Claude hier nichts bauen.', r
 // Das Fenster vom Bauen wird zum Ergebnis: es gleitet an seinen Platz
 function auftritt(von){ const F = $('frame'), C = $('card'), n = F.getBoundingClientRect(); if (ruhig()) return; RAHMEN.wel.push(rahmenT); if (von && n.width) [F, $('rahmen')].forEach(e => e.animate([{transform:'translate(' + (von.left + von.width/2 - n.left - n.width/2) + 'px,' + (von.top + von.height/2 - n.top - n.height/2) + 'px) scale(' + von.width/n.width + ')'},{transform:'none'}], {duration:900, easing:'cubic-bezier(.3,0,.1,1)'}));
   C.classList.add('auf'); [...C.children].forEach((e,i) => e.style.setProperty('--k', i)); setTimeout(() => C.classList.remove('auf'), 1700); }
+const MAXTEXT = 60000; // darüber wird die Oberfläche zäh, und Claude verliert den Faden
+const ZURUECK = /^(bitte )?((mach|mache|nimm) )?((es|das|alles|(die )?(letzte )?änderung) )?(bitte )?(wieder )?(rückgängig|zurück|undo)( machen| nehmen)?( bitte)?[.!]*$/i;
 async function run(text, change, titel){
-  if (busy || !text) return;
-  editing = !!change; figs.forEach(f => { if (f.fen){ f.fen.remove(); f.sch.remove(); } }); figs = []; szSig = ''; plan = null; haupt = 0; gewaehlt = false; $('plan').textContent = ''; line = ''; pstep = 0; const target = change ? build() : null; rows = target ? [{nr:target.nr || 1, name:target.name || 'Deine Oberfläche', chars:1, part:target.html, state:'wird geändert'}] : [];
+  if (busy || !text) return; if (!titel && text.length > MAXTEXT) return hinweis('Das ist zu lang: ' + text.length.toLocaleString('de-DE') + ' Zeichen, höchstens ' + MAXTEXT.toLocaleString('de-DE') + ' gehen. Kürz den Text.');
+  // „Mach es rückgängig“ als Wunsch: den gespeicherten Stand nehmen. Claude kennt ihn nicht und würde etwas Neues erfinden
+  if (change && !titel && !stelle && !neu.length && ZURUECK.test(text.trim())){ const b = build(); if (b && b.old && b.old.length){ $('undo').click(); $('ask').value = ''; $('ask').dispatchEvent(new Event('input')); } else msg('Es gibt nichts zurückzunehmen.'); return; }
+  editing = !!change; figs.forEach(f => { if (f.fen){ f.fen.remove(); f.sch.remove(); } }); figs = []; szSig = ''; plan = null; haupt = 0; gewaehlt = false; $('plan').textContent = ''; line = ''; wartet = ''; pstep = 0; const target = change ? build() : null; rows = target ? [{nr:target.nr || 1, name:target.name || 'Deine Oberfläche', chars:1, part:target.html, state:'wird geändert'}] : [];
   const prev = {cur, phase}, mit = titel ? [] : neu, wo = titel || !change ? null : stelle, ids = (target ? bilderVon(target) : []).concat(mit.map(b => b.id)); mit.forEach(b => BILD.set(b.id, b)); genBilder = ids; heroZ = 0; if (zeigt) zeigen(false);
   const bilder = ids.map((id,k) => [BILD.get(id), k + 1]).filter(x => x[0]).map(([b,k]) => ({name:b.name, w:b.w, h:b.h, type:b.klein.slice(5, b.klein.indexOf(';')), data:b.klein.slice(b.klein.indexOf(',') + 1), stock:!!b.quelle, neu:mit.includes(b) || !!(titel && target && !new RegExp('\\bbild-' + k + '\\.webp').test(target.html))}));
   const behalten = () => { if (!titel){ neu = []; stelle = null; } if (D.set.hist) ids.map(id => BILD.get(id)).filter(b => b && (mit.includes(b) || b.quelle)).forEach(b => bdbTx(s => s.put(b))); };
@@ -655,13 +664,13 @@ async function run(text, change, titel){
     msg(r.truncated ? 'Abgeschnitten: Die Oberfläche war zu groß für eine Antwort. Beschreib sie kleiner.' : (D.set.hist ? '' : 'Nicht im Verlauf gespeichert.'), r.truncated);
   } catch(e){
     const stopped = busy.signal.aborted;
-    const rest = !stopped && rettung && rettung.entwuerfe.length ? alsEintrag(rettung) : null;
+    const rest = rettung && rettung.entwuerfe.length ? alsEintrag(rettung) : null;
     if (rest){ D.builds.unshift(rest); if (D.builds.length > 12) D.builds.pop(); save(); }
     cur = prev.cur; phase = prev.phase === 'done' && build() ? 'done' : 'idle'; render(true);
     if (phase === 'idle') note = stopped ? ['Abgebrochen', ''] : ['Das hat nicht geklappt', ERR[e && e.code] || (e && e.message) || 'Versuch es noch mal.'];
     else msg(stopped ? 'Abgebrochen.' : (ERR[e && e.code] || (e && e.message) || 'Das hat nicht geklappt. Versuch es noch mal.'), !stopped);
     $('ask').value = titel ? '' : text; feld();
-    if (rest){ const t = 'Die fertigen Entwürfe liegen im Verlauf.'; if (note) note[1] += ' ' + t; else msg(((e && e.message) || 'Das hat nicht geklappt.') + ' ' + t, true); }
+    if (rest){ const t = 'Die fertigen Entwürfe liegen im Verlauf.'; if (note) note[1] = (note[1] + ' ' + t).trim(); else msg(((e && e.message) || 'Das hat nicht geklappt.') + ' ' + t, !stopped); }
   } finally { rettungWeg(); busy = null; editing = false; lauf = ''; vorabZu(); render(); $('updNow').disabled = $('updBtn').disabled = false; }
 }
 // Das Feld wächst mit dem Text; Enter schickt ab, Umschalt+Enter macht eine neue Zeile

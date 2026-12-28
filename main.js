@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, shell, dialog, Notification, Menu, safeStorage } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, dialog, Notification, Menu, safeStorage, screen } = require('electron');
 const path = require('path'), fs = require('fs');
 const { runClaude } = require('./runner');
 const { createEngine, SYSTEM } = require('./engine');
@@ -18,7 +18,12 @@ if (process.platform === 'win32') app.setAppUserModelId('de.sirseagull.uibauer')
 const send = (ch, m) => { if (win && !win.isDestroyed()) win.webContents.send(ch, m); };
 
 // Fenstergröße und -position merken
-function loadState() { try { return JSON.parse(fs.readFileSync(stateFile, 'utf8')); } catch (e) { return {}; } }
+function loadState() { try { return JSON.parse(fs.readFileSync(stateFile, 'utf8')) || {}; } catch (e) { return {}; } }
+// Die gemerkte Lage gilt nur, wenn man das Fenster dort auch greifen kann: Ein abgesteckter zweiter Bildschirm ließ es sonst im Nichts aufgehen
+function lage(b) {
+  b = b || {}; const da = [b.x, b.y, b.width, b.height].every(Number.isFinite) && screen.getAllDisplays().some(({ workArea: a }) => b.x < a.x + a.width - 100 && b.x + b.width > a.x + 100 && b.y > a.y - 30 && b.y < a.y + a.height - 60);
+  return Object.assign({ width: b.width > 0 ? b.width : 1320, height: b.height > 0 ? b.height : 880 }, da ? { x: b.x, y: b.y } : {});
+}
 function saveState() {
   if (!win || win.isDestroyed()) return;
   try { fs.writeFileSync(stateFile, JSON.stringify({ bounds: win.getNormalBounds(), max: win.isMaximized() })); } catch (e) {}
@@ -30,9 +35,9 @@ const annehmen = (name, f) => ipcMain.handle(name, (e, x) => { if (!eigenesFenst
 const hoeren = (name, f) => ipcMain.on(name, (e, x) => { if (eigenesFenster(e)) f(e, x); });
 
 function createWindow() {
-  const st = loadState(), b = st.bounds || {};
+  const st = loadState();
   win = new BrowserWindow({
-    width: b.width || 1320, height: b.height || 880, x: b.x, y: b.y, minWidth: 420, minHeight: 560,
+    ...lage(st.bounds), minWidth: 420, minHeight: 560,
     backgroundColor: '#fff6f0', title: 'Gnista Builder', autoHideMenuBar: true, show: false,
     icon: path.join(__dirname, 'build', 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true }
@@ -119,7 +124,7 @@ app.whenReady().then(() => {
     let genug = false; const ac = new AbortController(), kids = new Set(), model = String(opts.model || '');
     runs.set(id, { kill: () => { ac.abort(); kids.forEach(k => k.kill()); }, enough: () => { genug = true; kids.forEach(k => k.kill()); } });
     const emit = m => { if (!e.sender.isDestroyed()) e.sender.send('bauer:event', { id, m }); };
-    const normal = o => runClaude(Object.assign({ model, sysFile, cwd: workDir, onModel: name => emit({ stage: 'model', name }) }, o));
+    const normal = o => runClaude(Object.assign({ model, sysFile, cwd: workDir, onModel: name => emit({ stage: 'model', name }), onWarten: grund => emit({ stage: 'warten', grund }) }, o));
     const tb = opts.turbo === true ? turbo.bau({ ersatz: normal, melden: x => emit({ stage: 'turbo', usd: x.usd, grund: x.grund }) }) : null;
     const ask = async o => { const r = tb ? tb.start(Object.assign({ onModel: name => emit({ stage: 'model', name }) }, o)) : normal(o); kids.add(r); try { return await r.promise; } finally { kids.delete(r); } };
     const balken = v => { if (win && !win.isDestroyed()) win.setProgressBar(v); }; balken(2);

@@ -25,7 +25,7 @@ const J = (...p) => JSON.stringify({ entwuerfe: p.map(([nr, punkte, fehler]) => 
   // Unpassende Stelle: kurze Nachfrage statt ganzer Seite
   { const g = rig({ edit: () => '<<<<<<< SUCHEN\n<p>alt</p>\n=======\n<p>neu</p>\n>>>>>>> ERSETZEN\n<<<<<<< SUCHEN\n<i>\n=======\n<b>\n>>>>>>> ERSETZEN', other: () => '<<<<<<< SUCHEN\n<head>\n=======\n<head><title>t</title>\n>>>>>>> ERSETZEN' }, () => rep(100));
     const x = await g.eng.edit({ ask: 'x', wish: 'y', html: H('alt') }); assert.ok(x.best.html.includes('<p>neu</p>') && x.best.html.includes('<title>')); assert.deepEqual(g.log, ['edit', 'other']); }
-  { const k = require('../runner').klartext; assert.match(k('You\'ve hit your limit · resets 3pm (Europe/Berlin)'), /aufgebraucht.*3pm/); assert.match(k('Claude AI usage limit reached|1799999999'), /aufgebraucht/); assert.match(k('API Error: 529 overloaded_error'), /überlastet/); assert.match(k('Please run /login'), /abgelaufen/); assert.equal(k('irgendwas'), 'irgendwas'); }
+  { const k = require('../runner').klartext; assert.match(k('You\'ve hit your limit · resets 3pm (Europe/Berlin)'), /aufgebraucht.*3pm/); assert.match(k('Claude AI usage limit reached|1799999999'), /aufgebraucht/); assert.match(k('API Error: 529 overloaded_error'), /überlastet/); assert.match(k('Please run /login'), /abgelaufen/); assert.match(k('Prompt is too long'), /zu viel Text/); assert.equal(k('irgendwas'), 'irgendwas'); }
   // Claude Code startet nie mit Werkzeugen: unbekannte Schalter fallen einzeln weg, die Sperre bleibt, sonst Abbruch
   { const { runClaude, schalter, unbekannt } = require('../runner'), path = require('path'), alt = process.env.PATH;
     assert.equal(schalter(['--tools', '--disallowedTools']), null); assert.ok(schalter(['--tools']).includes('--disallowedTools')); assert.equal(unbekannt("error: unknown option '--max-turns'"), '--max-turns'); assert.equal(unbekannt('Limit erreicht'), null);
@@ -34,6 +34,9 @@ const J = (...p) => JSON.stringify({ entwuerfe: p.map(([nr, punkte, fehler]) => 
     let x = await lauf('gut'); assert.ok(!x.error, x.error); let a = JSON.parse(x.text); assert.equal(a[a.indexOf('--tools') + 1], '', 'leere Werkzeugliste kommt an'); assert.equal(a[a.indexOf('--disallowedTools') + 1], '*');
     x = await lauf('alt'); assert.ok(!x.error, x.error); a = JSON.parse(x.text); assert.ok(!a.includes('--tools') && !a.includes('--max-turns') && a.includes('--disallowedTools') && a.includes('--strict-mcp-config'), 'nur die unbekannten Schalter fehlen');
     assert.match((await lauf('uralt')).error, /nicht ohne Werkzeuge/); assert.match((await lauf('werkzeuge')).error, /mit Werkzeugen gestartet/); assert.match((await lauf('stumm')).error, /mit Werkzeugen gestartet/);
+    // Kommt Claude Code nicht durch, sieht man das genau einmal ab dem dritten Versuch. Danach verschwindet der Hinweis wieder, auch wenn es ganz scheitert
+    const warten = async art => { process.env.SCHEIN = art; const w = [], r = await runClaude({ input: 'x', cwd: __dirname, onWarten: g => w.push(g) }).promise; return { w, r }; };
+    let y = await warten('warten'); assert.ok(!y.r.error, y.r.error); assert.deepEqual(y.w, ['last', '']); y = await warten('weg'); assert.match(y.r.error, /Keine Verbindung/); assert.deepEqual(y.w, ['netz', '']); assert.deepEqual((await warten('gut')).w, []);
     process.env.PATH = alt; delete process.env.SCHEIN; }
   // Eingabe steht abgegrenzt im Auftrag und kann die Marke nicht schließen; Code, der ins Netz will, ist ein schwerer Mangel
   { const { funk, SYSTEM } = require('../engine'), txt = []; assert.match(SYSTEM, /<auftrag>/);
@@ -65,6 +68,9 @@ const J = (...p) => JSON.stringify({ entwuerfe: p.map(([nr, punkte, fehler]) => 
   assert.equal(b.ohneUrteil, true, 'ausgefallene Bewertung wird gemeldet');
   // Alle fallen aus: verständlicher Fehler
   r = rig({ plan: () => PLAN(3), draft: () => ({ error: 'Limit erreicht' }) }, () => rep(100)); await assert.rejects(r.eng.build({ ask: 'x' }), e => e.message === 'Limit erreicht');
+  // Lehnt Claude den Auftrag ab oder fragt nach, steht seine Begründung da statt nur „hat nicht geklappt“
+  r = rig({ plan: () => 'Diese Seite plane ich **nicht**. Ich kann stattdessen etwas anderes planen, zum Beispiel ein Quiz.' }, () => rep(100)); await assert.rejects(r.eng.build({ ask: 'x' }), e => /„Diese Seite plane ich nicht\./.test(e.message));
+  r = rig({ plan: () => '{"kaputt' }, () => rep(100)); await assert.rejects(r.eng.build({ ask: 'x' }), e => e.message === 'Die Planung hat nicht geklappt. Versuch es noch mal.');
   // Abgeschnittene Antwort wird fortgesetzt; schnell = ein Entwurf ohne Bewertung
   r = rig({ plan: () => PLAN(1), draft: () => H('lang').slice(0, 40), more: () => H('lang').slice(40) }, () => rep(100));
   b = await r.eng.build({ ask: 'x', mode: 'fast' }); assert.equal(b.best.html, H('lang')); assert.deepEqual(r.log, ['plan', 'draft', 'more']);
@@ -86,5 +92,16 @@ const J = (...p) => JSON.stringify({ entwuerfe: p.map(([nr, punkte, fehler]) => 
     assert.match(entwurf, /Es gibt keinen Standardaufbau/); assert.match(entwurf, /Platte von oben/); assert.match(entwurf, /Höchstens zwei davon je Seite/); assert.doesNotMatch(entwurf, /Schriften nur aus Systemschrift-Stapeln\. Grafiken/); assert.match(urteil, /alle Texte im ersten Bildschirm zu/);
     const alt = rig({ plan: () => PLAN(1), draft: o => { entwurf = o.input; return html; } }, () => rep(100)); await alt.eng.build({ ask: 'x', mode: 'fast', frei: false }); assert.match(entwurf, /Schriften nur aus Systemschrift-Stapeln\. Grafiken/); assert.doesNotMatch(entwurf, /Höchstens zwei davon je Seite/);
     const S = require('../schriften'), e = S.einbetten(html); assert.match(e, /<style data-gnista-schrift>@font-face\{font-family:"Fraunces"/); assert.equal(S.einbetten(e), e, 'nicht doppelt'); assert.equal(S.einbetten('<head></head><p>Fraunces im Text</p>'), '<head></head><p>Fraunces im Text</p>'); assert.ok(!S.liste().includes('Google Sans Flex')); }
+  // Erfundene Kontaktdaten auf Websites: nur was weder im Auftrag noch auf der alten Seite steht
+  { const { erfunden: e } = require('../engine');
+    assert.deepEqual(e('<a href="tel:+4922112345">0221 / 123 45</a><a href="mailto:info@backwerk.de">Mail</a><p>Venloer <b>Straße</b> 231, 50823 Köln</p>', 'Bäckerei in Köln'), ['info@backwerk.de', '+4922112345', '0221 / 123 45', 'Venloer Straße 231']);
+    assert.deepEqual(e('<a href="tel:+4922112345">0221 / 123 45</a><p>Venloer Straße 231</p>', 'Tel. 0221 12345, venloer straße 231'), []);
+    assert.deepEqual(e('<p>01 02 03 04, 07:00 – 18:00 Uhr, 28.12.2026, 0,80 €, 12000 Euro, Stellplatz 3, Rundweg 4, Die Straße 2, [TELEFON], name@beispiel.de, 0 bis 100</p><script>x="a@b.de"</script>', ''), []); assert.deepEqual(e('<p>Lindenweg 4, 50667 Köln</p>', ''), ['Lindenweg 4']);
+    const P = art => JSON.stringify({ art, richtungen: [{ name: 'A' }] }), g = art => rig({ plan: () => P(art), draft: () => H('Ruf an: 0171 2345678'), repair: () => '<<<<<<< SUCHEN\n0171 2345678\n=======\n[TELEFON]\n>>>>>>> ERSETZEN' }, () => rep(100));
+    let y = g('website'), x = await y.eng.build({ ask: 'Seite für Maler', mode: 'fast' }); assert.equal(x.best.html, H('Ruf an: [TELEFON]')); assert.deepEqual(x.best.issues, []); y = g('website'); assert.deepEqual((await y.eng.build({ ask: 'Maler, 0171/2345678', mode: 'fast' })).best.issues, []); y = g('app'); x = await y.eng.build({ ask: 'Kundenliste', mode: 'fast' }); assert.deepEqual(y.log, ['plan', 'draft'], 'in Apps sind Beispieldaten erlaubt');
+    const z = rig({ edit: () => '<<<<<<< SUCHEN\nRuf an\n=======\nMelde dich\n>>>>>>> ERSETZEN' }, () => rep(100)); assert.deepEqual((await z.eng.edit({ ask: 'Maler', wish: 'freundlicher', art: 'website', html: H('Ruf an: 0171 2345678') })).best.issues, [], 'Angaben aus früheren Wünschen bleiben'); }
+  // „Schnell“ bessert einmal nach, was beim Benutzen stört. Feinheiten allein lösen keine Runde aus. Beispiele ohne Knopf zum Entfernen sind bei Apps ein Mangel.
+  { const lauf = async (issues, art, checks) => { const y = rig({ plan: () => JSON.stringify({ art, richtungen: [{ name: 'A' }] }), draft: () => H('a'), repair: () => '<<<<<<< SUCHEN\n<p>a</p>\n=======\n<p>b</p>\n>>>>>>> ERSETZEN' }, h => (/<p>b/.test(h) ? rep(100) : Object.assign(rep(90, issues.slice()), checks && { checks }))), x = await y.eng.build({ ask: 'x', mode: 'fast' }); return [y.log.filter(k => k === 'repair').length, x.best.html === H('b')]; };
+    assert.deepEqual(await lauf([{ k: 'kontrast', text: 'm' }], 'app'), [1, true]); assert.deepEqual(await lauf([{ k: 'groessen', text: 'm' }], 'app'), [0, false]); assert.deepEqual(await lauf([], 'app', { beispiele: 'fehlt' }), [1, true]); assert.deepEqual(await lauf([], 'spiel', { beispiele: 'fehlt' }), [0, false]); assert.deepEqual(await lauf([], 'app', { beispiele: 'ok' }), [0, false]); }
   console.log('Ablauf ok');
 })().catch(e => { console.error(e); process.exit(1); });
