@@ -2,7 +2,7 @@ const { app, BrowserWindow, ipcMain, shell, dialog, Notification, Menu } = requi
 const path = require('path'), fs = require('fs');
 const { runClaude } = require('./runner');
 const { createEngine, SYSTEM } = require('./engine');
-const { inspect } = require('./inspector'), { fotos } = require('./fotos');
+const { inspect } = require('./inspector'), { fotos } = require('./fotos'), { abschotten, eigene } = require('./schutz');
 
 const runs = new Map();
 let win, sysFile, workDir, stateFile, updater = null, updating = false;
@@ -40,10 +40,9 @@ function createWindow() {
   });
   win.on('focus', () => win.flashFrame(false));
   win.on('closed', () => { for (const r of runs.values()) r.kill(); app.quit(); });
-  win.loadFile('index.html');
-  const mine = url => url.startsWith('file://') && url.includes('index.html');
+  abschotten(win.webContents).then(() => { if (!win.isDestroyed()) win.loadFile('index.html'); });
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https:\/\//.test(url)) shell.openExternal(url); return { action: 'deny' }; });
-  win.webContents.on('will-navigate', (e, url) => { if (!mine(url)) e.preventDefault(); });
+  win.webContents.on('will-navigate', (e, url) => { if (!eigene(url)) e.preventDefault(); });
 }
 
 // Ohne Electrons Standardmenü: Strg+R würde die Oberfläche mitten im Bau neu laden. Nur die Vergrößerung bleibt.
