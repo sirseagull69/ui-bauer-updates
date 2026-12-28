@@ -43,7 +43,7 @@ function audit(phone) {
 }
 
 // Läuft in der geprüften Seite: Text, der auf anderem Text liegt oder halb verdeckt ist
-function overlap() {
+function overlap(phone) {
   const vis = el => !el.checkVisibility || el.checkVisibility({ opacityProperty: true, visibilityProperty: true }), kurz = t => '„' + t.trim().replace(/\s+/g, ' ').slice(0, 32) + '“';
   const fest = el => { for (let p = el; p && p !== document.documentElement; p = p.parentElement) if (/fixed|sticky/.test(getComputedStyle(p).position)) return true; return false; };
   const st = document.createElement('style'); st.textContent = '*{pointer-events:auto!important}'; document.head.append(st);
@@ -61,6 +61,19 @@ function overlap() {
   const out = new Set(), fremd = (a, b) => a !== b && !a.contains(b) && !b.contains(a);
   for (let i = 0; i < T.length; i++) for (let j = i + 1; j < T.length; j++) { const a = T[i], c = T[j]; if (a.n === c.n || !fremd(a.el, c.el)) continue;
     const x = Math.min(a.b.r, c.b.r) - Math.max(a.b.l, c.b.l), y = Math.min(a.b.b, c.b.b) - Math.max(a.b.t, c.b.t); if (x > 3 && y > 3) out.add(kurz(a.n.data) + ' und ' + kurz(c.n.data)); }
+  // Text, der seitlich aus seinem Kasten ragt
+  const raus = new Set();
+  for (const t of T) for (let p = t.el; p && p !== document.body; p = p.parentElement) { const s = getComputedStyle(p); if (s.display === 'inline' || s.display === 'contents') continue; if (p !== t.el && /absolute|fixed/.test(getComputedStyle(t.el).position)) break;
+    const rand = parseFloat(s.borderRightWidth) > 0 && s.borderRightStyle !== 'none' && deckt(s.borderRightColor); if (!rand && !deckt(s.backgroundColor)) continue;
+    const q = p.getBoundingClientRect(); if (q.width > 20 && (t.b.r > q.right + 3 || t.b.l < q.left - 3)) raus.add(kurz(t.n.data)); break; }
+  // Handy: lange Strecke, auf der rechts mehr als ein Drittel leer bleibt
+  let halb = 0;
+  if (phone) { const W = document.documentElement.clientWidth, S = [];
+    const zeig = (l, r, t, b) => { for (let i = Math.max(0, Math.floor((t + scrollY) / 40)); i <= Math.floor((b + scrollY) / 40) && i < 200; i++) { S[i] = S[i] || [W, 0]; S[i][0] = Math.min(S[i][0], l); S[i][1] = Math.max(S[i][1], r); } };
+    T.forEach(t => zeig(t.b.l, t.b.r, t.b.t, t.b.b));
+    for (const e of [...document.body.querySelectorAll('*')].slice(0, 4000)) { if (e.closest('svg') && e.tagName !== 'svg') continue; const q = e.getBoundingClientRect(); if (q.width < 4 || q.height < 4 || !vis(e) || fest(e)) continue; const s = getComputedStyle(e);
+      if (/^(svg|img|canvas|input|select|textarea|button)$/i.test(e.tagName) || parseFloat(s.borderRightWidth) > 0 && deckt(s.borderRightColor) || (deckt(s.backgroundColor) || s.backgroundImage !== 'none') && q.width < W * .97) zeig(q.left, q.right, q.top, q.bottom); }
+    let lauf = 0, voll = 0; for (let i = 0; i < S.length; i++) { if (!S[i]) { if (lauf) voll++; if (voll > 3) lauf = voll = 0; continue; } voll = 0; lauf = S[i][1] < W * .66 ? lauf + 1 : 0; halb = Math.max(halb, lauf * 40); } }
   const H = innerHeight, hoch = Math.min(document.documentElement.scrollHeight, H * 6);
   for (let y = 0; y < hoch; y += H * .8) { scrollTo({ top: y, behavior: 'instant' }); const dy = scrollY - y0;
     for (const t of T) { const a = t.b.t - dy, b = t.b.b - dy; if (t.fertig || a < 2 || b > H - 2) continue; t.fertig = true; let zu = 0, alle = 0, wer = null;
@@ -68,7 +81,11 @@ function overlap() {
         for (let p = e; p && !p.contains(t.el); p = p.parentElement) { const s = getComputedStyle(p); if (Number(s.opacity) > .6 && (deckt(s.backgroundColor) || /url|gradient/.test(s.backgroundImage))) { zu++; wer = e; break; } } }
       if (zu > 1 && zu < alle) out.add(kurz(t.n.data) + ' halb verdeckt' + ((wer.innerText || '').trim() ? ' von ' + kurz(wer.innerText) : '')); } }
   st.remove(); scrollTo({ top: y0, left: x0, behavior: 'instant' });
-  const l = [...out]; return l.length ? [{ k: 'ueberlappt', hard: l.length > 2, text: 'Text überlappt (' + l.length + ' Stellen): ' + l.slice(0, 5).join(', ') }] : [];
+  const l = [...out], m = [...raus], erg = [];
+  if (l.length) erg.push({ k: 'ueberlappt', hard: l.length > 2, text: 'Text überlappt (' + l.length + ' Stellen): ' + l.slice(0, 5).join(', ') });
+  if (m.length) erg.push({ k: 'raus', hard: m.length > 2, text: 'Text ragt aus seinem Kasten (' + m.length + ' Stellen): ' + m.slice(0, 5).join(', ') });
+  if (halb >= 400) erg.push({ k: 'halbleer', hard: true, text: 'Auf ' + halb + 'px Höhe bleibt rechts mehr als ein Drittel der Breite leer. Inhalt auf die volle Breite bringen' });
+  return erg;
 }
 
 // Läuft in der geprüften Seite: jedes Bedienelement anklicken und schauen, ob sich etwas tut
@@ -148,7 +165,7 @@ async function run(html, signal, on = () => {}) {
       shots.push({ kind, label, data: r.data }); checks.bilder++; on({ shot: r.data, shotKind: kind, doing: label + ' angesehen' });
     };
     await open(1280, 800, false, false); (await js(audit, false)).forEach(add); (await js(overlap)).forEach(add); await shot('desktop', 'Desktop hell', 1280);
-    await open(390, 844, true, false); (await js(audit, true)).forEach(i => add(Object.assign(i, { text: 'Handy: ' + i.text }))); (await js(overlap)).forEach(i => add(Object.assign(i, { text: 'Handy: ' + i.text }))); await shot('phone', 'Handy hell', 390);
+    await open(390, 844, true, false); (await js(audit, true)).forEach(i => add(Object.assign(i, { text: 'Handy: ' + i.text }))); (await js(overlap, true)).forEach(i => add(Object.assign(i, { text: 'Handy: ' + i.text }))); await shot('phone', 'Handy hell', 390);
     await open(1280, 800, false, true); (await js(audit, false)).filter(i => i.k === 'kontrast').forEach(i => add(Object.assign(i, { text: 'Dunkel: ' + i.text }))); await shot('dark', 'Desktop dunkel', 1280);
     await open(360, 740, true, false); (await js(audit, true)).filter(i => i.k === 'breit').forEach(add);
     await open(1280, 800, false, false); const r = await js(clicker, null, 30000); checks.klicks = r.n;
