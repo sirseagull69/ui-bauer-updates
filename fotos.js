@@ -25,7 +25,8 @@ async function suche(q, signal) {
 async function laden(b, signal) {
   if (!BILDER.test(b.url)) throw new Error("fremde Adresse"); // nur die Bildserver von Wikimedia
   const r = await holen(b.url, signal); if (Number(r.headers.get('content-length')) > MAX) throw new Error('zu groß');
-  const roh = Buffer.from(await zeit(r.arrayBuffer(), 20000)); // auch das Herunterladen hat eine Frist if (roh.length > MAX) throw new Error('zu groß');
+  const roh = Buffer.from(await zeit(r.arrayBuffer(), 20000)); // auch das Herunterladen hat eine Frist
+  if (roh.length > MAX) throw new Error('zu groß');
   const im = nativeImage.createFromBuffer(roh), g = im.getSize(); if (!g.width || !g.height) throw new Error('leer');
   const mal = (max, q) => { const k = Math.min(1, max / Math.max(g.width, g.height)); return (k < 1 ? im.resize({ width: Math.round(g.width * k), height: Math.round(g.height * k), quality: 'best' }) : im).toJPEG(q).toString('base64'); };
   return { name: b.titel.slice(0, 60), w: g.width, h: g.height, type: 'image/jpeg', data: mal(800, 72), voll: 'data:image/jpeg;base64,' + mal(1600, 82), quelle: { seite: b.seite, lizenz: b.lizenz, von: b.von } };

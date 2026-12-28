@@ -256,12 +256,14 @@ ${o.frei ? 'Mitgelieferte Schriften, höchstens zwei je Richtung, jede Richtung 
 Antworte NUR mit JSON, in dieser Reihenfolge:
 {"verstanden":"ein einfacher Satz ohne Fachwörter: was gebaut wird, für wen und in welchem Stil, höchstens 18 Wörter","titel":"2-4 Wörter","stil":"nur wenn der Auftrag einen Stil nennt: was das konkret für Flächen, Farben, Kanten und Licht heißt, 1-2 Sätze; sonst leer","art":"website | app | spiel${o.frei ? ' | design' : ''}","nutzer":"beginnt mit Für, höchstens 8 Wörter","aufgabe":"das eine Ziel, höchstens 8 Wörter","erster_blick":"was man in den ersten fünf Sekunden sieht, ein Satz",${o.frei ? '"erkennbar":"woran man ohne ein Wort zu lesen sieht, um welches Thema es geht: das Foto oder das eine Zeichen aus dem Fach, konkret",' : ''}"weglassen":["3 naheliegende Dinge, die bewusst fehlen, je 1-3 Wörter"],"abschnitte":["3 bis 5, je eine Aussage"],"pflicht":["2 bis 4 prüfbare Punkte"],${o.frei ? '"masse":{"woerter_oben":"Zahl: höchstens so viele Wörter im ersten Bildschirm, 15 bis 200","h1_px":"Zahl: Mindestgröße der Hauptzeile am Desktop, 32 bis 220"},' : ''}"fotos":["bis zu 3 englische Suchbegriffe für echte Fotos, je 1-3 Wörter, konkret, z. B. rye bread; leer nur, wenn echte Fotos zum Thema gar nicht passen. Nennt der Auftrag Fotos oder Bilder, oder geht es um einen Ort, ein Handwerk, Essen, Sport oder Natur: immer 2-3 Begriffe"],"richtungen":[{"name":"1-2 Wörter","idee":"ein Satz, wie es wirkt","aufbau":"erster Bildschirm und Abfolge, Desktop und Handy","farben":"höchstens 4 Hexwerte mit Rolle, hell und dunkel","schrift":"${o.frei ? 'Schriftname(n) aus der Liste mit Ersatz' : 'Systemschrift-Stapel'}, Größen, Gewichte","besonders":"das Einzige, das man sich merkt"}]}
 Genau ${count} Richtung${count > 1 ? 'en' : ''}.`;
-    let letzte = ''; const zeigen = t => { const x = teilPlan(t), k = JSON.stringify(x); if (k !== letzte) { letzte = k; say('planung', { plan: x }); } };
+    let letzte = '', wort = ''; const zeigen = t => { const x = teilPlan(t), k = JSON.stringify(x); if (k !== letzte) { letzte = k; say('planung', { plan: x }); } };
     for (let i = 0; i < 2; i++) {
-      const p = parseJson(await call(prompt, Object.assign({ onText: zeigen }, bildAnhang(o))));
+      wort = String(await call(prompt, Object.assign({ onText: zeigen }, bildAnhang(o)))); const p = parseJson(wort);
       if (p && Array.isArray(p.richtungen) && p.richtungen.length) { p.richtungen = p.richtungen.slice(0, count); art = p.art = artVon(p.art); stil = cut(p.stil, 500); const kl = (v, a, b, s) => Math.max(a, Math.min(b, Number(String(v).replace(/[^\d.]/g, '')) || s)); masse = o.frei && art === 'website' ? { woerter: kl(p.masse && p.masse.woerter_oben, 15, 200, 90) + 10, h1: kl(p.masse && p.masse.h1_px, 32, 220, 48) } : null; zeigen(JSON.stringify(p)); return p; }
     }
-    throw { message: 'Die Planung hat nicht geklappt. Versuch es noch mal.' };
+    // Kein Plan, sondern ein Satz: Claude lehnt ab oder fragt nach. Das soll man lesen können
+    const satz = /[{}]/.test(wort) ? '' : kurz(wort.replace(/[*_#`]+/g, '').replace(/\s+/g, ' ').trim(), 220);
+    throw { message: satz ? 'Claude hat dazu keinen Plan gemacht, sondern geschrieben: „' + satz + '“ Beschreib deine Idee etwas anders.' : 'Die Planung hat nicht geklappt. Versuch es noch mal.' };
   }
 
   // Echte Fotos suchen und Claude die passenden aussuchen lassen
