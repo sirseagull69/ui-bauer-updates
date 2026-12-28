@@ -12,7 +12,7 @@ app.whenReady().then(async () => {
   async function bau(nr, auftrag, frei) {
     const name = 'auftrag' + nr + '-' + (frei ? 'neu' : 'alt'), t = Date.now(); let anfragen = 0;
     const ask = async o => { anfragen++; return runClaude(Object.assign({ model, sysFile, cwd: work }, o)).promise; };
-    const eng = createEngine({ ask, inspect: (h, on) => inspect(einbetten(h), null, on), fotos: s => fotos(s), emit: m => { if (/^(plan|draft|judge|picked|repair|done)$/.test(m.stage)) console.log(min(t0) + ' min  ' + name + ': ' + m.stage + (m.why ? ' – ' + m.why : '')); } });
+    const eng = createEngine({ ask, inspect: (h, on) => inspect(einbetten(h), null, on), fotos: s => fotos(s), emit: m => { if (/^(plan|fotosuche|fotos|draft|judge|picked|repair|done)$/.test(m.stage)) console.log(min(t0) + ' min  ' + name + ': ' + m.stage + (m.why ? ' – ' + m.why : '') + (m.suchen ? ' – ' + m.suchen.join(', ') + (m.funde ? ' (' + m.funde.length + ' Funde)' : '') : '') + (m.bilder ? ' – ' + m.bilder.length + ' gewählt' : '')); } });
     try {
       const o = { ask: auftrag, device: 'desktop', mode: modus, style: 'auto', fotos: true, frei, model }, r = await eng.build(o), html = einbetten(fuellen(r.best.html, o.bilder));
       fs.writeFileSync(path.join(ziel, name + '.html'), html, 'utf8');

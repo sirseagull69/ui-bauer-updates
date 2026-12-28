@@ -17,7 +17,7 @@ async function suche(q, signal) {
     let j; try { j = await (await holen(adresse(wie, n), signal)).json(); } catch (e) { if (signal && signal.aborted) throw e; j = { error: e }; }
     if (j.error) { await new Promise(r => setTimeout(r, pause)); continue; } // Suche gerade überlastet
     const t = ((j.query && j.query.pages) || []).sort((a, b) => (a.index || 0) - (b.index || 0)).map(p => { const b = (p.imageinfo || [])[0] || {}, m = b.extmetadata || {}; return { titel: String(p.title || '').replace(/^File:|\.[a-z0-9]+$/gi, ''), url: b.thumburl, seite: b.descriptionurl, mime: b.mime, w: b.width, h: b.height, lizenz: text((m.LicenseShortName || {}).value), von: text((m.Artist || {}).value) }; })
-      .filter(b => b.url && /jpeg|png|webp/.test(b.mime || '') && FREI.test(b.lizenz) && b.w >= 1400 && b.w / b.h < 2.6 && b.h / b.w < 1.8);
+      .filter(b => b.url && /jpeg|webp/.test(b.mime || '') && FREI.test(b.lizenz) && b.w >= 1400 && b.w / b.h < 2.6 && b.h / b.w < 1.8);
     if (t.length || !wie) return t;
   }
   return [];
@@ -25,7 +25,7 @@ async function suche(q, signal) {
 async function laden(b, signal) {
   if (!BILDER.test(b.url)) throw new Error("fremde Adresse"); // nur die Bildserver von Wikimedia
   const r = await holen(b.url, signal); if (Number(r.headers.get('content-length')) > MAX) throw new Error('zu groß');
-  const roh = Buffer.from(await r.arrayBuffer()); if (roh.length > MAX) throw new Error('zu groß');
+  const roh = Buffer.from(await zeit(r.arrayBuffer(), 20000)); // auch das Herunterladen hat eine Frist if (roh.length > MAX) throw new Error('zu groß');
   const im = nativeImage.createFromBuffer(roh), g = im.getSize(); if (!g.width || !g.height) throw new Error('leer');
   const mal = (max, q) => { const k = Math.min(1, max / Math.max(g.width, g.height)); return (k < 1 ? im.resize({ width: Math.round(g.width * k), height: Math.round(g.height * k), quality: 'best' }) : im).toJPEG(q).toString('base64'); };
   return { name: b.titel.slice(0, 60), w: g.width, h: g.height, type: 'image/jpeg', data: mal(800, 72), voll: 'data:image/jpeg;base64,' + mal(1600, 82), quelle: { seite: b.seite, lizenz: b.lizenz, von: b.von } };
