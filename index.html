@@ -466,7 +466,7 @@ function echt(f, html){ const n = document.createElement('iframe'); n.setAttribu
 const fett = (el, t) => el.replaceChildren(...t.split('*').map((x, i) => { if (i % 2 === 0) return x; const b = document.createElement('b'); b.textContent = x; return b; }));
 // Die Live-Vorschau führt nichts aus. Befehle in Tags (onerror, onclick) gar nicht erst hineingeben, sonst meldet der Browser jeden einzeln
 const ohneBefehle = h => h.replace(/<[a-z][^>]*>/gi, t => t.replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*')/gi, ''));
-const senden = (f, m) => f.rahmen.contentWindow && f.rahmen.contentWindow.postMessage(m, '*');
+const senden = (f, m) => f.rahmen.contentWindow && f.rahmen.contentWindow.postMessage(m.html ? Object.assign({}, m, {html:ohneBefehle(m.html)}) : m, '*');
 function renderGen(){
   $('genug').hidden = !(PRO && !editing && pstep === 4 && window.bauer.enough);
   { const a = document.createElement('span'), b = document.createElement('b'); a.textContent = a.title = ask; b.textContent = modell ? 'gebaut von ' + schoen(modell) : ''; $('bubble').replaceChildren(a, b); }
@@ -478,7 +478,7 @@ function renderGen(){
   if (!rows.length && plan && plan.farben && plan.farben.length > 1 && figs[0]) figs[0].P = schichten(plan.farben, farben());
   planZeilen();
   rows.forEach((x,i) => { const f = figs[i], z = x.state; if (!f || !f.fen) return;
-    if (x.part && x.part !== f.lp && f.da){ const erst = !f.lp; f.lp = x.part; if (z === 'baut') senden(f, {html:ohneBefehle(x.part), theme, ruhig:ruhig()}); else echt(f, x.part); }
+    if (x.part && x.part !== f.lp && f.da){ const erst = !f.lp; f.lp = x.part; if (z === 'baut') senden(f, {html:x.part, theme, ruhig:ruhig()}); else echt(f, x.part); }
     if (z !== f.z){ if (f.z === 'baut' || z === 'geprüft') senden(f, {oben:1}); f.z = z; }
     if (x.punkt && x.punkt !== f.pu){ f.pu = x.punkt; if (!ruhig()) senden(f, {klick:x.punkt}); }
     f.nimm.hidden = i === haupt; f.sch.classList.toggle('haupt', i === haupt); f.sb.textContent = x.name; f.sp.hidden = !(i === haupt && x.part && z !== 'baut' && z !== 'ausgefallen' && !editing && pstep !== 3);
