@@ -94,8 +94,10 @@ function overlap(phone) {
   return erg;
 }
 
+// Knopf, der alle Beispiele auf einmal wegnimmt
+const LEEREN = /(beispiel|demo|muster|alles|alle\s|liste|einträge|daten).*(leer|lösch|entfern|weg|räum)|(leer|lösch|entfern)\S*\s.*(beispiel|alles|alle\s)|leer(en|er|e)?\s.*(start|anfang|beginn)/i;
 // Läuft in der geprüften Seite: jedes Bedienelement anklicken und schauen, ob sich etwas tut
-async function clicker() {
+async function clicker(leeren) {
   const wait = ms => new Promise(r => setTimeout(r, ms)), noisy = new Set(), t0 = performance.now(); let on = false, hit = 0;
   const key = m => m.type === 'attributes' ? m.target : m.target.nodeType === 3 ? m.target.parentNode : m.target;
   const seen = ms => ms.forEach(m => { if (on) { if (!noisy.has(key(m))) hit++; } else noisy.add(key(m)); });
@@ -113,9 +115,11 @@ async function clicker() {
     else { const heute = new Date(Date.now() + 864e5).toISOString(), art = (f.name + f.id + f.placeholder + f.autocomplete).toLowerCase(); f.value = y === 'email' || /mail/.test(art) ? 'test@beispiel.de' : y === 'tel' || /tel|mobil|handy/.test(art) ? '0171 2345678' : y === 'number' ? f.min || '1' : y === 'date' ? heute.slice(0, 10) : y === 'time' ? '10:00' : y === 'url' ? 'https://beispiel.de' : /plz|postal/.test(art) ? '50674' : 'Test Kunde'; }
     f.dispatchEvent(new Event('input', { bubbles: true })); f.dispatchEvent(new Event('change', { bubbles: true })); };
   // Nach jedem Klick neu suchen: viele Seiten bauen ihre Knöpfe dabei neu auf, neue Ansichten und Dialoge kommen so auch dran
-  const next = () => { const nr = {}; for (const e of document.querySelectorAll('button,[role=button],[role=tab],[role=switch],a[href],summary,input[type=checkbox],input[type=radio]')) {
+  const zuletzt = new RegExp(leeren, 'i'); // Alles leeren kommt am Schluss dran, sonst fehlt den übrigen Knöpfen der Inhalt
+  const next = () => { const nr = {}; let spaet = null; for (const e of document.querySelectorAll('button,[role=button],[role=tab],[role=switch],a[href],summary,input[type=checkbox],input[type=radio]')) {
     const l = e.tagName + '|' + e.id + '|' + name(e), k = l + '|' + (nr[l] = (nr[l] || 0) + 1);
-    if (!done.has(k) && vis(e) && !e.disabled && e.getAttribute('aria-disabled') !== 'true') { done.add(k); return e; } } };
+    if (!done.has(k) && vis(e) && !e.disabled && e.getAttribute('aria-disabled') !== 'true') { if (zuletzt.test(name(e))) { spaet = spaet || [k, e]; continue; } done.add(k); return e; } }
+    if (spaet) { done.add(spaet[0]); return spaet[1]; } };
   {
     for (let e; n < 60 && performance.now() - t0 < 20000 && (e = next());) { n++;
       const href = e.getAttribute('href') || ''; if (/^(mailto|tel):/.test(href)) continue;
@@ -136,6 +140,33 @@ async function clicker() {
     for (const [K, t] of [[PointerEvent, 'pointerdown'], [MouseEvent, 'mousedown'], [PointerEvent, 'pointerup'], [MouseEvent, 'mouseup'], [MouseEvent, 'click']]) e.dispatchEvent(new K(t, o));
     await wait(90); }
   mo.disconnect(); return { n, dead };
+}
+
+// Speicher der geprüften Seite. Ohne Inhalt ist er gesperrt wie in der Vorschau, merkt sich aber, was die Seite sichern wollte. Mit Inhalt verhält er sich wie auf dem Gerät des Nutzers.
+function speicher(inhalt) {
+  const m = new Map(Object.entries(inhalt || {})), sp = window.__sp = { erst: {}, lang: {}, m }, zu = () => { throw new DOMException('Speicher gesperrt', 'SecurityError'); };
+  const set = (k, v) => { k = String(k); v = String(v); if (!(k in sp.erst)) sp.erst[k] = v; if (!(k in sp.lang) || v.length > sp.lang[k].length) sp.lang[k] = v; if (!inhalt) zu(); m.set(k, v); };
+  const api = { getItem: k => (inhalt ? m.has(String(k)) ? m.get(String(k)) : null : zu()), setItem: set, removeItem: k => { inhalt ? m.delete(String(k)) : zu(); }, clear: () => { inhalt ? m.clear() : zu(); }, key: i => (inhalt ? [...m.keys()][i] || null : zu()) };
+  const s = new Proxy(api, { get: (t, k) => (k in t ? t[k] : k === 'length' ? inhalt ? m.size : zu() : typeof k === 'string' ? inhalt ? m.get(k) : zu() : undefined), set: (t, k, v) => { set(k, v); return true; }, deleteProperty: (t, k) => { t.removeItem(k); return true; }, has: (t, k) => k in t || m.has(k), ownKeys: () => [...m.keys()], getOwnPropertyDescriptor: (t, k) => (m.has(k) ? { value: m.get(k), enumerable: true, configurable: true, writable: true } : undefined) });
+  Object.defineProperty(window, 'localStorage', { configurable: true, get: () => s });
+}
+// Listen im Gespeicherten: alle Felder mit Objekten darin, auch verschachtelt
+const listen = (x, t = 0) => (!x || typeof x !== 'object' || t > 3 ? [] : (Array.isArray(x) && x.some(e => e && typeof e === 'object' && !Array.isArray(e)) ? [x] : []).concat(...Object.values(x).map(v => listen(v, t + 1))));
+const lies = v => { try { return JSON.parse(v); } catch (e) { return undefined; } };
+// Einzelne Einträge kaputt machen, die guten bleiben: leer, falsche Art, alle Felder leer, alle Felder von falscher Art
+function beschaedigt(v) {
+  const d = lies(v), l = listen(d); if (!l.length) return null;
+  l.forEach(a => { const g = a.find(e => e && typeof e === 'object' && !Array.isArray(e)), mit = w => Object.fromEntries(Object.keys(g).map(k => [k, w])); a.unshift(null, 'kaputt', {}, mit(null), mit({})); });
+  return JSON.stringify(d);
+}
+// Läuft in der geprüften Seite: den Knopf zum Leeren suchen und drücken, eine Nachfrage bestätigen
+async function leermachen(muster) {
+  const re = new RegExp(muster, 'i'), wait = ms => new Promise(r => setTimeout(r, ms)), alle = () => [...document.querySelectorAll('button,[role=button],a[href],[role=menuitem]')], text = e => String(e.getAttribute('aria-label') || e.textContent || '').trim().replace(/\s+/g, ' '), sicht = e => !!e.getClientRects().length;
+  const b = alle().filter(e => re.test(text(e)) && text(e).length < 60).sort((x, y) => /beispiel/i.test(text(y)) - /beispiel/i.test(text(x)) || sicht(y) - sicht(x))[0]; if (!b) return { da: false };
+  const vor = new Set(alle().filter(sicht).map(text)); b.click(); await wait(200);
+  const ja = alle().find(e => sicht(e) && (!vor.has(text(e)) || e.closest('dialog[open],[role=dialog],[role=alertdialog]')) && /^(ja|ok|leeren|alles|alle|löschen|entfernen|wirklich|bestätig|beispiele)/i.test(text(e)) && !/rückgängig|abbrech|behalten/i.test(text(e)));
+  if (ja) { ja.click(); await wait(200); }
+  return { da: true, name: text(b).slice(0, 40), m: Object.fromEntries(window.__sp.m), text: document.body.innerText };
 }
 
 // Einmalige Übergänge sofort zu Ende bringen, damit kein Foto halb eingeblendete Inhalte zeigt. Endlose laufen weiter.
@@ -165,7 +196,7 @@ const WEIGHT = { hard: 18, soft: 5, haengt: 60 };
 async function run(html, signal, on = () => {}) {
   const issues = [], shots = [], errs = new Set(), blocked = new Set(), checks = { klicks: 0, groessen: 0, bilder: 0 };
   const add = i => { if (!issues.some(x => x.text === i.text)) issues.push(i); };
-  const nr = 's' + (++zahl), page = dark => { seiten.set(nr, html.replace(/<html([^>]*)>/i, (m, a) => '<html' + a.replace(/\sdata-theme=("[^"]*"|'[^']*')/i, '') + ' data-theme="' + (dark ? 'dark' : 'light') + '">').replace(/<head(\s[^>]*)?>/i, m => m + '<script>window.__dlg=[];["alert","confirm","prompt"].forEach(function(k){window[k]=function(){window.__dlg.push(k);return k==="confirm"}})</script>')); return 'pruefseite://' + nr; };
+  const nr = 's' + (++zahl), page = (dark, inhalt) => { seiten.set(nr, html.replace(/<html([^>]*)>/i, (m, a) => '<html' + a.replace(/\sdata-theme=("[^"]*"|'[^']*')/i, '') + ' data-theme="' + (dark ? 'dark' : 'light') + '">').replace(/<head(\s[^>]*)?>/i, m => m + '<script>window.__dlg=[];["alert","confirm","prompt"].forEach(function(k){window[k]=function(){window.__dlg.push(k);return k==="confirm"}});' + (inhalt === undefined ? '' : '(' + speicher + ')(' + JSON.stringify(inhalt).replace(/</g, '\\u003c') + ')') + '</script>')); return 'pruefseite://' + nr; };
   const w = new BrowserWindow({ show: false, width: 1280, height: 800, webPreferences: { session: isolated(), sandbox: true, contextIsolation: true, nodeIntegration: false, offscreen: true, backgroundThrottling: false, disableDialogs: true } });
   const c = w.webContents, kill = () => { seiten.delete(nr); if (!w.isDestroyed()) w.destroy(); };
   if (signal) signal.addEventListener('abort', kill, { once: true });
@@ -182,9 +213,9 @@ async function run(html, signal, on = () => {}) {
     });
     await cdp('Runtime.enable'); await cdp('Network.enable'); await cdp('Page.enable');
     const js = (f, arg, ms) => limit(c.executeJavaScript('(' + f + ')(' + JSON.stringify(arg === undefined ? null : arg) + ')', true), ms || 8000);
-    const open = async (W, H, mobile, dark) => {
+    const open = async (W, H, mobile, dark, inhalt) => {
       await cdp('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile });
-      first = true; await limit(c.loadURL(page(dark)), 12000); first = false;
+      first = true; await limit(c.loadURL(page(dark, inhalt)), 12000); first = false;
       await js('async()=>{const h=document.documentElement.scrollHeight;for(let y=0;y<h&&y<8000;y+=500){scrollTo(0,y);await new Promise(r=>setTimeout(r,16))}scrollTo(0,0);await new Promise(r=>setTimeout(r,250))}'); await js(ausklingen);
       checks.groessen++;
     };
@@ -196,6 +227,29 @@ async function run(html, signal, on = () => {}) {
       for (let i = 1, alt = 0; kind !== 'dark' && i <= (W > 1000 ? 5 : 3); i++) { const y = await js('i=>{scrollTo({top:innerHeight*.9*i,behavior:"instant"});return scrollY}', i); if (y < alt + H * .25) break; alt = y; await new Promise(r => setTimeout(r, 120)); await js(ausklingen); await foto(label + ', weiter unten (Bildschirm ' + (i + 1) + ')', true); }
       await js('()=>scrollTo({top:0,behavior:"instant"})');
     };
+    // Hat die Seite beim Durchklicken etwas gesichert, muss sie damit auch wieder starten: mit heilen, mit einzelnen kaputten und mit unlesbaren Daten
+    const gespeichert = async () => {
+      const holen = () => js('()=>window.__sp?{erst:__sp.erst,lang:__sp.lang}:null'); let sp = await holen();
+      // Manche Seiten merken sich nach dem ersten Fehlschlag, dass der Speicher gesperrt ist, und sichern nichts mehr: dann noch einmal mit offenem Speicher
+      if (/localStorage/.test(html) && /JSON\.stringify/.test(html) && !listen(Object.values(sp ? sp.lang : {}).map(lies)).length) { await open(1280, 800, false, false, {}); await js(clicker, LEEREN.source, 30000); sp = await holen(); }
+      if (!sp || !Object.keys(sp.lang).length) return; checks.gesichert = Object.keys(sp.lang).length;
+      const jeder = f => Object.fromEntries(Object.entries(sp.lang).map(([k, v]) => [k, f(v)])), vorher = new Set(errs), start = async inhalt => {
+        const da = new Set(errs); first = true; let hing = false; try { await limit(c.loadURL(page(false, inhalt)), 6000); } catch (e) { hing = true; } first = false; if (hing) return 'reagiert nicht mehr';
+        await new Promise(r => setTimeout(r, 250)); const t = await js('()=>document.body.innerText'), f = [...errs].filter(x => !da.has(x)); f.forEach(x => errs.delete(x));
+        const wort = t.match(/\b(undefined|NaN|Invalid Date)\b|\[object Object\]/); return f[0] || (t.trim().length < 20 ? 'Seite bleibt leer' : wort ? 'zeigt „' + wort[0] + '“' : ''); };
+      on({ doing: 'Prüft gespeicherte Daten' });
+      const heil = await start(sp.lang); if (heil) add({ k: 'speicher', hard: true, text: 'Mit den eigenen gespeicherten Daten startet die Seite nicht richtig: ' + heil });
+      else if (listen(Object.values(sp.erst).map(lies)).reduce((n, l) => n + l.length, 0) >= 3 && await js('()=>!!document.querySelector("form,textarea,input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden])")')) { // schon beim ersten Sichern lagen Einträge drin: Beispiele
+        const zahl = m => listen(Object.values(m).map(lies)).reduce((n, l) => n + l.length, 0), worte = [...new Set([].concat(...listen(Object.values(sp.erst).map(lies)).map(l => l.map(e => Object.values(e || {}).find(v => typeof v === 'string' && v.length > 3 && !/^[\d.:T#-]+Z?$/.test(v))))))].filter(Boolean);
+        await start({}); const l = await js(leermachen, LEEREN.source); if (!l.da) checks.beispiele = /beispiele?\s+(leeren|entfernen|löschen)/i.test(html) ? 'versteckt' : 'fehlt';
+        else if (!Object.keys(l.m).length || zahl(l.m) >= zahl(sp.erst)) checks.beispiele = 'wirkungslos';
+        else { const f = await start(l.m), t = await js('()=>document.body.innerText'); checks.beispiele = f ? 'fehler' : worte.filter(w => t.includes(w) && !l.text.includes(w)).length > 1 ? 'zurück' : 'ok'; if (f) add({ k: 'speicher', hard: true, text: 'Nach dem Leeren startet die Seite nicht mehr richtig: ' + f }); }
+        [...errs].forEach(x => { if (!vorher.has(x)) { errs.delete(x); add({ k: 'speicher', hard: true, text: 'Fehler beim Leeren: ' + x }); } });
+      }
+      const teil = jeder(v => beschaedigt(v) || v), f1 = Object.keys(teil).some(k => teil[k] !== sp.lang[k]) && !heil ? await start(teil) : '', f2 = await start(jeder(() => '{"kaputt')) || await start(jeder(() => 'null'));
+      if (f1) add({ k: 'speicher', hard: true, text: 'Einzelne beschädigte gespeicherte Einträge stören den Start: ' + f1 + '. Beim Laden jeden Eintrag für sich prüfen (Art und Pflichtfelder), Unbrauchbares weglassen, die guten behalten' });
+      if (f2) add({ k: 'speicher', hard: true, text: 'Unlesbare gespeicherte Daten stören den Start: ' + f2 + '. Dann mit dem Anfangszustand beginnen' });
+    };
     const farben = () => { const h = document.documentElement; return { thema: h.getAttribute('data-theme'), f: [h, ...document.body.querySelectorAll('*'), document.body].slice(0, 400).map(e => { const s = getComputedStyle(e); return s.color + s.backgroundColor; }).join() }; };
     await open(1280, 800, false, false); checks.dichte = await js(dichte); (await js(audit, false)).forEach(add); (await js(overlap)).forEach(add); await shot('desktop', 'Desktop hell', 1280, 800); const hell = await js(farben);
     await open(390, 844, true, false); (await js(audit, true)).forEach(i => add(Object.assign(i, { text: 'Handy: ' + i.text }))); (await js(overlap, true)).forEach(i => add(Object.assign(i, { text: 'Handy: ' + i.text }))); await shot('phone', 'Handy hell', 390, 844);
@@ -204,9 +258,10 @@ async function run(html, signal, on = () => {}) {
     else if (dunkel.f === hell.f) add({ k: 'thema', hard: true, text: 'Die dunkle Fassung sieht genauso aus wie die helle' });
     (await js(audit, false)).filter(i => i.k === 'kontrast').forEach(i => add(Object.assign(i, { text: 'Dunkel: ' + i.text }))); await shot('dark', 'Desktop dunkel', 1280, 800);
     await open(360, 740, true, false); (await js(audit, true)).filter(i => i.k === 'breit').forEach(add);
-    await open(1280, 800, false, false); const r = await js(clicker, null, 30000); checks.klicks = r.n;
+    await open(1280, 800, false, false, null); const r = await js(clicker, LEEREN.source, 30000); checks.klicks = r.n;
     if (r.dead.length) add({ k: 'tot', hard: r.dead.length > 2, text: r.dead.length + ' Bedienelemente tun beim Klick nichts: ' + r.dead.slice(0, 8).map(x => '„' + x + '“').join(', ') });
     const dlg = await js('()=>window.__dlg||[]'); if (dlg.length) add({ k: 'dialog', text: 'Benutzt Browser-Dialoge (' + [...new Set(dlg)].join(', ') + ')' });
+    await gespeichert();
   } catch (e) {
     if (signal && signal.aborted) throw { message: 'Abgebrochen.', aborted: true };
     add({ k: 'haengt', hard: true, text: /timeout/.test(e.message) ? 'Seite reagiert nicht mehr (Endlosschleife oder zu schwere Animation)' : 'Prüfung abgebrochen: ' + String(e.message).slice(0, 120) });

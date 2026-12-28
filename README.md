@@ -19,7 +19,7 @@ Voraussetzung: Claude Code ist installiert und angemeldet (`claude -p "Sag Hallo
 2. Drei Entwürfe gleichzeitig bauen
 3. Jeden Entwurf unsichtbar im echten Browser öffnen: Desktop, Handy, Dunkel, alle Bedienelemente anklicken, Fehler, Kontrast und Überlauf messen
 4. Claude vergleicht die Bildschirmfotos und wählt den besten
-5. Nachbessern: eine Runde, eine zweite nur, wenn noch etwas Schweres offen ist. Übernommen wird nur, was nicht schlechter ist
+5. Nachbessern: eine Runde, eine zweite nur, wenn noch etwas Schweres offen ist. „Schnell“ bessert höchstens einmal nach, und nur, was beim Benutzen stört. Übernommen wird nur, was nicht schlechter ist
 
 „Stark“ braucht etwa 6 bis 9 Claude-Anfragen, „Schnell“ 2 bis 3. Steht das Modell auf „Automatisch“, arbeitet überall Opus, nur bei „Schnell“ baut und bessert Sonnet. Ein selbst gewähltes Modell gilt für alles. Danach ändert jede weitere Eingabe die offene Oberfläche. „Speichern“ legt sie als HTML-Datei ab.
 
@@ -30,6 +30,10 @@ Voraussetzung: Claude Code ist installiert und angemeldet (`claude -p "Sag Hallo
 **Schriften:** Acht freie Schriften liegen bei (`schriften/`, alle SIL Open Font License). Im Code einer Seite steht nur der Name, die Datei kommt beim Prüfen, Anzeigen, Speichern und Online-Stellen hinein.
 
 **Fotos:** Auf Wunsch sucht die App gemeinfreie Fotos bei Wikimedia Commons (nur die Suchwörter gehen raus, abschaltbar in den Einstellungen).
+
+**Eigene Daten in Apps:** Die Prüfung liest mit, was eine App sichern will, und startet sie damit neu: mit heilen, mit einzelnen kaputten und mit unlesbaren Daten. Startet eine App mit Beispielen, muss man sie mit einem Tipp entfernen können, und sie dürfen nicht zurückkommen.
+
+**Nichts Erfundenes auf Websites:** Name, Anschrift, Telefon und E-Mail stehen nur da, wenn der Auftrag sie nennt, sonst ein Platzhalter wie [TELEFON]. Erfundene Kontaktdaten findet die Prüfung selbst, Firmennamen nur die Bewertung bei „Stark“.
 
 **Bilder dazu:** Fotos und Logo über den Knopf, per Ziehen oder Einfügen (höchstens 8). Im Code stehen sie als `bild-1.webp`, die Daten liegen auf dem Gerät und kommen beim Anzeigen, Kopieren und Speichern hinein.
 
