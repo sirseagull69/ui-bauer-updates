@@ -5,7 +5,7 @@ const WORTE = {
   treppe: 'Zeilen sind schief eingerückt', halbleer: 'Rechts bleibt zu viel leer', weg: 'Ein Link führt aus der Seite heraus', thema: 'Die dunkle Fassung stimmt noch nicht', tot: 'Ein Klick bewirkt nichts', dialog: 'Ein Browser-Fenster springt auf',
   haengt: 'Die Seite bleibt hängen', js: 'Ein Fehler im Programm der Seite', netz: 'Die Seite lädt etwas aus dem Internet', funk: 'Die Seite will ins Internet', voll: 'Der erste Bildschirm ist zu voll', rang: 'Die Hauptüberschrift ist zu klein',
   groessen: 'Zu viele verschiedene Schriftgrößen', bild: 'Dein Bild fehlt noch',
-  speicher: 'Gespeicherte Daten stören den Start', beispiele: 'Beispiele lassen sich nicht auf einmal entfernen', erfunden: 'Erfundene Angaben stehen auf der Seite'
+  foto: 'Es ist kein Foto zu sehen', speicher: 'Gespeicherte Daten stören den Start', beispiele: 'Beispiele lassen sich nicht auf einmal entfernen', erfunden: 'Erfundene Angaben stehen auf der Seite'
 };
 const MIT_TEXT = /^(kontrast|klein|schnitt|tippen|ueberlappt|raus|tot|treppe)$/;
 const knapp = (s, n) => { s = String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); return s.length <= n ? s : s.slice(0, n).replace(/\s+\S*$/, '').replace(/[,;:.]$/, '') + ' …'; };
