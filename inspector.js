@@ -115,7 +115,7 @@ async function clicker() {
       const href = e.getAttribute('href') || ''; if (/^(mailto|tel):/.test(href)) continue;
       const active = ['aria-selected', 'aria-pressed', 'aria-checked'].some(a => e.getAttribute(a) === 'true') || (e.getAttribute('aria-current') || 'false') !== 'false' || (e.type === 'radio' && e.checked) || /(^|[\s_-])(active|aktiv|selected|current|is-on|on)([\s_-]|$)/i.test(typeof e.className === 'string' ? e.className : '');
       const form = e.form; if (form && e.type === 'submit') { [...form.elements].forEach(fuell); await wait(60); if (!e.isConnected || !form.noValidate && !form.checkValidity()) continue; }
-      const label = name(e), a = state(); console.debug('__klick ' + label); mo.takeRecords(); hit = 0; on = true;
+      const label = name(e), a = state(), kr = e.getBoundingClientRect(); console.debug('__klick ' + label, (kr.left + kr.width / 2) / innerWidth, (kr.top + kr.height / 2 + scrollY) / innerHeight); mo.takeRecords(); hit = 0; on = true;
       try { e.click(); } catch (x) {}
       await wait(130); seen(mo.takeRecords()); if (!hit && state() === a) { await wait(350); seen(mo.takeRecords()); }
       if (!hit && state() === a && !active) dead.push(label);
@@ -126,12 +126,19 @@ async function clicker() {
   const weich = [...document.querySelectorAll('body *')].slice(0, 4000).filter(e => { const p = e.parentElement; return getComputedStyle(e).cursor === 'pointer' && vis(e) && !e.closest('button,a,label,input,select,summary,[role=button],[role=tab],[role=switch]') && !e.querySelector('button,a,input') && !(p && p !== document.body && getComputedStyle(p).cursor === 'pointer'); });
   const probe = weich.length > 14 ? weich.filter((e, i) => i % Math.ceil(weich.length / 14) === 0) : weich;
   for (const e of probe) { if (performance.now() - t0 > 24000) break; if (!e.isConnected) continue; const r = e.getBoundingClientRect(), o = { bubbles: true, cancelable: true, composed: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, pointerId: 1, isPrimary: true, button: 0, view: window }; n++;
-    console.debug('__klick ' + (name(e) || 'Fläche'));
+    console.debug('__klick ' + (name(e) || 'Fläche'), o.clientX / innerWidth, (o.clientY + scrollY) / innerHeight);
     for (const [K, t] of [[PointerEvent, 'pointerdown'], [MouseEvent, 'mousedown'], [PointerEvent, 'pointerup'], [MouseEvent, 'mouseup'], [MouseEvent, 'click']]) e.dispatchEvent(new K(t, o));
     await wait(90); }
   mo.disconnect(); return { n, dead };
 }
 
+// Wie voll ist der erste Bildschirm?
+function dichte() {
+  const vis = el => !el.checkVisibility || el.checkVisibility({ opacityProperty: true, visibilityProperty: true }), g = new Set(); let woerter = 0;
+  const w = document.createTreeWalker(document.body, 4), da = r => r.width > 1 && r.height > 1 && r.top < innerHeight - 20 && r.bottom > 0 && r.left < innerWidth && r.right > 0;
+  for (let n; (n = w.nextNode());) { const el = n.parentElement; if (!n.data.trim() || el.closest('script,style,noscript,option') || !vis(el)) continue; const r = document.createRange(); r.selectNodeContents(n); if (!da(r.getBoundingClientRect())) continue; woerter += n.data.trim().split(/\s+/).length; g.add(Math.round(parseFloat(getComputedStyle(el).fontSize))); }
+  return { woerter, groessen: g.size, knoepfe: [...document.querySelectorAll('button,a[href],input:not([type=hidden]),select,textarea,[role=button]')].filter(e => vis(e) && da(e.getBoundingClientRect())).length };
+}
 // Seiten über ein eigenes Schema laden: data:-Adressen dürfen höchstens 2 MB haben, mit Fotos ist das zu wenig
 let ses = null, zahl = 0; const seiten = new Map();
 function isolated() {
@@ -156,7 +163,7 @@ async function run(html, signal, on = () => {}) {
     c.on('will-prevent-unload', e => e.preventDefault());
     await limit(c.loadURL('about:blank'), 12000); c.debugger.attach('1.3'); const cdp = (m, p) => limit(c.debugger.sendCommand(m, p), 12000);
     c.debugger.on('message', (e, m, p) => {
-      if (m === 'Runtime.consoleAPICalled' && p.args[0] && /^__klick /.test(p.args[0].value)) on({ doing: 'Klickt „' + p.args[0].value.slice(8, 48) + '“' });
+      if (m === 'Runtime.consoleAPICalled' && p.args[0] && /^__klick /.test(p.args[0].value)) on({ doing: 'Klickt „' + p.args[0].value.slice(8, 48) + '“', punkt: p.args[1] ? [p.args[1].value, p.args[2].value] : null });
       if (m === 'Runtime.exceptionThrown') { const d = p.exceptionDetails; errs.add(((d.exception && d.exception.description) || d.text || '').split('\n')[0].slice(0, 160) + (d.lineNumber != null ? ' (Zeile ' + (d.lineNumber + 1) + ')' : '')); }
       if (m === 'Network.requestWillBeSent' && /^(https?|file|wss?):/i.test(p.request.url)) blocked.add(p.request.url.slice(0, 90));
     });
@@ -176,7 +183,7 @@ async function run(html, signal, on = () => {}) {
       await js('()=>scrollTo({top:0,behavior:"instant"})');
     };
     const farben = () => { const h = document.documentElement; return { thema: h.getAttribute('data-theme'), f: [h, ...document.body.querySelectorAll('*'), document.body].slice(0, 400).map(e => { const s = getComputedStyle(e); return s.color + s.backgroundColor; }).join() }; };
-    await open(1280, 800, false, false); (await js(audit, false)).forEach(add); (await js(overlap)).forEach(add); await shot('desktop', 'Desktop hell', 1280, 800); const hell = await js(farben);
+    await open(1280, 800, false, false); checks.dichte = await js(dichte); (await js(audit, false)).forEach(add); (await js(overlap)).forEach(add); await shot('desktop', 'Desktop hell', 1280, 800); const hell = await js(farben);
     await open(390, 844, true, false); (await js(audit, true)).forEach(i => add(Object.assign(i, { text: 'Handy: ' + i.text }))); (await js(overlap, true)).forEach(i => add(Object.assign(i, { text: 'Handy: ' + i.text }))); await shot('phone', 'Handy hell', 390, 844);
     await open(1280, 800, false, true); const dunkel = await js(farben);
     if (dunkel.thema !== 'dark') add({ k: 'thema', hard: true, text: 'Die Seite stellt data-theme beim Laden selbst auf „' + dunkel.thema + '“. Den Wert am html-Element nur lesen, erst der eigene Umschalter ändert ihn' });

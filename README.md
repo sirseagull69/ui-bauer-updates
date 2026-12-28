@@ -23,6 +23,10 @@ Voraussetzung: Claude Code ist installiert und angemeldet (`claude -p "Sag Hallo
 
 „Stark“ braucht etwa 6 bis 9 Claude-Anfragen, „Schnell“ 2 bis 3. Danach ändert jede weitere Eingabe die offene Oberfläche. „Speichern“ legt sie als HTML-Datei ab.
 
+**Zusehen:** Beim Planen steht groß da, wie der Auftrag verstanden wurde. Danach wächst jeder Entwurf live in seinem Fenster, ohne Skripte und ohne Netz. Ist er fertig geschrieben, läuft er echt.
+
+**Fotos:** Auf Wunsch sucht die App gemeinfreie Fotos bei Wikimedia Commons (nur die Suchwörter gehen raus, abschaltbar in den Einstellungen).
+
 **Bilder dazu:** Fotos und Logo über den Knopf, per Ziehen oder Einfügen (höchstens 8). Im Code stehen sie als `bild-1.webp`, die Daten liegen auf dem Gerät und kommen beim Anzeigen, Kopieren und Speichern hinein.
 
 **Stelle anklicken:** Element in der Vorschau wählen, dann betrifft der nächste Wunsch genau diese Stelle.

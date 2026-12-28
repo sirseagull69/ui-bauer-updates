@@ -1,7 +1,7 @@
 {
   "name": "ui-bauer",
   "productName": "UI-Bauer",
-  "version": "2.5.0",
+  "version": "2.6.0",
   "description": "Baut aus einer Beschreibung eine Oberfläche. Nutzt das installierte Claude Code.",
   "author": "sirseagull69",
   "repository": {
@@ -27,6 +27,7 @@
       "runner.js",
       "engine.js",
       "inspector.js",
+      "fotos.js",
       "styles.js",
       "index.html",
       "fonts/**",
