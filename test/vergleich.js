@@ -1,5 +1,5 @@
 // electron test/vergleich.js <Zielordner> – baut dieselben Aufträge mit echtem Claude einmal nach den alten und einmal nach den freien Regeln.
-// Umgebung: AUFTRAEGE (mit | getrennt), VARIANTEN (alt,neu), NAME (Vorsilbe der Dateien), MODUS (strong oder fast), MODELL (leer = wie in der App: Opus, bei „Schnell“ baut Sonnet).
+// Umgebung: AUFTRAEGE (mit | getrennt), VARIANTEN (alt,neu), NAME (Vorsilbe der Dateien), MODUS (strong oder fast), WUNSCH (ändert die fertige Seite danach einmal), MODELL (leer = wie in der App: Opus, bei „Schnell“ baut Sonnet).
 // Verbraucht Kontingent (je Auftrag etwa 12 bis 18 Anfragen). Nur von Hand starten, gehört nicht zu npm test.
 const { app } = require('electron'), fs = require('fs'), path = require('path'), os = require('os');
 const { createEngine, SYSTEM, fuellen } = require('../engine'), { inspect } = require('../inspector'), { fotos } = require('../fotos'), { runClaude } = require('../runner'), { einbetten } = require('../schriften');
@@ -17,7 +17,11 @@ app.whenReady().then(async () => {
       const o = { ask: auftrag, device: 'desktop', mode: modus, style: 'auto', fotos: true, frei, model }, r = await eng.build(o), html = einbetten(fuellen(r.best.html, o.bilder));
       fs.writeFileSync(path.join(ziel, name + '.html'), html, 'utf8');
       const rep = await inspect(html); rep.shots.forEach((s, i) => fs.writeFileSync(path.join(ziel, name + '-' + s.kind + '-' + i + '.jpg'), Buffer.from(s.data, 'base64')));
-      zeilen.push({ name, auftrag, frei, punkte: r.best.score, grund: r.best.why, maengel: r.best.issues, stil: r.stil, masse: r.masse || null, andere: r.others.map(x => x.name + ' ' + x.score), anfragen, minuten: Number(min(t)), zeichen: r.best.html.length });
+      zeilen.push({ name, auftrag, frei, punkte: r.best.score, grund: r.best.why, maengel: r.best.issues, stil: r.stil, masse: r.masse || null, andere: r.others.map(x => x.name + ' ' + x.score), anfragen, minuten: Number(min(t)), zeichen: r.best.html.length, modus, fotos: (o.bilder || []).map(b => b.von || b.url || b.name || '').slice(0, 8), bilderImCode: (r.best.html.match(/bild-\d+\.webp/g) || []).length });
+      // WUNSCH: die fertige Seite danach einmal ändern, wie über „Ändern“ in der App
+      if (process.env.WUNSCH) { const t2 = Date.now(), vor = anfragen, e = await eng.edit({ ask: auftrag, wish: process.env.WUNSCH, html: r.best.html, art: r.art, stil: r.stil, bilder: o.bilder, device: 'desktop', frei, model, nr: 1 }), h2 = einbetten(fuellen(e.best.html, o.bilder));
+        fs.writeFileSync(path.join(ziel, name + '-geaendert.html'), h2, 'utf8'); const rep2 = await inspect(h2); rep2.shots.forEach((s, i) => fs.writeFileSync(path.join(ziel, name + '-geaendert-' + s.kind + '-' + i + '.jpg'), Buffer.from(s.data, 'base64')));
+        Object.assign(zeilen[zeilen.length - 1], { aendern: { wunsch: process.env.WUNSCH, minuten: Number(min(t2)), anfragen: anfragen - vor, punkte: e.best.score, maengel: e.best.issues, zeichenVorher: r.best.html.length, zeichenNachher: e.best.html.length } }); }
     } catch (e) { zeilen.push({ name, auftrag, frei, fehler: (e && e.message) || String(e), anfragen, minuten: Number(min(t)) }); console.log(name + ' FEHLER: ' + ((e && e.message) || e)); }
     fs.writeFileSync(path.join(ziel, 'ergebnis.json'), JSON.stringify(zeilen, null, 1), 'utf8');
   }
