@@ -14,7 +14,7 @@ function audit(phone) {
     const zu = e => { for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) if (getComputedStyle(p).overflowX !== 'visible' && p.getBoundingClientRect().right <= W + 1) return true; return false; }, frei = all.filter(e => !zu(e)), raus = e => e.getBoundingClientRect().right > W + 1;
     let wide = frei.filter(e => vis(e) && raus(e)).slice(0, 3).map(name);
     if (!wide.length) wide = frei.filter(e => [...e.childNodes].some(n => { if (n.nodeType !== 3 || !n.data.trim()) return false; const r = document.createRange(); r.selectNodeContents(n); return [...r.getClientRects()].some(q => q.right > W + 1); })).slice(0, 3).map(e => name(e) + ' (Text läuft hinaus: kleiner setzen oder umbrechen lassen)');
-    if (!wide.length) wide = frei.filter(raus).slice(0, 3).map(e => name(e) + ' (unsichtbar)');
+    if (!wide.length) wide = frei.filter(raus).slice(0, 3).map(e => name(e) + (/absolute|fixed/.test(getComputedStyle(e).position) ? ' (unsichtbar, absolut gesetzt: left:0 im passenden Kasten angeben)' : ' (unsichtbar)'));
     if (!wide.length) wide = frei.filter(e => e.scrollWidth > e.clientWidth + 1 && e.clientWidth && getComputedStyle(e).overflowX === 'visible' && ![...e.children].some(k => k.scrollWidth > k.clientWidth + 1 && k.clientWidth)).slice(0, 3).map(e => name(e) + (['::before', '::after'].some(x => getComputedStyle(e, x).content !== 'none') ? ' (sein ::before oder ::after ragt hinaus)' : ' (Inhalt ragt hinaus)'));
     out.push({ k: 'breit', hard: true, text: 'Seite ist bei ' + W + 'px breiter als der Bildschirm (' + document.documentElement.scrollWidth + 'px): ' + wide.join(', ') });
   }

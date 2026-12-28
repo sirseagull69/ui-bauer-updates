@@ -43,3 +43,5 @@ exports.unlesbar = merker('let r=null;try{r=localStorage.getItem("liste")}catch(
 // Zu breit, ohne dass ein Kasten übersteht: einmal der Text, einmal ein Schmuck-Element
 exports.textbreit = doc('h1{font-size:90px;overflow-wrap:normal}', '<h1>Malerbetriebsgemeinschaft</h1><p>Wir streichen Wohnungen in der ganzen Stadt.</p>');
 exports.schmuckbreit = doc('.s{position:relative}.s::after{content:"";position:absolute;left:0;top:0;width:calc(100% + 60px);height:4px;background:#b00}', '<h1>Malerbetrieb</h1><p class="s">Wir streichen Wohnungen in der ganzen Stadt.</p>');
+// Verstecktes Auswahlfeld ohne left: beginnt in der Mitte und ragt hinaus (aus einem echten Bau)
+exports.feldbreit = doc('body{padding:0}label{position:relative;display:block;text-align:center;min-height:44px}label input{position:absolute;opacity:0;width:100%;height:100%;margin:0}', '<h1>Wandton wählen</h1><label><input type="radio" name="w">Weiß</label><p>Wir streichen Wohnungen in der ganzen Stadt.</p>');
