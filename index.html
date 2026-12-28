@@ -53,12 +53,12 @@ h1{font-size:clamp(44px,6.2vw,96px);font-weight:600;line-height:.96;letter-spaci
 #frame{position:relative;width:100%;aspect-ratio:16/10;max-height:calc(100vh - 262px);border-radius:34px;overflow:hidden;background:#fff;box-shadow:0 0 0 10px #fff,0 44px 54px -40px rgba(70,35,15,.5);margin:10px;}#frame.auf{animation:gross 1s var(--weich)}@keyframes gross{from{clip-path:circle(6% at 50% 50%);transform:scale(.92)}60%{clip-path:circle(60% at 50% 50%)}to{clip-path:circle(120% at 50% 50%)}}#card.auf>*{animation:auf .6s calc(.25s + var(--k,0)*.07s) var(--weich) both}
 #frame.phone{width:auto;height:calc(100vh - 290px);min-height:420px;max-height:none;aspect-ratio:390/760}#frame.big{position:fixed;inset:78px 14px 14px;width:auto;height:auto;max-height:none;aspect-ratio:auto;margin:0;z-index:50;box-shadow:0 0 0 100vmax rgba(35,21,18,.75);animation:none}#frame.big.phone{inset:78px auto 14px;left:50%;translate:-50% 0;aspect-ratio:390/760}
 #closeBig{position:fixed;top:16px;right:14px;background:#fff;color:var(--ink);z-index:51}#pv{position:absolute;left:0;top:0;border:0;background:#fff;transform-origin:0 0}
-#card{display:flex;flex-direction:column;gap:12px}.kn2{display:flex;align-items:center;gap:12px}#marke{flex:none;width:58px;height:58px}#alts canvas{width:34px;height:34px;margin:0 12px 0 -8px;vertical-align:middle}#card h2{font-size:34px;font-weight:600;letter-spacing:-.05em;line-height:1}#facts{display:grid;gap:6px;font-size:16px;line-height:1.35}#facts li{padding:12px 18px;border-radius:18px;background:#e0f3e8;color:#0d3b25;overflow-wrap:anywhere}#facts li.bad{background:#ffe0d3;color:#6b1f00}
+#card{display:flex;flex-direction:column;gap:12px}.kn2{display:flex;align-items:center;gap:12px}#marke{flex:none;width:58px;height:58px}#alts canvas{width:34px;height:34px;margin:0 12px 0 -8px;vertical-align:middle}#card h2{font-size:34px;font-weight:600;letter-spacing:-.05em;line-height:1}#facts{display:grid;gap:6px;font-size:16px;line-height:1.35}#facts li{padding:12px 18px;border-radius:18px;background:#e0f3e8;color:#0d3b25;overflow-wrap:anywhere}#facts li.bad .kn{width:100%;margin-top:10px;min-height:44px}#facts li.bad{background:#ffe0d3;color:#6b1f00}
 #alts{display:grid;gap:5px}#alts button{min-height:54px;padding:0 20px;border-radius:16px;background:rgba(255,255,255,.75);font-weight:600;font-size:18px;letter-spacing:-.02em;text-align:left;transition:border-radius .4s var(--weich),background .3s}#alts [aria-pressed=true]{border-radius:27px;background:#ffcdb9}
 .acts{display:grid;grid-template-columns:1fr 1fr;gap:6px}.acts .kn{padding:0 10px}#big,#undo{grid-column:1/-1}#msg{font-size:16px;line-height:1.35;color:var(--mu);overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}#msg:hover{-webkit-line-clamp:unset}#msg.bad{display:block}#msg.bad{color:#a3260a;font-weight:560}
 #bubble{display:flex;gap:18px;max-width:none}#bubble span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#bubble b{flex:none;margin-left:auto;font-weight:600;color:var(--ink)}
 /* Eingabe */
-form{padding:12px;border-radius:40px;background:#fff;box-shadow:0 40px 50px -44px rgba(70,35,15,.42)}.in{display:flex;align-items:center;gap:10px}
+form{position:sticky;bottom:14px;z-index:6;padding:12px;border-radius:40px;background:#fff;box-shadow:0 40px 50px -44px rgba(70,35,15,.42)}.in{display:flex;align-items:center;gap:10px}
 #ask{flex:1;min-width:0;height:64px;max-height:184px;padding:18px 24px;border:0;border-radius:32px;background:#ffece4;font:inherit;font-size:20px;line-height:28px;letter-spacing:inherit;color:inherit;outline:0;resize:none;overflow:hidden}#ask:focus{box-shadow:inset 0 0 0 3px #b83c0b}#ask::placeholder{color:var(--mu);opacity:1}
 #go{flex:none;width:64px;height:64px;border-radius:50%;background:var(--p);color:#fff;display:grid;place-items:center;transition:border-radius .3s var(--weich),background .2s}#go:hover{background:#a93600;border-radius:22px}#go svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
 .opts{display:flex;flex-wrap:wrap;gap:5px}form>.opts{gap:5px 16px;padding:10px 4px 0}.pill,.sel{min-height:44px;padding:0 17px;border-radius:14px;background:#fff0e8;font-weight:560;font-size:16px;border:0;transition:border-radius .35s var(--weich),background .25s,color .25s}.pill[aria-pressed=true]{border-radius:22px;background:var(--ink);color:#fff}.sel{border-radius:22px;cursor:pointer}
@@ -261,7 +261,7 @@ function renderGen(){
   rows.forEach((x,i) => { const f = figs[i], z = x.state, fertig = z === 'geprüft' || z === 'ausgewählt';
     if (fertig && f.z !== z){ const e = f.b.parentNode; e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); } f.z = z; f.el.classList.toggle('pruef', z === 'wird geprüft');
     if (x.name) f.b.textContent = fertig ? (x.found ? x.found : '✓') : z === 'ausgefallen' ? '–' : '';
-    f.s.textContent = z === 'geprüft' ? (x.found ? x.found + (x.found === 1 ? ' Mangel gefunden' : ' Mängel gefunden') : x.checks.klicks + ' Klicks, alles sauber') : z === 'baut' ? (x.chars ? k1(x.chars) + ' Zeichen' : 'überlegt noch') : z === 'fertig' ? 'wartet auf die Prüfung' : z === 'ausgewählt' ? (pstep === 4 ? 'wird nachgebessert' : 'der beste') : (z || '');
+    f.s.textContent = z === 'geprüft' ? (x.found ? x.found + (x.found === 1 ? ' Mangel gefunden' : ' Mängel gefunden') : x.checks.klicks + (x.checks.klicks === 1 ? ' Klick' : ' Klicks') + ', alles sauber') : z === 'baut' ? (x.chars ? k1(x.chars) + ' Zeichen' : 'überlegt noch') : z === 'fertig' ? 'wartet auf die Prüfung' : z === 'ausgewählt' ? (pstep === 4 ? 'wird nachgebessert' : 'der beste') : (z || '');
     f.idee.classList.toggle('denkt', !x.chars); f.idee.style.opacity = x.chars ? 0 : 1;
     if (x.code && x.code !== f.lc){ f.lc = x.code; f.code.textContent = x.code; }
     if (x.part && x.part !== f.lp && !f.laedt && !f.foto) wachsen(f, x.part);
@@ -286,18 +286,20 @@ function render(reload){
   if (!gen && !done && !hero) hero = requestAnimationFrame(heroLoop);
   renderHist(); requestAnimationFrame(fit);
 }
+// Messwerte der Prüfung ohne Technikdeutsch: <h1 class=w> „Text“ 2.3:1 wird zu „Text“
+const klar = t => { t = String(t).replace(/<[^>]*>\s*/g, '').replace(/ \d+\.\d:1/g, '').replace(/\((\d+) Stellen\)/g, '($1×)').replace(/, (?=,|$)/g, ''); return t.length > 88 ? t.slice(0, 86).replace(/\s+\S*$/, '') + ' …' : t; };
 function renderDone(b){
   $('name').textContent = b.name || (b.example ? 'Beispiel' : 'Fertig'); $('ask0').textContent = b.ask; $('ask0').title = b.ask;
   const F = $('facts'); F.textContent = ''; F.hidden = !b.checks;
   if (b.checks){ const add = (t, bad) => { const li = document.createElement('li'); li.textContent = t; if (bad) li.className = 'bad'; F.append(li); }, n = b.issues || [];
-    add(b.checks.klicks + ' Klicks, Desktop, Handy und Dunkel geprüft.' + (n.length ? '' : ' Keine Mängel gefunden.')); n.slice(0,3).forEach(i => add(i, true)); if (n.length > 3) add('und ' + (n.length - 3) + ' weitere', true); }
+    add(b.checks.klicks + (b.checks.klicks === 1 ? ' Klick' : ' Klicks') + ', Desktop, Handy und Dunkel geprüft.' + (n.length ? '' : ' Keine Mängel gefunden.')); if (n.length){ add(n.length === 1 ? 'Noch offen: ' + klar(n[0]) : 'Noch ' + n.length + ' Mängel offen: ' + n.slice(0,2).map(klar).join('. '), true); const li = F.lastChild, k = document.createElement('button'); li.title = n.map(klar).join('\n'); if (PRO){ k.type = 'button'; k.className = 'kn'; k.textContent = 'Beheben lassen'; k.onclick = () => run('Behebe diese Mängel, ohne sonst etwas zu ändern:\n' + n.map(x => '- ' + x).join('\n'), true, n.length === 1 ? 'Der Mangel wird behoben' : n.length + ' Mängel werden behoben'); li.append(k); } } }
   const A = $('alts'); A.hidden = !(b.alts && b.alts.length);
   if (!A.hidden) chips(A, [[b.name, b.name]].concat(b.alts.map(a => [a.name + '#' + a.nr, a.name])), b.name, v => { // Entwurf tauschen
     const i = b.alts.findIndex(a => a.name + '#' + a.nr === v); if (i < 0 || busy) return; const a = b.alts[i], keep = {nr:b.nr, name:b.name, html:b.html, checks:b.checks, issues:b.issues, old:b.old};
     b.alts[i] = keep; Object.assign(b, {nr:a.nr, name:a.name, html:a.html, checks:a.checks, issues:a.issues, old:a.old, conv:null}); save(); msg(''); render(true); });
   const mal = (cv, nr) => { const f = flaeche(cv); if (f) bluete(f.c, f.W/2, f.H/2, f.W/2*.84, 9, {P:familie(nr).P, n:4}); }; mal($('marke'), b.nr);
   if (!A.hidden) [...A.children].forEach((e,i) => { const nr = i ? b.alts[i - 1].nr : b.nr, cv = document.createElement('canvas'); cv.setAttribute('aria-hidden', 'true'); e.prepend(cv); mal(cv, nr); if (!i) e.style.background = familie(nr).hell; });
-  $('undo').hidden = !(b.old && b.old.length); $('copy').textContent = b.conv && b.conv[D.set.code] ? ({react:'React',vue:'Vue'}[D.set.code]) + '-Code kopieren' : 'Code kopieren';
+  $('undo').hidden = !(b.old && b.old.length); $('copy').textContent = b.conv && b.conv[D.set.code] ? ({react:'React',vue:'Vue'}[D.set.code]) + ' kopieren' : 'Code kopieren';
 }
 function onEvent(m){
   const i = (editing ? {edit:0, check:1, repair:2} : {plan:0, draft:1, check:2, judge:3, repair:4})[m.stage]; if (i !== undefined){ pstep = i; line = ''; }
@@ -339,12 +341,12 @@ async function getSample(){ if (window.bauer) return bauerSample; return window.
 const ERR = {not_granted:'Ohne deine Freigabe kann Claude hier nichts bauen.', rate_limited:'Zu viele Anfragen. Warte kurz und versuch es noch mal.'};
 
 function auftritt(){ [$('frame'), $('card')].forEach(e => { e.classList.remove('auf'); void e.offsetWidth; e.classList.add('auf'); }); [...$('card').children].forEach((e,i) => e.style.setProperty('--k', i)); setTimeout(() => [$('frame'), $('card')].forEach(e => e.classList.remove('auf')), 1700); }
-async function run(text, change){
+async function run(text, change, titel){
   if (busy || !text) return;
   editing = !!change; figs = []; delete $('reihe').dataset.sig; line = ''; pstep = 0; const target = change ? build() : null; rows = target ? [{nr:target.nr || 1, name:target.name || 'Deine Oberfläche', chars:1, state:'wird geändert'}] : [];
   const prev = {cur, phase};
   modell = ''; if (!$('start').hidden && !ruhig() && !busy){ busy = {abort(){}}; $('start').classList.add('los'); const q = $('startF').getBoundingClientRect(); if (q.width) woher = {x:q.left + q.width/2, y:q.top + q.height/2, R:heroR(q.width, q.height)}; await new Promise(f => setTimeout(f, 280)); $('start').classList.remove('los'); }
-  note = null; ask = text; phase = 'gen'; t0 = Date.now(); msg(''); $('ask').value = ''; feld(); location.hash = 'bauen';
+  note = null; ask = titel || text; phase = 'gen'; t0 = Date.now(); msg(''); $('ask').value = ''; feld(); location.hash = 'bauen';
   busy = new AbortController(); render();
   try {
     if (target){ // vorhandene Oberfläche ändern
@@ -374,7 +376,7 @@ async function run(text, change){
     cur = prev.cur; phase = prev.phase === 'done' && build() ? 'done' : 'idle'; render(true);
     if (phase === 'idle') note = stopped ? ['Abgebrochen', ''] : ['Das hat nicht geklappt', ERR[e && e.code] || (e && e.message) || 'Versuch es noch mal.'];
     else msg(stopped ? 'Abgebrochen.' : (ERR[e && e.code] || (e && e.message) || 'Das hat nicht geklappt. Versuch es noch mal.'), !stopped);
-    $('ask').value = text; feld();
+    $('ask').value = titel ? '' : text; feld();
   } finally { busy = null; editing = false; lauf = ''; vorabZu(); render(); }
 }
 // Das Feld wächst mit dem Text; Enter schickt ab, Umschalt+Enter macht eine neue Zeile
