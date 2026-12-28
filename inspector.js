@@ -1,6 +1,8 @@
 // Öffnet eine gebaute Seite unsichtbar in einem echten Browserfenster, misst, klickt alles durch und macht Bildschirmfotos.
 // Die Seite ist abgeschottet: kein Node, kein Netz, keine neuen Fenster.
-const { BrowserWindow, session } = require('electron');
+const { BrowserWindow, session, protocol } = require('electron');
+// Muss vor dem Start der App stehen. Nur mit „standard“ versteht der Browser #anker richtig: sonst wird aus #a und #b „#a#b“, und das Menü gilt als Link nach draußen.
+protocol.registerSchemesAsPrivileged([{ scheme: 'pruefseite', privileges: { standard: true } }]);
 
 // Läuft in der geprüften Seite: Layout, Kontrast, Lesbarkeit
 function audit(phone) {
@@ -136,6 +138,9 @@ async function clicker() {
   mo.disconnect(); return { n, dead };
 }
 
+// Einmalige Übergänge sofort zu Ende bringen, damit kein Foto halb eingeblendete Inhalte zeigt. Endlose laufen weiter.
+function ausklingen() { document.getAnimations().forEach(a => { try { a.finish(); } catch (e) {} }); }
+
 // Wie voll ist der erste Bildschirm?
 function dichte() {
   const vis = el => !el.checkVisibility || el.checkVisibility({ opacityProperty: true, visibilityProperty: true }), g = new Set(); let woerter = 0;
@@ -144,12 +149,13 @@ function dichte() {
   const px = e => parseFloat(getComputedStyle(e).fontSize), h1 = [...document.querySelectorAll('h1')].filter(e => vis(e) && da(e.getBoundingClientRect())).map(px), h2 = [...document.querySelectorAll('h2')].filter(vis).map(px);
   return { h1: h1.length ? Math.round(Math.max(...h1)) : 0, h2: h2.length ? Math.round(Math.max(...h2)) : 0, woerter, groessen: g.size, knoepfe: [...document.querySelectorAll('button,a[href],input:not([type=hidden]),select,textarea,[role=button]')].filter(e => vis(e) && da(e.getBoundingClientRect())).length };
 }
+// Die Seite bleibt per „sandbox“ ohne eigenen Speicher, genau wie später in der Vorschau.
 // Seiten über ein eigenes Schema laden: data:-Adressen dürfen höchstens 2 MB haben, mit Fotos ist das zu wenig
 let ses = null, zahl = 0; const seiten = new Map();
 function isolated() {
   if (ses) return ses; ses = session.fromPartition('pruefung');
   ses.webRequest.onBeforeRequest((d, cb) => cb({ cancel: !/^(data|blob|about|devtools|pruefseite):/i.test(d.url) }));
-  ses.protocol.handle('pruefseite', q => { const t = seiten.get(q.url.replace(/^pruefseite:\/*/, '').replace(/[/?#].*$/, '')); return new Response(t || '', { status: t ? 200 : 404, headers: { 'content-type': 'text/html; charset=utf-8' } }); });
+  ses.protocol.handle('pruefseite', q => { const t = seiten.get(q.url.replace(/^pruefseite:\/*/, '').replace(/[/?#].*$/, '')); return new Response(t || '', { status: t ? 200 : 404, headers: { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': 'sandbox allow-scripts allow-forms allow-modals allow-popups' } }); });
   ses.setPermissionRequestHandler((w, p, cb) => cb(false)); ses.on('will-download', e => e.preventDefault()); return ses;
 }
 const limit = (p, ms) => { let t; return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(new Error('timeout')), ms); })]).finally(() => clearTimeout(t)); };
@@ -177,15 +183,15 @@ async function run(html, signal, on = () => {}) {
     const open = async (W, H, mobile, dark) => {
       await cdp('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile });
       first = true; await limit(c.loadURL(page(dark)), 12000); first = false;
-      await js('async()=>{const h=document.documentElement.scrollHeight;for(let y=0;y<h&&y<8000;y+=500){scrollTo(0,y);await new Promise(r=>setTimeout(r,40))}scrollTo(0,0);await new Promise(r=>setTimeout(r,500))}');
+      await js('async()=>{const h=document.documentElement.scrollHeight;for(let y=0;y<h&&y<8000;y+=500){scrollTo(0,y);await new Promise(r=>setTimeout(r,16))}scrollTo(0,0);await new Promise(r=>setTimeout(r,250))}'); await js(ausklingen);
       checks.groessen++;
     };
     // Ein Foto je Bildschirm. Ein einziges hohes Foto würde feste Leisten mitten in den Inhalt zeichnen.
     const shot = async (kind, label, W, H) => {
-      const foto = async (name, klein) => { const r = await cdp('Page.captureScreenshot', { format: 'jpeg', quality: 72, clip: { x: 0, y: 0, width: W, height: H, scale: (W > 1000 ? 0.8 : 1) * (klein ? .7 : 1) } }); shots.push({ kind, label: name, data: r.data }); checks.bilder++; return r.data; };
+      const foto = async (name, klein) => { const r = await cdp('Page.captureScreenshot', { format: 'jpeg', quality: 72, clip: { x: 0, y: await js('()=>scrollY'), width: W, height: H, scale: (W > 1000 ? 0.8 : 1) * (klein ? .7 : 1) } }); shots.push({ kind, label: name, data: r.data }); checks.bilder++; return r.data; };
       on({ shot: await foto(label), shotKind: kind, doing: label + ' angesehen' });
       // Die ganze Seite ansehen, nicht nur den Anfang: weiter unten steckten die Fehler, die keiner gesehen hat
-      for (let i = 1, alt = 0; kind !== 'dark' && i <= (W > 1000 ? 5 : 3); i++) { const y = await js('i=>{scrollTo({top:innerHeight*.9*i,behavior:"instant"});return scrollY}', i); if (y < alt + H * .25) break; alt = y; await new Promise(r => setTimeout(r, 300)); await foto(label + ', weiter unten (Bildschirm ' + (i + 1) + ')', true); }
+      for (let i = 1, alt = 0; kind !== 'dark' && i <= (W > 1000 ? 5 : 3); i++) { const y = await js('i=>{scrollTo({top:innerHeight*.9*i,behavior:"instant"});return scrollY}', i); if (y < alt + H * .25) break; alt = y; await new Promise(r => setTimeout(r, 120)); await js(ausklingen); await foto(label + ', weiter unten (Bildschirm ' + (i + 1) + ')', true); }
       await js('()=>scrollTo({top:0,behavior:"instant"})');
     };
     const farben = () => { const h = document.documentElement; return { thema: h.getAttribute('data-theme'), f: [h, ...document.body.querySelectorAll('*'), document.body].slice(0, 400).map(e => { const s = getComputedStyle(e); return s.color + s.backgroundColor; }).join() }; };
