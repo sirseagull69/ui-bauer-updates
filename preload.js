@@ -12,6 +12,10 @@ contextBridge.exposeInMainWorld('bauer', {
   abort: id => ipcRenderer.send('bauer:abort', id),
   onText: (id, fn) => { listeners.set(id, fn); return () => listeners.delete(id); },
   save: (name, html) => ipcRenderer.invoke('bauer:save', { name, html }),
+  online: {
+    status: () => ipcRenderer.invoke('bauer:online:status'), verbinden: key => ipcRenderer.invoke('bauer:online:verbinden', String(key)), trennen: () => ipcRenderer.invoke('bauer:online:trennen'),
+    hoch: ({ name, html, projekt }) => ipcRenderer.invoke('bauer:online:hoch', { name: String(name), html: String(html), projekt: projekt ? String(projekt) : '' }), weg: projekt => ipcRenderer.invoke('bauer:online:weg', String(projekt))
+  },
   info: () => ipcRenderer.invoke('bauer:info'),
   checkUpdate: () => ipcRenderer.send('bauer:checkUpdate'),
   installUpdate: () => ipcRenderer.send('bauer:installUpdate'),
