@@ -10,8 +10,9 @@ const TECH = `Technik (Pflicht):
 - Hell UND Dunkel: alle Farben als CSS-Variablen in :root (hell), unter html[data-theme="dark"] überschrieben. Kein prefers-color-scheme. Beide Fassungen eigenständig abgestimmt, nicht bloß umgedreht. Das data-theme am html-Element wird von außen gesetzt: beim Laden nur lesen, nie überschreiben. Ein eigener Umschalter ändert es erst beim Klick.
 - Läuft von 360px bis 1440px ohne waagerechtes Scrollen. Auf dem Handy eine eigene Anordnung, nicht nur gestapelt.
 - Jeder sichtbare Knopf, Reiter und Link tut etwas Echtes: Daten ändern, Ansicht wechseln, filtern, öffnen. Was nichts tut, weglassen. Eingaben wirken auf die Anzeige.
-- Der Speicher des Browsers ist gesperrt: localStorage nicht nutzen, Zustand in Variablen halten. Kein alert/confirm/prompt. Formulare mit preventDefault.
+- Zustand liegt in Variablen. Was jemand eingibt und später wieder braucht (Einträge, Einstellungen), wird zusätzlich in localStorage gesichert und beim Laden gelesen, jeder Zugriff in try/catch: In der Vorschau ist der Speicher gesperrt, dann läuft alles ohne Fehler nur mit den Variablen weiter. Nichts in window.name oder der Adresse ablegen. Kein alert/confirm/prompt. Formulare mit preventDefault.
 - Textkontrast mindestens 4.5:1. Tippflächen am Handy mindestens 44px. Tastaturfokus sichtbar. prefers-reduced-motion beachten.
+- Lange Inhalte verdrängen nichts: Ein großer Betrag wie 10.000,00 €, ein langer Name oder ein Wort ohne Leerzeichen bricht um oder wird gekürzt (overflow-wrap:anywhere, min-width:0), Knöpfe und Zahlen daneben bleiben ganz sichtbar.
 - Kein Text überlappt anderen Text oder wird halb verdeckt, auch nicht durch bewegliche Schildchen, Marken oder Achsenbeschriftungen.
 - Ohne JavaScript-Animation muss aller Inhalt sichtbar sein. Nichts versteckt sich hinter Scroll-Effekten.
 - Beim Schreiben sieht man der Seite beim Entstehen zu. Deshalb: im <head> nur Farben, Schrift und das Grundgerüst (kurz), dann Abschnitt für Abschnitt von oben nach unten, jeder mit seinem eigenen <style> direkt davor. Der Anfangszustand steht fertig als HTML da, JavaScript kommt ganz am Ende und übernimmt ihn nur. Nie erst leere Behälter, die ein Skript füllt.
@@ -139,12 +140,15 @@ FREI.design = `Das wird ein DESIGN zum Ansehen: ein einziges Blatt (Plakat, Kart
 - Ein festes Format, das zum Auftrag passt (hoch, quer oder quadratisch). Das Blatt passt am Desktop und am Handy ganz in den Bildschirm, mit ruhigem Rand darum. Nichts scrollt.
 - Kein Menü, keine Knöpfe, keine Abschnitte. Höchstens ein unauffälliger Umschalter zwischen Fassungen, wenn der Auftrag Varianten verlangt.
 - Komposition wie gedruckt: eine klare Hauptsache, bewusste Anschnitte, Spannung zwischen groß und klein. Schrift ist Bild. Wenige Farben.
-- Nur der Text, der auf so ein Blatt gehört (wer, was, wann, wo). Die dunkle Fassung ist eine zweite Farbstellung desselben Blatts.`;
+- Nur der Text, der auf so ein Blatt gehört (wer, was, wann, wo). Die dunkle Fassung ist eine zweite Farbstellung desselben Blatts.
+- Datum, Uhrzeit, Ort, Namen, Preise und Kontakt stehen nur so da, wie der Auftrag sie nennt. Fehlt eine Angabe, steht an ihrer Stelle ein deutlich markierter Platzhalter in eckigen Klammern wie [DATUM] oder [ORT], sauber gesetzt wie der echte Text, nie etwas Erfundenes.
+- Das Blatt lässt sich drucken, wie man es sieht: print-color-adjust:exact und -webkit-print-color-adjust:exact am Blatt, dazu @page{margin:0} und im Druck nur das Blatt ohne Rand darum.`;
 // Gilt für alles, was frei gebaut wird: Das Thema muss man sehen, nicht erst lesen
 const ERKENNBAR = `
 - Das Thema erkennt man im ersten Bildschirm, ohne ein Wort zu lesen. Halte in Gedanken alle Texte zu: Sieht man noch, dass es um genau dieses Thema geht? Ein Kreis kann alles sein, eine große Uhrzeit auch.
 - Das leistet entweder ein echtes Foto der Sache oder ein einziges, eindeutiges Zeichen aus dem Fach als ruhige, flächige Geometrie: die Tischtennisplatte von oben mit Mittellinie und Netz, das Spielfeld, die Notenlinien, der Grundriss, das Werkstück im Schnitt. Groß und selbstverständlich, als Teil der Komposition, nicht als Bildchen daneben.
-- Weiterhin keine gezeichneten Menschen, Gesichter, Tiere oder Essen, und kein Sammelsurium aus mehreren Zeichen. Ein Zeichen, konsequent.`;
+- Das Zeichen muss eindeutig sein: Könnte es ohne Text auch etwas anderes sein (ein Dreieck als Segel, Zelt oder Pizzastück), fehlt ihm das eine Merkmal, das es festlegt (Mast und Rumpf), oder es ist das falsche Zeichen.
+- Weiterhin keine gezeichneten Menschen, Gesichter, Tiere oder Essen, und kein Sammelsurium aus mehreren Zeichen. Ein Zeichen, konsequent. Ausnahme: Nennt der Auftrag selbst eine Figur oder ein Tier als Hauptsache (ein Spiel mit einer Katze), darf sie gezeichnet sein, flächig und einfach, ohne Gesichtsausdruck.`;
 for (const k of ['website', 'app', 'spiel', 'design']) FREI[k] += ERKENNBAR;
 const SCHRIFTREGEL = () => `Schriften: Diese Schriften sind mitgeliefert und dürfen ohne @font-face und ohne Einbinden einfach beim Namen genannt werden, immer mit dem Ersatz dahinter:
 - ${SCHRIFT.liste()}
@@ -207,7 +211,7 @@ function createEngine({ ask, inspect, fotos, emit = () => {}, signal, enough = (
 Auftrag:
 ${zitat('auftrag', o.ask)}
 ${bildRegel(o)}Heute ist ${heute()}.
-Ist der Auftrag vage, leg dich auf ein konkretes Produkt mit einem klaren täglichen Nutzen fest, statt alles ein bisschen zu zeigen.
+Ist der Auftrag vage, leg dich auf ein konkretes Produkt mit einem klaren täglichen Nutzen fest, statt alles ein bisschen zu zeigen.${o.frei ? '\nWird es ein design (Plakat, Karte, Einladung): Datum, Uhrzeit, Ort, Namen von Verein, Firma oder Personen, Preise und Kontakt nur so, wie der Auftrag sie nennt. Fehlt eine Angabe, schreib in allen Feldern, auch in den Richtungen, den Platzhalter in eckigen Klammern: [DATUM], [UHRZEIT], [ORT], [NAME]. Nichts davon erfinden.' : ''}
 Hauptgerät: ${o.device === 'phone' ? 'Handy' : 'Desktop'}
 ${fixed ? `Vorgegebener Stil „${fixed.name}“: ${fixed.rule}\nAlle Richtungen bleiben in diesem Stil.` : 'Der Stil ist frei. Nennt der Auftrag selbst Farben oder einen Stil, gilt das.'}
 ${o.recent && o.recent.length ? 'Zuletzt schon verwendet, diesmal deutlich anders: ' + o.recent.map(x => cut(x, 80)).join('; ') : ''}
@@ -228,7 +232,7 @@ ${count > 1 && o.frei ? `Die ${count} Richtungen sind wirklich verschieden: ande
 
 ${o.frei ? 'Mitgelieferte Schriften, höchstens zwei je Richtung, jede Richtung mit einer anderen Hauptschrift:\n- ' + SCHRIFT.liste() + '\nLeg außerdem die Maße fest, die zu diesem Thema passen ("masse"): Eine Seite mit einem einzigen Gedanken hat wenige Wörter und eine riesige Hauptzeile, eine Seite, auf der man Fakten sucht, darf oben mehr zeigen und kleiner setzen.\n' : ''}
 Antworte NUR mit JSON, in dieser Reihenfolge:
-{"verstanden":"ein einfacher Satz ohne Fachwörter: was gebaut wird, für wen und in welchem Stil, höchstens 18 Wörter","titel":"2-4 Wörter","stil":"nur wenn der Auftrag einen Stil nennt: was das konkret für Flächen, Farben, Kanten und Licht heißt, 1-2 Sätze; sonst leer","art":"website | app | spiel${o.frei ? ' | design' : ''}","nutzer":"beginnt mit Für, höchstens 8 Wörter","aufgabe":"das eine Ziel, höchstens 8 Wörter","erster_blick":"was man in den ersten fünf Sekunden sieht, ein Satz",${o.frei ? '"erkennbar":"woran man ohne ein Wort zu lesen sieht, um welches Thema es geht: das Foto oder das eine Zeichen aus dem Fach, konkret",' : ''}"weglassen":["3 naheliegende Dinge, die bewusst fehlen, je 1-3 Wörter"],"abschnitte":["3 bis 5, je eine Aussage"],"pflicht":["2 bis 4 prüfbare Punkte"],${o.frei ? '"masse":{"woerter_oben":"Zahl: höchstens so viele Wörter im ersten Bildschirm, 15 bis 200","h1_px":"Zahl: Mindestgröße der Hauptzeile am Desktop, 32 bis 220"},' : ''}"fotos":["bis zu 3 englische Suchbegriffe für echte Fotos, je 1-3 Wörter, konkret, z. B. barbary macaque; leer, wenn Fotos nicht passen"],"richtungen":[{"name":"1-2 Wörter","idee":"ein Satz, wie es wirkt","aufbau":"erster Bildschirm und Abfolge, Desktop und Handy","farben":"höchstens 4 Hexwerte mit Rolle, hell und dunkel","schrift":"${o.frei ? 'Schriftname(n) aus der Liste mit Ersatz' : 'Systemschrift-Stapel'}, Größen, Gewichte","besonders":"das Einzige, das man sich merkt"}]}
+{"verstanden":"ein einfacher Satz ohne Fachwörter: was gebaut wird, für wen und in welchem Stil, höchstens 18 Wörter","titel":"2-4 Wörter","stil":"nur wenn der Auftrag einen Stil nennt: was das konkret für Flächen, Farben, Kanten und Licht heißt, 1-2 Sätze; sonst leer","art":"website | app | spiel${o.frei ? ' | design' : ''}","nutzer":"beginnt mit Für, höchstens 8 Wörter","aufgabe":"das eine Ziel, höchstens 8 Wörter","erster_blick":"was man in den ersten fünf Sekunden sieht, ein Satz",${o.frei ? '"erkennbar":"woran man ohne ein Wort zu lesen sieht, um welches Thema es geht: das Foto oder das eine Zeichen aus dem Fach, konkret",' : ''}"weglassen":["3 naheliegende Dinge, die bewusst fehlen, je 1-3 Wörter"],"abschnitte":["3 bis 5, je eine Aussage"],"pflicht":["2 bis 4 prüfbare Punkte"],${o.frei ? '"masse":{"woerter_oben":"Zahl: höchstens so viele Wörter im ersten Bildschirm, 15 bis 200","h1_px":"Zahl: Mindestgröße der Hauptzeile am Desktop, 32 bis 220"},' : ''}"fotos":["bis zu 3 englische Suchbegriffe für echte Fotos, je 1-3 Wörter, konkret, z. B. rye bread; leer nur, wenn echte Fotos zum Thema gar nicht passen. Nennt der Auftrag Fotos oder Bilder, oder geht es um einen Ort, ein Handwerk, Essen, Sport oder Natur: immer 2-3 Begriffe"],"richtungen":[{"name":"1-2 Wörter","idee":"ein Satz, wie es wirkt","aufbau":"erster Bildschirm und Abfolge, Desktop und Handy","farben":"höchstens 4 Hexwerte mit Rolle, hell und dunkel","schrift":"${o.frei ? 'Schriftname(n) aus der Liste mit Ersatz' : 'Systemschrift-Stapel'}, Größen, Gewichte","besonders":"das Einzige, das man sich merkt"}]}
 Genau ${count} Richtung${count > 1 ? 'en' : ''}.`;
     let letzte = ''; const zeigen = t => { const x = teilPlan(t), k = JSON.stringify(x); if (k !== letzte) { letzte = k; say('planung', { plan: x }); } };
     for (let i = 0; i < 2; i++) {
@@ -240,7 +244,10 @@ Genau ${count} Richtung${count > 1 ? 'en' : ''}.`;
 
   // Echte Fotos suchen und Claude die passenden aussuchen lassen
   async function fotosDazu(o, p) {
-    if (!fotos || o.fotos === false || !Array.isArray(p.fotos) || !p.fotos.length || (o.bilder || []).length >= 3 || art === 'spiel') return;
+    if (!fotos || o.fotos === false || (o.bilder || []).length >= 3 || art === 'spiel') return;
+    if ((!Array.isArray(p.fotos) || !p.fotos.length) && /\b(fotos?|photos?|bild(er|ern)?)\b/i.test(o.ask || '')) { // Auftrag will Fotos, der Plan nennt keine Suche
+      try { const j = parseJson(await call(`Nenne 3 englische Suchbegriffe für echte Fotos zu diesem Auftrag, je 1-3 Wörter, konkret (Dinge, die man fotografieren kann).\nAuftrag:\n${zitat('auftrag', o.ask)}\nAntworte NUR mit JSON: {"fotos":["..."]}`, { effort: 'low' })); p.fotos = j && Array.isArray(j.fotos) ? j.fotos : []; } catch (x) { if (x && x.aborted) throw x; } }
+    if (!Array.isArray(p.fotos) || !p.fotos.length) return;
     const s = p.fotos.map(x => cut(x, 50)).filter(Boolean).slice(0, 3); if (!s.length) return;
     say('fotosuche', { suchen: s }); let f = []; try { f = await fotos(s); } catch (e) {} stop(); if (!f.length) return say('fotos', { bilder: [] });
     say('fotosuche', { suchen: s, funde: f.map(b => b.data) });
@@ -269,7 +276,7 @@ Muss nachweisbar klappen: ${JSON.stringify(p.pflicht || [])}
 Gestaltung „${r.name}“ (konsequent durchziehen):
 ${JSON.stringify(r)}${STYLES[o.style] ? '\nStilregeln: ' + STYLES[o.style].rule : ''}
 
-${regeln()}
+${regeln()}${frei && art === 'design' ? '\nSteht in der Planung oben doch ein erfundenes Datum, ein Ort oder ein Name, der nicht im Auftrag steht: Der Platzhalter in eckigen Klammern gilt, nicht die Planung.' : ''}
 ${bildRegel(o)}
 Antworte NUR mit dem HTML-Dokument.`;
 
@@ -277,7 +284,7 @@ Antworte NUR mit dem HTML-Dokument.`;
   const facts = rep => rep.issues.length ? rep.issues.map(i => '- ' + (i.hard ? '[schwer] ' : '') + i.text).join('\n') : '- keine';
 
   async function judge(o, p, cands) {
-    const t = await call(`Du bist ein strenger Design-Direktor. Bewerte ${cands.length > 1 ? 'diese Entwürfe anhand der Bildschirmfotos' : 'diesen Entwurf anhand der Bildschirmfotos'}.
+    const t = await call(`Du bist ein strenger Design-Direktor. Bewerte ${cands.length > 1 ? 'diese Entwürfe anhand der Bildschirmfotos' : 'diesen Entwurf anhand der Bildschirmfotos'}.${frei ? '\nPlatzhalter in eckigen Klammern wie [DATUM] oder [TELEFON] sind gewollt und kein Mangel.' + (art === 'design' ? ' Nennt das Blatt dagegen ein Datum, eine Uhrzeit, einen Ort oder einen Namen, der nicht im Auftrag steht, ist das erfunden: Nenne es als Fehler und zieh dafür 10 Punkte ab.' : '') : ''}
 Auftrag:
 ${zitat('auftrag', o.ask)}
 So ist er gemeint: ${p.verstanden || 'wie im Auftrag beschrieben'}${stil ? '\nGewünschter Stil: ' + stil + ' Ist er nicht auf den ersten Blick zu erkennen: höchstens 45 Punkte.' : ''}
@@ -372,7 +379,7 @@ Antworte NUR mit JSON: {"entwuerfe":[{"nr":1,"punkte":0,"grund":"ein kurzer Satz
       say('repair', { round: 1, issues: rep.issues.length });
       const known = new Set(before.issues.map(i => i.text)), fresh = rep.issues.filter(i => !known.has(i.text));
       try {
-        const h2 = await change(html, `Die letzte Änderung hat Fehler erzeugt. Behebe sie, ohne die Änderung zurückzunehmen. Der Wunsch war:\n${zitat('wunsch', o.wish)}\n${facts({ issues: fresh.length ? fresh : rep.issues })}`);
+        const h2 = await change(html, `Die letzte Änderung hat Fehler erzeugt. Behebe sie, ohne die Änderung zurückzunehmen. Ändere sonst nichts, auch keine Schriftgrößen, die mit dem Fehler nichts zu tun haben. Der Wunsch war:\n${zitat('wunsch', o.wish)}\n${facts({ issues: fresh.length ? fresh : rep.issues })}`);
         const r2 = await look(o, h2, on); if (r2.score >= rep.score) { html = h2; rep = r2; on({ part: h2 }); }
       } catch (e) { if (e && e.aborted) throw e; }
     }
