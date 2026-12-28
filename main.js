@@ -3,7 +3,7 @@ const path = require('path'), fs = require('fs');
 const { runClaude } = require('./runner');
 const { createEngine, SYSTEM } = require('./engine');
 const { einbetten, daten: schriftDaten } = require('./schriften');
-const { inspect } = require('./inspector'), { fotos } = require('./fotos'), { abschotten, eigene } = require('./schutz'), { createOnline } = require('./online');
+const { inspect } = require('./inspector'), { fotos } = require('./fotos'), { abschotten, eigene } = require('./schutz'), { createOnline } = require('./online'), { createTurbo } = require('./turbo');
 
 const runs = new Map();
 let win, sysFile, workDir, stateFile, updater = null, updating = false;
@@ -58,6 +58,7 @@ function testen() {
   win.webContents.once('did-finish-load', () => setTimeout(async () => {
     try {
       require('electron-updater'); // fehlt er, könnte sich die App nie wieder selbst aktualisieren
+      new (require('@anthropic-ai/sdk').Anthropic)({ apiKey: 'test' }); // Turbo
       const ok = await win.webContents.executeJavaScript("!!(window.bauer && window.bauer.make && document.getElementById('secApp') && !document.getElementById('secApp').hidden)");
       const { inspect } = require('./inspector'), r = await inspect('<!DOCTYPE html><html><head></head><body><h1>Selbsttest der Prüfung</h1></body></html>');
       if (!ok) fehler.push('Oberfläche ist nicht vollständig gestartet');
@@ -67,8 +68,8 @@ function testen() {
   }, 1500));
 }
 
-// Schlüssel für Vercel: Windows verschlüsselt ihn für das eigene Benutzerkonto. Die Oberfläche bekommt ihn nie zu sehen.
-function onlineAblage(datei) {
+// Schlüssel für Vercel und die Claude-API: Windows verschlüsselt sie für das eigene Benutzerkonto. Die Oberfläche bekommt sie nie zu sehen.
+function ablage(datei) {
   return {
     laden: () => { try { return JSON.parse(safeStorage.decryptString(fs.readFileSync(datei))); } catch (e) { return null; } },
     sichern: x => { if (!x) return fs.rmSync(datei, { force: true });
@@ -99,7 +100,7 @@ function setupUpdater() {
 }
 
 app.whenReady().then(() => {
-  const dir = app.getPath('userData');
+  const dir = app.getPath('userData'), turbo = createTurbo(ablage(path.join(dir, 'turbo.bin')));
   workDir = path.join(dir, 'arbeitsordner'); fs.mkdirSync(workDir, { recursive: true });
   sysFile = path.join(dir, 'system-prompt.txt'); fs.writeFileSync(sysFile, SYSTEM, 'utf8');
   stateFile = path.join(dir, 'fenster.json');
@@ -113,9 +114,11 @@ app.whenReady().then(() => {
     let genug = false; const ac = new AbortController(), kids = new Set(), model = String(opts.model || '');
     runs.set(id, { kill: () => { ac.abort(); kids.forEach(k => k.kill()); }, enough: () => { genug = true; kids.forEach(k => k.kill()); } });
     const emit = m => { if (!e.sender.isDestroyed()) e.sender.send('bauer:event', { id, m }); };
-    const ask = async o => { const r = runClaude(Object.assign({ model, sysFile, cwd: workDir, onModel: name => emit({ stage: 'model', name }) }, o)); kids.add(r); try { return await r.promise; } finally { kids.delete(r); } };
+    const normal = o => runClaude(Object.assign({ model, sysFile, cwd: workDir, onModel: name => emit({ stage: 'model', name }) }, o));
+    const tb = opts.turbo === true ? turbo.bau({ ersatz: normal, melden: x => emit({ stage: 'turbo', usd: x.usd, grund: x.grund }) }) : null;
+    const ask = async o => { const r = tb ? tb.start(Object.assign({ onModel: name => emit({ stage: 'model', name }) }, o)) : normal(o); kids.add(r); try { return await r.promise; } finally { kids.delete(r); } };
     const balken = v => { if (win && !win.isDestroyed()) win.setProgressBar(v); }; balken(2);
-    try { const eng = createEngine({ ask, inspect: (h, on) => inspect(einbetten(h), ac.signal, on), fotos: s => fotos(s, ac.signal), emit, signal: ac.signal, enough: () => genug }); const r = await (kind === 'edit' ? eng.edit(opts) : eng.build(opts)); melden(kind === 'edit' ? 'Änderung ist fertig' : '„' + r.best.name + '“ ist fertig', String(opts.wish || opts.ask || '').slice(0, 120)); return r; }
+    try { const eng = createEngine({ ask, inspect: (h, on) => inspect(einbetten(h), ac.signal, on), fotos: s => fotos(s, ac.signal), emit, signal: ac.signal, enough: () => genug }); const r = await (kind === 'edit' ? eng.edit(opts) : eng.build(opts)); if (tb) r.turbo = { usd: tb.kosten(), grund: tb.grund() }; melden(kind === 'edit' ? 'Änderung ist fertig' : '„' + r.best.name + '“ ist fertig', String(opts.wish || opts.ask || '').slice(0, 120)); return r; }
     catch (x) { if (!ac.signal.aborted) melden('Das hat nicht geklappt', (x && x.message) || ''); return { error: (x && x.message) || 'Das hat nicht geklappt.', aborted: ac.signal.aborted }; }
     finally { ac.abort(); runs.delete(id); balken(-1); }
   });
@@ -128,8 +131,9 @@ app.whenReady().then(() => {
     if (r.canceled || !r.filePath) return {};
     try { await fs.promises.writeFile(r.filePath, String(html), 'utf8'); return { file: path.basename(r.filePath) }; } catch (x) { return { error: 'Speichern hat nicht geklappt: ' + (x.code || x.message) }; }
   });
-  const online = createOnline(Object.assign({ fetch }, onlineAblage(path.join(dir, 'vercel.bin'))));
+  const online = createOnline(Object.assign({ fetch }, ablage(path.join(dir, 'vercel.bin'))));
   for (const k of ['status', 'verbinden', 'trennen', 'hoch', 'weg']) ipcMain.handle('bauer:online:' + k, (e, x) => online[k](x));
+  for (const k of ['status', 'verbinden', 'trennen', 'grenze']) ipcMain.handle('bauer:turbo:' + k, (e, x) => turbo[k](x));
   ipcMain.handle('bauer:info', () => ({ version: app.getVersion(), updates: app.isPackaged }));
   ipcMain.on('bauer:checkUpdate', () => { if (updater) updater.checkForUpdates().catch(() => {}); else send('bauer:update', { state: 'error', message: 'Updates gibt es nur in der installierten App.' }); });
   ipcMain.on('bauer:installUpdate', () => { if (updater) { updating = true; saveState(); updater.quitAndInstall(true, true); } });

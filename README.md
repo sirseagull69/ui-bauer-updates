@@ -1,6 +1,6 @@
 # Gnista Builder (UI-Bauer)
 
-Beschreib eine Oberfläche, die App baut sie. Gebaut wird über das installierte Claude Code (`claude -p`), ein API-Schlüssel ist nicht nötig.
+Beschreib eine Oberfläche, die App baut sie. Gebaut wird über das installierte Claude Code (`claude -p`), ein API-Schlüssel ist nicht nötig. Wer API-Guthaben hat, kann damit im Turbo bauen.
 
 ## Installieren
 Unter **Releases** die neueste `UI-Bauer-Setup-x.y.z.exe` laden und ausführen. Windows warnt, weil die App nicht signiert ist: „Weitere Informationen“, dann „Trotzdem ausführen“.
@@ -35,6 +35,8 @@ Voraussetzung: Claude Code ist installiert und angemeldet (`claude -p "Sag Hallo
 
 **Online stellen:** Lädt die fertige Seite zu Vercel hoch. Öffnen kann sie nur, wer bei Vercel mit deinem Konto angemeldet ist (Vercel Authentication, All Deployments). Ohne bestätigten Schutz geht nichts hoch. Den Schlüssel gibst du einmal ein, Windows verschlüsselt ihn.
 
+**Turbo:** Mit eigenem API-Schlüssel (Einstellungen, Turbo) schreibt Opus 5.5 im schnellen Modus der Claude-API, bezahlt mit API-Guthaben. Opus 5.6 hat dort noch keinen schnellen Modus. Die App zeigt die Kosten je Bau, hält bei der gewählten Grenze an und nimmt für jeden Schritt, der nicht schnell geht, das normale Claude Code. Den Schlüssel verschlüsselt Windows, die Oberfläche bekommt ihn nach dem Eintragen nie zurück.
+
 **Stelle anklicken:** Element in der Vorschau wählen, dann betrifft der nächste Wunsch genau diese Stelle.
 
 Claude Code läuft dabei ohne persönliche Notizen (CLAUDE.md, Gedächtnis), Erweiterungen und Werkzeuge. Meldet es beim Start doch Werkzeuge, bricht die App ab. Gebaute Seiten kommen weder in der Prüfung noch in der Vorschau ins Netz.
@@ -51,6 +53,7 @@ Claude Code läuft dabei ohne persönliche Notizen (CLAUDE.md, Gedächtnis), Erw
 - `schutz.js` sperrt das Netz für die Vorschau und hält das Fenster bei der eigenen Oberfläche
 - `index.html` Oberfläche (dieselbe Datei läuft auch als Artifact in Claude)
 - `online.js` Hochladen zu Vercel, nur für den Besitzer sichtbar
+- `turbo.js` schneller Modus über die Claude-API, mit Kosten und Grenze
 - `main.js` Fenster, Auto-Update
 - `runner.js` ruft Claude Code auf und liest die Antwort als Stream
 - `preload.js` Brücke zwischen Oberfläche und App

@@ -1,0 +1,100 @@
+// Turbo: baut über die Claude-API im schnellen Modus und bezahlt mit API-Guthaben. Kennt Electron nicht: Ablage und fetch werden hereingereicht.
+// Regel: Geht ein Schritt nicht schnell (Guthaben leer, Grenze erreicht, Störung), macht ihn das normale Claude Code ohne Guthaben.
+const { SYSTEM } = require('./engine');
+// Opus 5.6 hat über die Claude-API keinen schnellen Modus, Opus 5.5 schon (Stand Dezember 2026).
+const MODELL = 'claude-opus-5-5';
+const PREIS = { fast: [8, 40], standard: [4, 20] }; // Dollar je Million Tokens, rein und raus
+const GRENZEN = [25, 50, 100], STILL = 4 * 60 * 1000;
+const kosten = (rein, raus, tempo) => { const p = PREIS[tempo] || PREIS.fast; return (rein * p[0] + raus * p[1]) / 1e6; };
+
+// art „aus“: für den Rest dieses Baus nicht noch einmal probieren
+function deuten(A, e) {
+  const t = String((e && e.message) || '');
+  if (e instanceof A.AuthenticationError) return { aus: true, text: 'Anthropic kennt diesen Schlüssel nicht mehr oder er wurde gelöscht.' };
+  if (/credit balance|billing|purchase credits|usage limits?\b/i.test(t)) return { aus: true, text: 'Das API-Guthaben ist aufgebraucht, abgelaufen oder gesperrt.' };
+  if (e instanceof A.PermissionDeniedError || e instanceof A.NotFoundError || (e instanceof A.BadRequestError && /speed|fast/i.test(t))) return { aus: true, text: 'Der schnelle Modus ist für dieses API-Konto nicht freigeschaltet.' };
+  if (e instanceof A.RateLimitError) return { text: 'Der schnelle Modus ist gerade ausgelastet oder für dieses Konto noch nicht frei.' };
+  if (e instanceof A.APIConnectionError) return { text: 'Anthropic ist gerade nicht erreichbar.' };
+  return { text: 'Die Claude-API meldet einen Fehler' + (e && e.status ? ' (' + e.status + ')' : '') + '.' };
+}
+
+// laden() liefert { key, summe, grenze } oder null, sichern(x) legt es verschlüsselt ab, sichern(null) löscht es
+function createTurbo({ laden, sichern, fetch, still = STILL }) {
+  const sdk = () => require('@anthropic-ai/sdk');
+  // Alles ausdrücklich gesetzt: Umgebungsvariablen dürfen weder Adresse noch Anmeldung ändern, und nichts wird protokolliert
+  const client = key => new (sdk().Anthropic)({ apiKey: key, authToken: null, baseURL: 'https://api.anthropic.com', logLevel: 'off', maxRetries: 2, timeout: 10 * 60 * 1000, ...(fetch ? { fetch } : {}) });
+  const buchen = usd => { const s = laden(); if (!s || !(usd > 0)) return; try { sichern(Object.assign(s, { summe: (s.summe || 0) + usd })); } catch (e) {} };
+  const voll = s => (s.summe || 0) >= (s.grenze || 100);
+  const sicher = f => async x => { try { return await f(x); } catch (e) { return { error: e && e.klar ? e.message : deuten(sdk(), e).text }; } };
+  const fehler = t => Object.assign(new Error(t), { klar: true });
+
+  // Eine Anfrage im schnellen Modus. Bucht auch Abgebrochenes, denn Geschriebenes kostet.
+  async function schnell(key, o, signal) {
+    let text = '', rein = 0, raus = 0, tempo = 'fast', wache, tot = false;
+    const ac = new AbortController(), ab = () => ac.abort(); if (signal.aborted) ab(); signal.addEventListener('abort', ab);
+    const lebt = () => { clearTimeout(wache); wache = setTimeout(() => { tot = true; ab(); }, still); }; lebt();
+    const zahl = u => { if (!u) return; rein = Math.max(rein, (u.input_tokens || 0) + (u.cache_creation_input_tokens || 0) + (u.cache_read_input_tokens || 0)); raus = Math.max(raus, u.output_tokens || 0); if (u.speed) tempo = u.speed; };
+    try {
+      const stream = client(key).messages.stream({
+        model: MODELL, speed: 'fast', max_tokens: 64000, system: SYSTEM,
+        thinking: { type: 'adaptive', display: 'summarized' }, output_config: { effort: o.effort || 'medium' },
+        messages: [{ role: 'user', content: [{ type: 'text', text: o.input }].concat(...(o.images || []).map(p => [{ type: 'text', text: p.label }, { type: 'image', source: { type: 'base64', media_type: p.type || 'image/jpeg', data: p.data } }])) }]
+      }, { signal: ac.signal });
+      for await (const ev of stream) {
+        lebt();
+        if (ev.type === 'message_start') zahl(ev.message.usage);
+        else if (ev.type === 'message_delta') { zahl(ev.usage); if (ev.delta.stop_reason === 'refusal') throw fehler('Opus 5.5 hat diesen Schritt abgelehnt.'); }
+        if (ev.type === 'content_block_delta' && ev.delta.type === 'text_delta') { text += ev.delta.text; o.onText && o.onText(text); }
+        else if (!text && o.onThink) o.onThink();
+      }
+      if (!text) throw fehler('Die Claude-API hat nichts geantwortet.');
+      return { text };
+    } catch (e) { if (tot) throw fehler('Die Claude-API hat zu lange nichts gemeldet.'); throw e; }
+    finally { clearTimeout(wache); signal.removeEventListener('abort', ab); const usd = kosten(rein, Math.max(raus, ac.signal.aborted ? Math.ceil(text.length / 3) : 0), tempo); buchen(usd); if (o.onKosten) o.onKosten(usd); }
+  }
+
+  // Für einen Bau: liefert start(o) mit derselben Form wie runClaude, also { promise, kill }.
+  // ersatz(o) startet das normale Claude Code. melden({ usd, grund }) sagt, was der Bau bisher kostet und ob Turbo ausfiel.
+  function bau({ ersatz, melden = () => {} }) {
+    let usd = 0, aus = false, grund = '';
+    const start = o => {
+      const ac = new AbortController(); let anders = null;
+      const normal = () => { melden({ usd, grund }); anders = ersatz(o); return anders.promise; };
+      const promise = (async () => {
+        const s = laden();
+        if (!aus && !(s && s.key)) { aus = true; grund = 'Es ist kein API-Schlüssel gespeichert.'; }
+        if (!aus && voll(s)) { aus = true; grund = 'Deine Turbo-Grenze von ' + (s.grenze || 100) + ' $ ist erreicht.'; }
+        if (aus) return normal();
+        try {
+          if (o.onModel) o.onModel(MODELL);
+          return await schnell(s.key, Object.assign({}, o, { onKosten: x => { usd += x; melden({ usd, grund }); } }), ac.signal);
+        } catch (e) {
+          if (ac.signal.aborted) return { error: 'Abgebrochen.', aborted: true };
+          const d = e && e.klar ? { text: e.message } : deuten(sdk(), e); grund = d.text; if (d.aus) aus = true;
+          return normal();
+        }
+      })();
+      return { promise, kill: () => { ac.abort(); if (anders) anders.kill(); } };
+    };
+    return { start, kosten: () => usd, grund: () => grund };
+  }
+
+  return {
+    bau,
+    status: () => { const s = laden() || {}; return { verbunden: !!s.key, summe: s.summe || 0, grenze: s.grenze || 100, grenzen: GRENZEN }; },
+    // Eine winzige echte Anfrage: zeigt sofort, ob Schlüssel, Guthaben und schneller Modus gehen. Kostet weit unter einem Cent.
+    verbinden: sicher(async key => {
+      key = String(key || '').trim();
+      if (/^sk-ant-admin/.test(key)) throw fehler('Das ist ein Admin-Schlüssel. Erstell bitte einen normalen API-Schlüssel.');
+      if (!/^sk-ant-api\d\d-[\w-]{20,300}$/.test(key)) throw fehler('Das sieht nicht nach einem API-Schlüssel von Anthropic aus. Er beginnt mit „sk-ant-api“.');
+      const r = await client(key).messages.create({ model: MODELL, speed: 'fast', max_tokens: 16, output_config: { effort: 'low' }, messages: [{ role: 'user', content: 'Hallo' }] });
+      if (r.usage.speed !== 'fast') throw fehler('Der schnelle Modus ist für dieses API-Konto nicht freigeschaltet.');
+      const alt = laden() || {};
+      sichern({ key, summe: (alt.summe || 0) + kosten(r.usage.input_tokens, r.usage.output_tokens, 'fast'), grenze: alt.grenze || 100 }); return {};
+    }),
+    // Die bisherigen Ausgaben bleiben gemerkt, sonst wäre die Grenze mit Trennen umgangen
+    trennen: sicher(async () => { const s = laden(); sichern(s && s.summe ? { summe: s.summe, grenze: s.grenze } : null); return {}; }),
+    grenze: sicher(async n => { n = Number(n); const s = laden(); if (!s || !GRENZEN.includes(n)) throw fehler('Diese Grenze gibt es nicht.'); sichern(Object.assign(s, { grenze: n })); return {}; })
+  };
+}
+module.exports = { createTurbo, kosten, MODELL };

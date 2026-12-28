@@ -66,7 +66,7 @@ form.zieh{outline:3px dashed var(--p);outline-offset:4px}#frame.zeig{outline:4px
 form{position:sticky;bottom:14px;z-index:6;padding:12px;border-radius:40px;background:var(--flaeche);box-shadow:var(--schatten)}.in{display:flex;align-items:center;gap:10px}
 #ask{flex:1;min-width:0;height:64px;max-height:184px;padding:18px 24px;border:0;border-radius:32px;background:var(--feld);font:inherit;font-size:20px;line-height:28px;letter-spacing:inherit;color:inherit;outline:0;resize:none;overflow:hidden}#ask:focus{box-shadow:inset 0 0 0 3px var(--p)}#ask::placeholder{color:var(--mu);opacity:1;white-space:nowrap}
 #go{flex:none;width:64px;height:64px;border-radius:50%;background:var(--p);color:#fff;display:grid;place-items:center;transition:border-radius .3s var(--weich),background .2s}#go:hover{background:var(--glut-dunkel);border-radius:22px}#go.ruht{background:var(--ink)}#go.ruht:hover{background:#000}#go svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
-.opts{display:flex;flex-wrap:wrap;gap:5px}form>.opts{gap:6px 10px;padding:10px 0 0}#cZus{margin-right:auto}.pill,.sel{min-height:44px;padding:0 16px;border-radius:22px;background:none;font-weight:560;font-size:16px;border:0;transition:background .25s,color .25s}.pill{display:inline-flex;align-items:center;gap:8px}.pill:hover,.sel:hover{background-color:var(--creme)}.pill svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round}#zeigen[aria-pressed=true]{background:var(--indigo-hell)}
+.opts{display:flex;flex-wrap:wrap;gap:5px}form>.opts{gap:6px 10px;padding:10px 0 0}#cZus{margin-right:auto}.pill,.sel{min-height:44px;padding:0 16px;border-radius:22px;background:none;font-weight:560;font-size:16px;border:0;transition:background .25s,color .25s}.pill{display:inline-flex;align-items:center;gap:8px}.pill:hover,.sel:hover{background-color:var(--creme)}.pill svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round}#turbo[aria-pressed=true],#zeigen[aria-pressed=true]{background:var(--indigo-hell)}
 .seg{flex-wrap:nowrap;gap:0;padding:3px;border-radius:25px;background:var(--creme)}.seg .pill{min-height:38px;border-radius:19px;color:var(--mu)}.seg .pill[aria-pressed=true]{background:var(--flaeche);color:var(--ink)}
 .sel{appearance:none;padding-right:40px;cursor:pointer;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23231512' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") right 14px center/18px no-repeat}
 /* Einstellungen */
@@ -107,10 +107,10 @@ form{position:sticky;bottom:14px;z-index:6;padding:12px;border-radius:40px;backg
       <div class="acts zl" id="acts"><button id="big" type="button">Groß ansehen</button><button id="undo" type="button" hidden>Rückgängig</button><button id="copy" type="button">Code kopieren</button><button id="save" type="button" hidden>Speichern</button><button id="again" type="button">Neuer Versuch</button></div>
       <div id="msg" role="status" aria-live="polite"></div></div></section>
   <form id="f"><div id="anhang" hidden></div><div class="in"><textarea id="ask" rows="1" aria-label="Beschreibe die Oberfläche" autocomplete="off" spellcheck="false"></textarea><button id="go" type="submit" aria-label="Bauen"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="goIcon" d="M12 19V5M6 11l6-6 6 6"/></svg></button></div>
-    <input id="datei" type="file" accept="image/*" multiple hidden><div class="opts" id="optRow"><span class="opts" id="cZus" hidden><button class="pill" id="bildDazu" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Bilder dazu</button><button class="pill" id="zeigen" type="button" aria-pressed="false" hidden>Stelle anklicken</button></span><span class="opts" id="cPro" hidden><select class="sel" id="selStyle" aria-label="Stilrichtung"></select><select class="sel" id="selMode" aria-label="Gründlichkeit"><option value="strong">Stark: 3 Entwürfe</option><option value="fast">Schnell: 1 Entwurf</option></select></span><span id="cDev" class="opts seg" role="group" aria-label="Gerät"></span><span id="cTheme" class="opts seg" role="group" aria-label="Hell oder Dunkel"></span></div></form>
+    <input id="datei" type="file" accept="image/*" multiple hidden><div class="opts" id="optRow"><span class="opts" id="cZus" hidden><button class="pill" id="bildDazu" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Bilder dazu</button><button class="pill" id="turbo" type="button" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg>Turbo</button><button class="pill" id="zeigen" type="button" aria-pressed="false" hidden>Stelle anklicken</button></span><span class="opts" id="cPro" hidden><select class="sel" id="selStyle" aria-label="Stilrichtung"></select><select class="sel" id="selMode" aria-label="Gründlichkeit"><option value="strong">Stark: 3 Entwürfe</option><option value="fast">Schnell: 1 Entwurf</option></select></span><span id="cDev" class="opts seg" role="group" aria-label="Gerät"></span><span id="cTheme" class="opts seg" role="group" aria-label="Hell oder Dunkel"></span></div></form>
 </main>
 <main id="vSet" hidden><div class="scol" id="einst">
-  <nav aria-label="Bereiche"><h1>Einstellungen</h1><ol id="sNav"><li><button type="button" data-s="secBau">Bauen<small></small></button></li><li><button type="button" data-s="secVer">Verlauf<small></small></button></li><li hidden><button type="button" data-s="secOnl">Online stellen<small></small></button></li><li><button type="button" data-s="secAll">App<small></small></button></li></ol><p>Änderungen gelten sofort.</p></nav><div class="secs">
+  <nav aria-label="Bereiche"><h1>Einstellungen</h1><ol id="sNav"><li><button type="button" data-s="secBau">Bauen<small></small></button></li><li><button type="button" data-s="secVer">Verlauf<small></small></button></li><li hidden><button type="button" data-s="secOnl">Online stellen<small></small></button></li><li hidden><button type="button" data-s="secTur">Turbo<small></small></button></li><li><button type="button" data-s="secAll">App<small></small></button></li></ol><p>Änderungen gelten sofort.</p></nav><div class="secs">
   <section class="sec" id="secBau"><button class="kn hell zur" type="button">Alle Einstellungen</button><h2>Bauen</h2><div class="karte"><details class="wert" name="wert" id="sDev"><summary><span>Gerät<small>Wofür zuerst gebaut wird.</small></span><b></b></summary><div class="wahl"></div></details>
     <details class="wert" name="wert" id="sModel" hidden><summary><span>Modell<small>Automatisch nimmt Opus, bei „Schnell“ Sonnet.</small></span><b></b></summary><div class="wahl"></div></details>
     <details class="wert" name="wert" id="sCode"><summary><span>Code-Format<small>Gilt für „Code kopieren“.</small></span><b></b></summary><div class="wahl"></div></details>
@@ -120,6 +120,10 @@ form{position:sticky;bottom:14px;z-index:6;padding:12px;border-radius:40px;backg
   <section class="sec" id="secOnl"><button class="kn hell zur" type="button">Alle Einstellungen</button><h2>Online stellen</h2><div class="karte"><details class="wert" name="wert" id="onlNeu"><summary><span>Schlüssel von Vercel<small id="onlS"></small></span><b></b></summary><div class="wahl"><label class="feld"><input id="onlF" type="password" autocomplete="off" spellcheck="false" aria-label="Schlüssel von Vercel"></label><button class="kn" id="onlOk" type="button">Speichern</button></div></details>
     <div class="rw" id="rwAlle"><span>Deine Seiten</span><button class="kn" id="onlAlle" type="button">Bei Vercel ansehen</button></div>
     <div class="rw" id="rwWeg"><span>Verbindung trennen<small>Löscht den Schlüssel von diesem PC.</small></span><button class="kn" id="onlWeg" type="button">Zum Trennen halten</button></div></div></section>
+  <section class="sec" id="secTur"><button class="kn hell zur" type="button">Alle Einstellungen</button><h2>Turbo</h2><div class="karte"><div class="rw" id="rwTur"><span>Mit Turbo bauen<small>Schneller mit Opus 5.5, bezahlt mit deinem API-Guthaben. Aus heißt: wie immer, ohne Guthaben.</small></span><button class="sw" id="swTur" type="button" aria-label="Mit Turbo bauen"><i></i></button></div>
+    <details class="wert" name="wert" id="turNeu"><summary><span>API-Schlüssel<small id="turS"></small></span><b></b></summary><div class="wahl"><label class="feld"><input id="turF" type="password" autocomplete="off" spellcheck="false" aria-label="API-Schlüssel von Anthropic"></label><button class="kn" id="turOk" type="button">Speichern</button><button class="kn" id="turHol" type="button">Schlüssel bei Anthropic holen</button></div></details>
+    <details class="wert" name="wert" id="turMax"><summary><span>Grenze<small id="turSum"></small></span><b></b></summary><div class="wahl"></div></details>
+    <div class="rw" id="rwTurWeg"><span>Schlüssel löschen<small>Er verschwindet von diesem PC.</small></span><button class="kn" id="turWeg" type="button">Zum Löschen halten</button></div></div></section>
   <section class="sec" id="secAll"><button class="kn hell zur" type="button">Alle Einstellungen</button><h2>App</h2><div class="karte"><details class="wert" name="wert" id="sTheme"><summary><span>Vorschau<small>So öffnen sich fertige Seiten.</small></span><b></b></summary><div class="wahl"></div></details>
     <details class="wert" name="wert" id="sWelt"><summary><span>Farben am Start<small>Im Wechsel zeigt jeder Start andere.</small></span><b></b></summary><div class="wahl"></div></details>
     <div class="rw"><span>Animationen</span><button class="sw" id="swAnim" type="button" aria-label="Animationen"><i></i></button></div>
@@ -178,6 +182,9 @@ const MODELLE = [['claude-opus-5-6','Opus 5.6'],['claude-opus-5-5','Opus 5.5'],[
 const eigenesModell = () => (MODELLE.find(m => m[0] === D.set.model) || (D.set.model === 'sonnet' ? MODELLE[2] : ['']))[0];
 const modellId = () => eigenesModell() || MODELLE[0][0];
 const PRO = !!(window.bauer && window.bauer.make);
+// Turbo: schneller Modus über die Claude-API, bezahlt mit Guthaben. Der Schlüssel liegt nur im Hauptprozess.
+const TUR = window.bauer && window.bauer.turbo, TURBO = {da:false}; let turboStand = null;
+const turboAn = () => TURBO.da && D.set.turbo === true, dollar = n => !n ? '0 $' : n < .01 ? 'unter 0,01 $' : n.toFixed(2).replace('.', ',') + ' $';
 const STAGES = ['Planen','Entwürfe bauen','Im Browser prüfen','Besten auswählen','Nachbessern'], EDITS = ['Ändern','Im Browser prüfen','Nachbessern'];
 const LOOKS = [['auto','Stil: automatisch'],['papier','Druckerei'],['weich','Weich'],['technik','Messgerät'],['laut','Plakat'],['ruhig','Werkbank'],['edel','Vitrine']];
 const canEdit = () => PRO && phase === 'done' && !!build();
@@ -451,7 +458,7 @@ function echt(f, html){ const n = document.createElement('iframe'); n.setAttribu
 const senden = (f, m) => f.rahmen.contentWindow && f.rahmen.contentWindow.postMessage(m, '*');
 function renderGen(){
   $('genug').hidden = !(PRO && !editing && pstep === 4 && window.bauer.enough);
-  { const a = document.createElement('span'), b = document.createElement('b'); a.textContent = a.title = ask; b.textContent = modell ? 'gebaut von ' + schoen(modell) : ''; $('bubble').replaceChildren(a, b); }
+  { const a = document.createElement('span'), b = document.createElement('b'); a.textContent = a.title = ask; b.textContent = modell ? 'gebaut von ' + schoen(modell) + (turboStand ? ', Turbo ' + dollar(turboStand.usd) : '') : ''; $('bubble').replaceChildren(a, b); }
   const names = editing ? EDITS : (PRO ? (D.set.mode === 'fast' ? FAST : STAGES) : ['Planen','Bauen','Feinschliff']), L = $('leiste'); if (L.dataset.n !== names.join()){ L.dataset.n = names.join(); L.textContent = ''; names.forEach(n => { const li = document.createElement('li'); li.textContent = n; L.append(li); }); }
   { const p = names === FAST && pstep === 4 ? 3 : pstep; [...L.children].forEach((li,i) => li.className = i < p ? 'done' : i === p ? 'act' : ''); }
   const sig = lauf + rows.map(x => x.nr + x.name).join('|'); if (sig !== szSig || !figs.length){ szSig = sig; if (rows.length){ haupt = 0; gewaehlt = false; } neueFormen(!rows.length); }
@@ -478,7 +485,7 @@ function render(reload){
   $('go').setAttribute('aria-label', gen ? 'Abbrechen' : done && PRO ? 'Ändern' : 'Bauen'); $('goIcon').setAttribute('d', gen ? 'M7 7h10v10H7z' : 'M12 19V5M6 11l6-6 6 6');
   $('ask').disabled = gen; $('ask').placeholder = gen ? 'Rechts kannst du abbrechen' : done && PRO ? 'Was soll ich daran ändern?' : 'z. B. Terminbuchung für einen Friseursalon';
   chips($('cDev'), DEV, device, v => { device = v; render(true); }); chips($('cTheme'), TH, theme, v => { theme = v; render(true); });
-  $('cPro').hidden = !PRO || !!done; $('cTheme').hidden = !done; $('cZus').hidden = !PRO; $('zeigen').hidden = !done; anhang(); $('selStyle').value = D.set.style || 'auto'; $('selMode').value = D.set.mode || 'strong';
+  $('cPro').hidden = !PRO || !!done; $('cTheme').hidden = !done; $('cZus').hidden = !PRO; $('zeigen').hidden = !done; $('turbo').hidden = !TURBO.da; $('turbo').setAttribute('aria-pressed', turboAn()); $('turbo').title = 'Baut schneller mit Opus 5.5 und bezahlt mit deinem API-Guthaben'; anhang(); $('selStyle').value = D.set.style || 'auto'; $('selMode').value = D.set.mode || 'strong';
   if (gen) renderGen(); if (done){ renderDone(b); rahmenZeigen(b); } $('new').hidden = gen || !done && location.hash !== '#einstellungen';
   $('go').classList.toggle('ruht', !!done && !$('stellen').hidden && !$('ask').value.trim()); /* nur eine Hauptaktion: erst Online stellen, beim Tippen das Ändern */ if (done && reload) show(b.html);
   if (!gen && !done && !hero) hero = requestAnimationFrame(heroLoop);
@@ -491,6 +498,7 @@ function renderDone(b){
   const F = $('facts'); F.textContent = ''; F.hidden = !b.checks;
   if (b.checks){ const add = (t, bad) => { const li = document.createElement('li'); li.textContent = t; if (bad) li.className = 'bad'; F.append(li); }, n = b.issues || [];
     add(n.length ? 'Geprüft auf Desktop und Handy.' : 'Geprüft, keine Mängel.'); F.firstChild.title = b.checks.klicks + (b.checks.klicks === 1 ? ' Klick' : ' Klicks') + ', Desktop, Handy und Dunkel geprüft'; if (n.length){ add(n.length === 1 ? 'Noch offen: ' + klar(n[0]) : 'Noch ' + n.length + ' Mängel offen: ' + n.slice(0,2).map(klar).join('. '), true); const li = F.lastChild, k = document.createElement('button'); li.title = n.map(klar).join('\n'); if (PRO){ k.type = 'button'; k.className = 'kn'; k.textContent = 'Beheben lassen'; k.onclick = () => run('Behebe diese Mängel, ohne sonst etwas zu ändern:\n' + n.map(x => '- ' + x).join('\n'), true, n.length === 1 ? 'Der Mangel wird behoben' : n.length + ' Mängel werden behoben'); li.append(k); } } }
+  if (b.turbo && b.checks) F.firstChild.textContent += ' Turbo: ' + dollar(b.turbo) + '.';
   if (onLauf !== b) onlineZu(); onlineZeigen(b);
   const Q = bilderVon(b).map((id,k) => [BILD.get(id), k + 1]).filter(([x,k]) => x && x.quelle && new RegExp('\\bbild-' + k + '\\.webp').test(b.html)); if (Q.length && b.checks){ const li = F.firstChild; li.textContent += Q.length === 1 ? ' Foto gemeinfrei von Wikimedia Commons.' : ' Fotos gemeinfrei von Wikimedia Commons.'; li.title += '\n' + Q.map(([x]) => [x.name, x.quelle.von, x.quelle.lizenz, x.quelle.seite].filter(Boolean).join(', ')).join('\n'); }
   const A = $('alts'); A.hidden = !(b.alts && b.alts.length);
@@ -502,6 +510,7 @@ function renderDone(b){
 function onEvent(m){
   const i = (editing ? {edit:0, check:1, repair:2} : {plan:0, draft:1, check:2, judge:3, repair:4})[m.stage]; if (i !== undefined){ pstep = i; line = ''; }
   if (m.stage === 'model') modell = m.name;
+  if (m.stage === 'turbo'){ if (m.grund && (!turboStand || !turboStand.grund)) meldung('Turbo pausiert: ' + m.grund + ' Ich baue ohne Guthaben weiter.'); turboStand = m; }
   if (m.stage === 'draft'){ rows = m.drafts; if (rettung) Object.assign(rettung, {art:m.art, stil:m.stil}); }
   if (m.stage === 'planung') plan = Object.assign(plan || {}, m.plan);
   if (m.stage === 'fotosuche') Object.assign(plan = plan || {}, {suchen:m.suchen, funde:(m.funde || []).map(d => 'data:image/jpeg;base64,' + d)});
@@ -516,7 +525,7 @@ function onEvent(m){
 }
 async function make(kind, opts){
   const id = Math.random().toString(36).slice(2); lauf = id; $('genug').disabled = false; $('genug').textContent = 'Reicht mir so'; busy.signal.addEventListener('abort', () => window.bauer.abort(id));
-  const r = await window.bauer.make(id, kind, Object.assign({model:eigenesModell()}, opts), onEvent); if (r.error) throw {message:r.error}; return r;
+  const r = await window.bauer.make(id, kind, Object.assign({model:eigenesModell(), turbo:turboAn()}, opts), onEvent); if (r.error) throw {message:r.error}; if (r.turbo) r.best.turbo = r.turbo.usd; return r;
 }
 // Wertzeile aus dem Gnista Look: zeigt, was gilt, und klappt zum Ändern an Ort und Stelle auf
 function auswahl(el, l, wert, tun){ const w = el.lastElementChild; if (!w.firstChild) l.forEach(x => { const k = document.createElement('button'); k.type = 'button'; k.className = 'pill'; k.textContent = x[1]; w.append(k); }); [...w.children].forEach((k, i) => { k.setAttribute('aria-pressed', l[i][0] === wert); k.onclick = () => tun(l[i][0]); }); el.querySelector('summary b').textContent = (l.find(x => x[0] === wert) || l[0])[1]; }
@@ -541,9 +550,16 @@ function renderSet(){
   if (ONL) ONL.status().then(s => { const da = s.verbunden, n = $('onlNeu'); document.querySelector('[data-s=secOnl]').parentNode.hidden = false; $('rwWeg').hidden = $('rwAlle').hidden = !da; if (n.dataset.da !== String(da)){ n.dataset.da = da; n.open = !da; } n.querySelector('summary b').textContent = da ? 'Verbunden' : 'Fehlt'; steht('secOnl', da ? 'Mit Vercel verbunden' : 'Noch nicht verbunden'); $('onlS').textContent = da ? 'Liegt verschlüsselt auf diesem PC.' : 'Einmal einfügen, dann geht es mit einem Klick.'; $('onlF').placeholder = da ? 'Neuen Schlüssel einfügen' : 'Schlüssel einfügen'; });
   $('onlOk').onclick = async () => { const v = $('onlF').value.trim(); if (!v) return $('onlF').focus(); $('onlOk').disabled = true; const r = await ONL.verbinden(v); $('onlOk').disabled = false; if (r.error){ $('onlS').textContent = r.error; return; } $('onlF').value = ''; renderSet(); };
   $('onlAlle').onclick = () => window.open('https://vercel.com/dashboard'); 
+  if (TUR) TUR.status().then(s => { const n = $('turNeu'), neuDa = TURBO.da !== s.verbunden; TURBO.da = s.verbunden; document.querySelector('[data-s=secTur]').parentNode.hidden = false; $('rwTur').hidden = $('turMax').hidden = $('rwTurWeg').hidden = !s.verbunden;
+    if (n.dataset.da !== String(s.verbunden)){ n.dataset.da = s.verbunden; n.open = !s.verbunden; } n.querySelector('summary b').textContent = s.verbunden ? 'Gespeichert' : 'Fehlt'; $('turS').textContent = s.verbunden ? 'Liegt verschlüsselt auf diesem PC.' : 'Nur hier eintragen, nie in einen Chat.'; $('turF').placeholder = s.verbunden ? 'Neuen Schlüssel einfügen' : 'Schlüssel einfügen';
+    $('swTur').setAttribute('aria-pressed', turboAn()); steht('secTur', !s.verbunden ? 'Noch kein Schlüssel' : turboAn() ? 'An, bisher ' + dollar(s.summe) : 'Aus'); $('turSum').textContent = 'Bisher etwa ' + dollar(s.summe) + ' ausgegeben. Ab der Grenze baut wieder das normale Claude Code.';
+    auswahl($('turMax'), s.grenzen.map(g => [g, g + ' $']), s.grenze, async v => { const r = await TUR.grenze(v); if (r.error) meldung(r.error); renderSet(); }); if (neuDa) render(); });
+  $('swTur').onclick = $('turbo').onclick = () => set('turbo', !turboAn()); $('turHol').onclick = () => window.open('https://platform.claude.com/settings/keys');
+  $('turOk').onclick = async () => { const v = $('turF').value.trim(); if (!v) return $('turF').focus(); $('turOk').disabled = true; $('turS').textContent = 'Wird kurz ausprobiert …'; const r = await TUR.verbinden(v); $('turOk').disabled = false; if (r.error){ $('turS').textContent = r.error; return; } $('turF').value = ''; S.turbo = true; save(); renderSet(); meldung('Turbo ist an.'); };
   $('swHist').setAttribute('aria-pressed', S.hist); $('swHist').onclick = () => set('hist', !S.hist);
 }
 
+halten($('turWeg'), async () => { const r = await TUR.trennen(); D.set.turbo = false; save(); renderSet(); meldung(r.error || 'Der API-Schlüssel ist gelöscht.'); });
 halten($('onlWeg'), async () => { await ONL.trennen(); renderSet(); meldung('Getrennt. Der Schlüssel ist gelöscht.'); });
 function clean(t){
   t = t.replace(/^\s*```[a-z]*\s*/i,'').replace(/```\s*$/,'');
@@ -569,7 +585,7 @@ async function run(text, change, titel){
   const prev = {cur, phase}, mit = titel ? [] : neu, wo = titel || !change ? null : stelle, ids = (target ? bilderVon(target) : []).concat(mit.map(b => b.id)); mit.forEach(b => BILD.set(b.id, b)); genBilder = ids; heroZ = 0; if (zeigt) zeigen(false);
   const bilder = ids.map((id,k) => [BILD.get(id), k + 1]).filter(x => x[0]).map(([b,k]) => ({name:b.name, w:b.w, h:b.h, type:b.klein.slice(5, b.klein.indexOf(';')), data:b.klein.slice(b.klein.indexOf(',') + 1), stock:!!b.quelle, neu:mit.includes(b) || !!(titel && target && !new RegExp('\\bbild-' + k + '\\.webp').test(target.html))}));
   const behalten = () => { if (!titel){ neu = []; stelle = null; } if (D.set.hist) ids.map(id => BILD.get(id)).filter(b => b && (mit.includes(b) || b.quelle)).forEach(b => bdbTx(s => s.put(b))); };
-  modell = ''; if (!$('start').hidden && !ruhig() && !busy){ busy = {abort(){}}; $('start').classList.add('los'); const q = $('startF').getBoundingClientRect(); if (q.width) woher = {x:q.left + heroX(q.width), y:q.top + q.height/2, R:heroR(q.width, q.height)}; await new Promise(f => setTimeout(f, 280)); $('start').classList.remove('los'); }
+  modell = ''; turboStand = null; if (!$('start').hidden && !ruhig() && !busy){ busy = {abort(){}}; $('start').classList.add('los'); const q = $('startF').getBoundingClientRect(); if (q.width) woher = {x:q.left + heroX(q.width), y:q.top + q.height/2, R:heroR(q.width, q.height)}; await new Promise(f => setTimeout(f, 280)); $('start').classList.remove('los'); }
   note = null; ask = titel || text; phase = 'gen'; t0 = Date.now(); msg(''); $('ask').value = ''; feld(); location.hash = 'bauen';
   rettungWeg(); if (PRO && !change && D.set.hist) rettung = {id:Date.now().toString(36), ask:text, bilder:ids, entwuerfe:[]};
   busy = new AbortController(); $('updNow').disabled = $('updBtn').disabled = true; render();
@@ -577,7 +593,7 @@ async function run(text, change, titel){
     if (target){ // vorhandene Oberfläche ändern
       const r = await make('edit', {nr:target.nr || 1, art:target.art, stil:target.stil, device, theme, ask:target.ask, wish:text, html:target.html, bilder, stelle:wo}); target.bilder = ids; behalten();
       target.old = [{html:target.html, checks:target.checks, issues:target.issues}].concat(target.old || []).slice(0,5);
-      Object.assign(target, {html:r.best.html, checks:r.best.checks, issues:r.best.issues, conv:null, example:false}); phase = 'done'; save(); render(true); RAHMEN.wel.push(rahmenT); meldung('Geändert.', () => { if (build() === target) $('undo').click(); }); return;
+      Object.assign(target, {html:r.best.html, checks:r.best.checks, issues:r.best.issues, turbo:(target.turbo || 0) + (r.best.turbo || 0), conv:null, example:false}); phase = 'done'; save(); render(true); RAHMEN.wel.push(rahmenT); meldung('Geändert.', () => { if (build() === target) $('undo').click(); }); return;
     }
     if (PRO){
       const r = await make('build', {ask:text, device, theme, style:D.set.style || 'auto', fotos:D.set.fotos !== false, mode:D.set.mode || 'strong', recent:D.builds.map(b => b.name).filter(Boolean).slice(0,6), bilder}); behalten();
