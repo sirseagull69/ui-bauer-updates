@@ -28,6 +28,12 @@ jobs:
           npx electron test/pruefer.js
       - name: Installer bauen
         run: npx electron-builder --win nsis --publish never
+      - name: Dateien fürs Release da?
+        shell: bash
+        run: |
+          V=$(node -p "require('./package.json').version")
+          ls -l "release/UI-Bauer-Setup-$V.exe" "release/UI-Bauer-Setup-$V.exe.blockmap" release/latest.yml
+          grep -F "url: UI-Bauer-Setup-$V.exe" release/latest.yml
       # Fehlt eine Datei im Paket, startet die App nicht und könnte sich auch nicht mehr selbst reparieren.
       - name: Gepackte App starten
         shell: bash
