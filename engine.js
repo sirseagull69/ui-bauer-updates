@@ -10,8 +10,9 @@ const TECH = `Technik (Pflicht):
 - Hell UND Dunkel: alle Farben als CSS-Variablen in :root (hell), unter html[data-theme="dark"] überschrieben. Kein prefers-color-scheme. Beide Fassungen eigenständig abgestimmt, nicht bloß umgedreht. Das data-theme am html-Element wird von außen gesetzt: beim Laden nur lesen, nie überschreiben. Ein eigener Umschalter ändert es erst beim Klick.
 - Läuft von 360px bis 1440px ohne waagerechtes Scrollen. Auf dem Handy eine eigene Anordnung, nicht nur gestapelt.
 - Jeder sichtbare Knopf, Reiter und Link tut etwas Echtes: Daten ändern, Ansicht wechseln, filtern, öffnen. Was nichts tut, weglassen. Eingaben wirken auf die Anzeige.
-- Der Speicher des Browsers ist gesperrt: localStorage nicht nutzen, Zustand in Variablen halten. Kein alert/confirm/prompt. Formulare mit preventDefault.
+- Zustand liegt in Variablen. Was jemand eingibt und später wieder braucht (Einträge, Einstellungen), wird zusätzlich in localStorage gesichert und beim Laden gelesen, jeder Zugriff in try/catch: In der Vorschau ist der Speicher gesperrt, dann läuft alles ohne Fehler nur mit den Variablen weiter. Nichts in window.name oder der Adresse ablegen. Kein alert/confirm/prompt. Formulare mit preventDefault.
 - Textkontrast mindestens 4.5:1. Tippflächen am Handy mindestens 44px. Tastaturfokus sichtbar. prefers-reduced-motion beachten.
+- Lange Inhalte verdrängen nichts: Ein großer Betrag wie 10.000,00 €, ein langer Name oder ein Wort ohne Leerzeichen bricht um oder wird gekürzt (overflow-wrap:anywhere, min-width:0), Knöpfe und Zahlen daneben bleiben ganz sichtbar.
 - Kein Text überlappt anderen Text oder wird halb verdeckt, auch nicht durch bewegliche Schildchen, Marken oder Achsenbeschriftungen.
 - Ohne JavaScript-Animation muss aller Inhalt sichtbar sein. Nichts versteckt sich hinter Scroll-Effekten.
 - Beim Schreiben sieht man der Seite beim Entstehen zu. Deshalb: im <head> nur Farben, Schrift und das Grundgerüst (kurz), dann Abschnitt für Abschnitt von oben nach unten, jeder mit seinem eigenen <style> direkt davor. Der Anfangszustand steht fertig als HTML da, JavaScript kommt ganz am Ende und übernimmt ihn nur. Nie erst leere Behälter, die ein Skript füllt.
@@ -372,7 +373,7 @@ Antworte NUR mit JSON: {"entwuerfe":[{"nr":1,"punkte":0,"grund":"ein kurzer Satz
       say('repair', { round: 1, issues: rep.issues.length });
       const known = new Set(before.issues.map(i => i.text)), fresh = rep.issues.filter(i => !known.has(i.text));
       try {
-        const h2 = await change(html, `Die letzte Änderung hat Fehler erzeugt. Behebe sie, ohne die Änderung zurückzunehmen. Der Wunsch war:\n${zitat('wunsch', o.wish)}\n${facts({ issues: fresh.length ? fresh : rep.issues })}`);
+        const h2 = await change(html, `Die letzte Änderung hat Fehler erzeugt. Behebe sie, ohne die Änderung zurückzunehmen. Ändere sonst nichts, auch keine Schriftgrößen, die mit dem Fehler nichts zu tun haben. Der Wunsch war:\n${zitat('wunsch', o.wish)}\n${facts({ issues: fresh.length ? fresh : rep.issues })}`);
         const r2 = await look(o, h2, on); if (r2.score >= rep.score) { html = h2; rep = r2; on({ part: h2 }); }
       } catch (e) { if (e && e.aborted) throw e; }
     }
