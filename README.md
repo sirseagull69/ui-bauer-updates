@@ -1,4 +1,4 @@
-# UI-Bauer
+# Gnista Builder (UI-Bauer)
 
 Beschreib eine Oberfläche, die App baut sie. Gebaut wird über das installierte Claude Code (`claude -p`), ein API-Schlüssel ist nicht nötig.
 
@@ -14,7 +14,22 @@ Voraussetzung: Claude Code ist installiert und angemeldet (`claude -p "Sag Hallo
 ## Entwickeln
 `npm install`, dann `npm start`. Lokal einen Installer bauen: `npm run dist` (nur unter Windows).
 
+## So wird gebaut
+1. Planen: Nutzer, Aufgabe, Beispieldaten, prüfbare Pflichtpunkte, drei verschiedene Gestaltungsrichtungen
+2. Drei Entwürfe gleichzeitig bauen
+3. Jeden Entwurf unsichtbar im echten Browser öffnen: Desktop, Handy, Dunkel, alle Bedienelemente anklicken, Fehler, Kontrast und Überlauf messen
+4. Claude vergleicht die Bildschirmfotos und wählt den besten
+5. Bis zu zwei Runden nachbessern. Eine Runde wird nur übernommen, wenn das Ergebnis nicht schlechter ist
+
+„Stark“ braucht etwa 6 bis 9 Claude-Anfragen, „Schnell“ 2 bis 3. Danach ändert jede weitere Eingabe die offene Oberfläche.
+
+## Tests
+`npm test` prüft Ablauf (mit Testantworten statt Claude) und Prüfmaschine.
+
 ## Aufbau
+- `engine.js` Ablauf und Aufträge an Claude
+- `inspector.js` Prüfung im unsichtbaren Browserfenster
+- `styles.js` feste Stilrichtungen
 - `index.html` Oberfläche (dieselbe Datei läuft auch als Artifact in Claude)
 - `main.js` Fenster, Auto-Update
 - `runner.js` ruft Claude Code auf und liest die Antwort als Stream

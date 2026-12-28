@@ -1,0 +1,30 @@
+// node test/ablauf.js – prüft den Ablauf mit Testantworten
+const assert = require('assert'), { createEngine, applyPatches } = require('../engine');
+const H = t => '<!DOCTYPE html><html><head></head><body><p>' + t + '</p></body></html>';
+const rep = (score, issues = []) => ({ score, issues, shots: [{ kind: 'desktop', label: 'Desktop', data: 'x' }], checks: { klicks: 1 } });
+const PLAN = n => JSON.stringify({ titel: 'T', richtungen: ['A', 'B', 'C'].slice(0, n).map(name => ({ name })) });
+const kind = i => /^Plane/.test(i) ? 'plan' : /^Baue/.test(i) ? 'draft' : /Design-Direktor\. Bewerte/.test(i) ? 'judge' : /^Bessere/.test(i) ? 'repair' : /^Ändere/.test(i) ? 'edit' : /bricht mitten/.test(i) ? 'more' : 'other';
+function rig(h, insp) { const log = []; return { log, eng: createEngine({ ask: async o => { const k = kind(o.input); log.push(k); const v = await h[k](o, log.filter(x => x === k).length); return typeof v === 'string' ? { text: v } : v; }, inspect: async x => insp(x) }) }; }
+const J = (...p) => JSON.stringify({ entwuerfe: p.map(([nr, punkte, fehler]) => ({ nr, punkte, grund: 'g', fehler: fehler || [] })) });
+(async () => {
+  assert.equal(applyPatches('a b c', '<<<<<<< SUCHEN\nb\n=======\n$& X\n>>>>>>> ERSETZEN').html, 'a $& X c');
+  assert.equal(applyPatches('a b b', '<<<<<<< SUCHEN\nb\n=======\nX\n>>>>>>> ERSETZEN').ok, false);
+  assert.equal(applyPatches('a b c', '<<<<<<< SUCHEN\nb\n=======\n>>>>>>> ERSETZEN').ok, true, 'Löschen');
+  // Bester gewinnt, Nachbesserung wird übernommen
+  let r = rig({ plan: () => PLAN(3), draft: (o, n) => H('d' + n), judge: (o, n) => n === 1 ? J([1, 60], [2, 80, ['x']], [3, 70]) : J([2, 92]), repair: () => '<<<<<<< SUCHEN\n<p>d2</p>\n=======\n<p>neu</p>\n>>>>>>> ERSETZEN' }, () => rep(100));
+  let b = await r.eng.build({ ask: 'x' }); assert.equal(b.best.nr, 2); assert.equal(b.best.html, H('neu')); assert.equal(b.others.length, 2); assert.deepEqual(r.log.filter(x => x === 'repair').length, 1);
+  // Schlechtere Nachbesserung wird verworfen
+  r = rig({ plan: () => PLAN(3), draft: (o, n) => H('d' + n), judge: (o, n) => n === 1 ? J([1, 80, ['x']], [2, 50], [3, 50]) : J([1, 60]), repair: () => H('kaputt') }, () => rep(100));
+  b = await r.eng.build({ ask: 'x' }); assert.equal(b.best.html, H('d1'));
+  // Ein Entwurf fällt aus, Bewertung fällt aus: trotzdem ein Ergebnis
+  r = rig({ plan: () => PLAN(3), draft: (o, n) => n === 1 ? { error: 'weg' } : H('d' + n), judge: () => ({ error: 'weg' }), repair: () => ({ error: 'weg' }) }, h => rep(/d3/.test(h) ? 95 : 60, [{ text: 'm' }]));
+  b = await r.eng.build({ ask: 'x' }); assert.equal(b.best.html, H('d3'));
+  // Alle fallen aus: verständlicher Fehler
+  r = rig({ plan: () => PLAN(3), draft: () => ({ error: 'Limit erreicht' }) }, () => rep(100)); await assert.rejects(r.eng.build({ ask: 'x' }), e => e.message === 'Limit erreicht');
+  // Abgeschnittene Antwort wird fortgesetzt; schnell = ein Entwurf ohne Bewertung
+  r = rig({ plan: () => PLAN(1), draft: () => H('lang').slice(0, 40), more: () => H('lang').slice(40) }, () => rep(100));
+  b = await r.eng.build({ ask: 'x', mode: 'fast' }); assert.equal(b.best.html, H('lang')); assert.deepEqual(r.log, ['plan', 'draft', 'more']);
+  // Ändern
+  r = rig({ edit: () => '<<<<<<< SUCHEN\nalt\n=======\nneu\n>>>>>>> ERSETZEN' }, () => rep(100)); assert.equal((await r.eng.edit({ ask: 'x', wish: 'y', html: H('alt') })).best.html, H('neu'));
+  console.log('Ablauf ok');
+})().catch(e => { console.error(e); process.exit(1); });

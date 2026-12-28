@@ -1,0 +1,193 @@
+// Der Bau-Ablauf: planen, mehrere Entwürfe bauen, im echten Browser prüfen, auswählen, nachbessern.
+// Kennt weder Electron noch Claude Code direkt: ask() und inspect() werden hereingereicht.
+const STYLES = require('./styles');
+
+const SYSTEM = 'Du bist ein erfahrener Produktdesigner und Frontend-Entwickler in einem automatischen Ablauf. Du antwortest ausschließlich im verlangten Format: keine Einleitung, keine Erklärung, keine Rückfragen, keine Werkzeuge.';
+
+const TECH = `Technik (Pflicht):
+- EIN vollständiges HTML-Dokument, beginnend mit <!DOCTYPE html>, endend mit </html>. CSS und JavaScript inline.
+- Keine externen Dateien, Schriften, Bilder oder Bibliotheken. Schriften nur aus Systemschrift-Stapeln. Grafiken als Inline-SVG, CSS oder Canvas.
+- Hell UND Dunkel: alle Farben als CSS-Variablen in :root (hell), unter html[data-theme="dark"] überschrieben. Kein prefers-color-scheme. Beide Fassungen eigenständig abgestimmt, nicht bloß umgedreht.
+- Läuft von 360px bis 1440px ohne waagerechtes Scrollen. Auf dem Handy eine eigene Anordnung, nicht nur gestapelt.
+- Jeder sichtbare Knopf, Reiter und Link tut etwas Echtes: Daten ändern, Ansicht wechseln, filtern, öffnen. Was nichts tut, weglassen. Eingaben wirken auf die Anzeige.
+- Der Speicher des Browsers ist gesperrt: localStorage nicht nutzen, Zustand in Variablen halten. Kein alert/confirm/prompt. Formulare mit preventDefault.
+- Textkontrast mindestens 4.5:1. Tippflächen am Handy mindestens 44px. Tastaturfokus sichtbar. prefers-reduced-motion beachten.
+- Ohne JavaScript-Animation muss aller Inhalt sichtbar sein. Nichts versteckt sich hinter Scroll-Effekten.
+Inhalt:
+- Glaubwürdige deutsche Beispielinhalte passend zum Auftrag, mit echten Namen, Zahlen und Sonderfällen (langer Name, leerer Zustand, etwas überfällig). Rechnungen gehen auf. Kein Lorem ipsum.
+- Keine erfundenen Kundenstimmen, Auszeichnungen oder Kundenzahlen. Texte aus Sicht der Nutzer, kurz und konkret.
+Verboten, weil es nach KI-Baukasten aussieht:
+- Lila-blaue Verläufe, Verlaufstext, Glasflächen ohne Grund, leuchtende Farbkleckse im Hintergrund.
+- Drei gleiche Karten mit Icon, Überschrift, Satz. Kleine Großbuchstaben-Zeile über jeder Überschrift. Emojis als Icons. Farbiger Streifen links an Karten.
+- Zentrierter Kopf mit zwei Knöpfen und Zahlenreihe darunter, wenn der Auftrag es nicht verlangt.`;
+
+const cut = (s, n) => String(s == null ? '' : s).slice(0, n);
+function parseJson(t) {
+  t = String(t || ''); const a = t.indexOf('{'), b = t.lastIndexOf('}');
+  if (a < 0 || b <= a) return null;
+  try { return JSON.parse(t.slice(a, b + 1)); } catch (e) { return null; }
+}
+function cleanHtml(t) {
+  t = String(t || ''); const i = t.search(/<!DOCTYPE|<html/i); if (i < 0) return '';
+  t = t.slice(i); const e = t.toLowerCase().lastIndexOf('</html>'); return e > 0 ? t.slice(0, e + 7) : t.replace(/```\s*$/, '');
+}
+const isWhole = h => /<\/html>\s*$/i.test(h);
+
+// Änderungen als Suchen/Ersetzen-Blöcke. Jeder Suchtext muss genau einmal vorkommen, sonst gilt der ganze Satz nicht.
+function applyPatches(html, answer) {
+  const re = /<{5,}\s*SUCHEN\r?\n([\s\S]*?)\r?\n={5,}\r?\n([\s\S]*?)\r?\n?>{5,}\s*ERSETZEN/g; let m, n = 0;
+  const src = html; html = html.replace(/\r\n/g, '\n');
+  while ((m = re.exec(answer))) {
+    const find = m[1].replace(/\r\n/g, '\n'), put = m[2].replace(/\r\n/g, '\n'), at = html.indexOf(find);
+    if (!find.trim() || at < 0 || html.indexOf(find, at + 1) >= 0) return { ok: false, html: src, n, miss: cut(find, 120) };
+    html = html.slice(0, at) + put + html.slice(at + find.length); n++;
+  }
+  return n ? { ok: true, html, n } : { ok: false, html: src, n: 0 };
+}
+const PATCH = `Antworte NUR mit Änderungsblöcken in genau dieser Form, so viele wie nötig:
+<<<<<<< SUCHEN
+(exakt kopierte Stelle aus dem Dokument, kommt genau einmal vor)
+=======
+(neuer Text)
+>>>>>>> ERSETZEN
+Ist ein kompletter Umbau nötig, antworte stattdessen mit dem ganzen neuen HTML-Dokument.`;
+
+function createEngine({ ask, inspect, emit = () => {}, signal }) {
+  const stop = () => { if (signal && signal.aborted) throw { message: 'Abgebrochen.', aborted: true }; };
+  const say = (stage, more) => emit(Object.assign({ stage }, more));
+  async function call(input, opt = {}) { stop(); const r = await ask(Object.assign({ input }, opt)); stop(); if (r.error) throw { message: r.error }; return r.text || ''; }
+
+  async function wholeHtml(prompt, onText) {
+    let t = cleanHtml(await call(prompt, { onText }));
+    // Zu lang für eine Antwort: genau an der Bruchstelle weiterschreiben lassen
+    for (let i = 0; i < 2 && t && !isWhole(t); i++) {
+      const more = await call('Dieses HTML-Dokument bricht mitten im Text ab. Schreib es exakt ab der Bruchstelle weiter bis </html>. Wiederhole nichts, kein Markdown.\n\n' + t, { onText: x => onText && onText(t + x) });
+      t = (t + more.replace(/^```[a-z]*\n/i, '').replace(/\n```\s*$/, '')).replace(/(<\/html>)[\s\S]*$/i, '$1');
+    }
+    if (!t) throw { message: 'Die Antwort war kein HTML. Beschreib die Oberfläche etwas genauer.' };
+    if (!isWhole(t)) throw { message: 'Die Oberfläche war zu groß für eine Antwort. Beschreib sie kleiner.' };
+    return t;
+  }
+
+  async function plan(o, count) {
+    const fixed = STYLES[o.style];
+    const prompt = `Plane eine Oberfläche, bevor sie gebaut wird.
+
+Auftrag: ${o.ask}
+Hauptgerät: ${o.device === 'phone' ? 'Handy' : 'Desktop'}
+${fixed ? `Vorgegebener Stil „${fixed.name}“: ${fixed.rule}\nAlle Richtungen bleiben in diesem Stil und unterscheiden sich in Aufbau, Motiv und Farbe.` : 'Der Stil ist frei. Leite ihn aus der Welt des Themas ab (Materialien, Werkzeuge, Orte, Drucksachen), nicht aus üblichen Webseiten. Nennt der Auftrag selbst Farben oder einen Stil, gilt das.'}
+${o.recent && o.recent.length ? 'Zuletzt schon verwendet, diesmal deutlich anders: ' + o.recent.map(x => cut(x, 80)).join('; ') : ''}
+
+Antworte NUR mit JSON:
+{"titel":"2-4 Wörter","nutzer":"wer, in welcher Lage","aufgabe":"die eine Sache, die sofort klappen muss","ansichten":["Ansicht: was drinsteht"],"daten":["konkrete Beispieldaten"],"pflicht":["5 bis 8 prüfbare Punkte: wenn ich X tue, passiert Y"],"richtungen":[{"name":"1-2 Wörter","idee":"ein Satz, woher das Aussehen kommt","aufbau":"konkrete Anordnung, Desktop und Handy","farben":"Hexwerte mit Rolle, hell und dunkel","schrift":"Systemschrift-Stapel, Größen, Gewichte","besonders":"das eine Element, das man sich merkt"}]}
+Genau ${count} Richtung${count > 1 ? 'en. Sie unterscheiden sich im Aufbau, nicht nur in der Farbe. Eine davon ist mutig.' : '.'}`;
+    for (let i = 0; i < 2; i++) {
+      const p = parseJson(await call(prompt));
+      if (p && Array.isArray(p.richtungen) && p.richtungen.length) { p.richtungen = p.richtungen.slice(0, count); return p; }
+    }
+    throw { message: 'Die Planung hat nicht geklappt. Versuch es noch mal.' };
+  }
+
+  const draftPrompt = (o, p, r) => `Baue diese Oberfläche als fertiges Produkt.
+
+Auftrag: ${o.ask}
+Hauptgerät: ${o.device === 'phone' ? 'Handy (390px), muss aber auch am Desktop gut aussehen' : 'Desktop (1280px), muss aber auch am Handy gut funktionieren'}
+Nutzer: ${p.nutzer || ''}
+Wichtigste Aufgabe: ${p.aufgabe || ''}
+Ansichten: ${JSON.stringify(p.ansichten || [])}
+Beispieldaten: ${JSON.stringify(p.daten || [])}
+Muss nachweisbar klappen: ${JSON.stringify(p.pflicht || [])}
+
+Gestaltung „${r.name}“ (konsequent durchziehen):
+${JSON.stringify(r)}${STYLES[o.style] ? '\nStilregeln: ' + STYLES[o.style].rule : ''}
+
+${TECH}
+
+Antworte NUR mit dem HTML-Dokument.`;
+
+  const shots = (rep, label, all) => (rep.shots || []).filter(s => all || s.kind !== 'dark').map(s => ({ label: label + ', ' + s.label + ':', data: s.data }));
+  const facts = rep => rep.issues.length ? rep.issues.map(i => '- ' + (i.hard ? '[schwer] ' : '') + i.text).join('\n') : '- keine';
+
+  async function judge(o, p, cands) {
+    const t = await call(`Du bist ein strenger Design-Direktor. Bewerte ${cands.length > 1 ? 'diese Entwürfe anhand der Bildschirmfotos' : 'diesen Entwurf anhand der Bildschirmfotos'}.
+Auftrag: ${o.ask}
+${cands.map(c => `Entwurf ${c.nr} („${c.name}“), im Browser gemessen:\n${facts(c.report)}`).join('\n')}
+
+Punkte 0 bis 100. 90 heißt: könnte von einem sehr guten Studio stammen. 60 heißt: sieht nach KI-Baukasten aus. Achte auf Rangordnung, Ausrichtung, Abstände, abgeschnittenen oder überlappenden Text, leere Löcher, Handy-Fassung und eigenen Charakter.
+Antworte NUR mit JSON: {"entwuerfe":[{"nr":1,"punkte":0,"grund":"ein kurzer Satz","fehler":["sichtbarer Mangel mit Ort und konkreter Abhilfe"]}]}`,
+    { images: [].concat(...cands.map(c => shots(c.report, 'Entwurf ' + c.nr, cands.length === 1))) });
+    const j = parseJson(t), list = j && Array.isArray(j.entwuerfe) ? j.entwuerfe : [];
+    cands.forEach(c => { const e = list.find(x => Number(x.nr) === c.nr); c.seen = !!e;
+      c.design = e ? Math.max(0, Math.min(100, Number(e.punkte) || 0)) : 50; c.why = e ? cut(e.grund, 200) : ''; c.flaws = e && Array.isArray(e.fehler) ? e.fehler.map(x => cut(x, 300)).slice(0, 8) : []; });
+  }
+  const total = c => Math.round(0.6 * (c.design == null ? 50 : c.design) + 0.4 * c.report.score);
+
+  async function change(html, task, onText) {
+    const t = await call(`${task}\n\nRegeln, die weiter gelten:\n${TECH}\n\n${PATCH}\n\nDokument:\n${html}`, { onText });
+    if (/<{5,}\s*SUCHEN/.test(t)) {
+      const r = applyPatches(html, t); if (r.ok && isWhole(r.html)) return r.html;
+      return wholeHtml(`${task}\n\nRegeln, die weiter gelten:\n${TECH}\n\nAntworte NUR mit dem vollständigen neuen HTML-Dokument.\n\nDokument:\n${html}`, onText);
+    }
+    const w = cleanHtml(t); return w && isWhole(w) ? w : html;
+  }
+  async function repair(o, c) {
+    const html = await change(c.html, `Bessere diese Oberfläche nach. Behebe alle Punkte, behalte Stil und Funktionen.\nUrsprünglicher Auftrag: ${o.ask}\n\nIm Browser gemessen:\n${facts(c.report)}\n\nVom Design-Direktor gesehen:\n${(c.flaws || []).map(x => '- ' + x).join('\n') || '- nichts'}`);
+    if (html === c.html) return null;
+    return Object.assign({}, c, { html, report: await inspect(html), flaws: [], design: c.design });
+  }
+  const pub = c => ({ nr: c.nr, name: c.name, html: c.html, score: total(c), why: c.why || '', checks: c.report.checks, issues: c.report.issues.map(i => i.text) });
+
+  async function build(o) {
+    const strong = o.mode !== 'fast', count = strong ? 3 : 1;
+    say('plan'); const p = await plan(o, count);
+    say('draft', { title: p.titel, drafts: p.richtungen.map((r, i) => ({ nr: i + 1, name: cut(r.name, 40), state: 'baut', chars: 0 })) });
+    let lastErr = null;
+    const cands = (await Promise.all(p.richtungen.map(async (r, i) => {
+      const nr = i + 1; let sent = 0;
+      try {
+        const html = await wholeHtml(draftPrompt(o, p, r), t => { if (t.length - sent > 400) { sent = t.length; say('progress', { nr, chars: t.length }); } });
+        say('progress', { nr, state: 'fertig', chars: html.length }); return { nr, name: cut(r.name, 40), html };
+      } catch (e) { if (e && e.aborted) throw e; lastErr = e; say('progress', { nr, state: 'ausgefallen' }); return null; }
+    }))).filter(Boolean);
+    stop(); if (!cands.length) throw lastErr || { message: 'Kein Entwurf ist fertig geworden.' };
+
+    say('check');
+    for (const c of cands) { stop(); say('progress', { nr: c.nr, state: 'wird geprüft' }); c.report = await inspect(c.html); say('progress', { nr: c.nr, state: 'geprüft', checks: c.report.checks, found: c.report.issues.length }); }
+    if (strong) { say('judge'); try { await judge(o, p, cands); } catch (e) { if (e && e.aborted) throw e; } }
+    cands.sort((a, b) => total(b) - total(a)); let best = cands[0];
+    if (strong) say('picked', { nr: best.nr, why: best.why });
+
+    const rounds = strong ? 2 : 1;
+    for (let i = 0; i < rounds; i++) {
+      const hard = best.report.issues.some(x => x.hard), need = strong ? (best.report.issues.length || (best.flaws || []).length) : hard;
+      if (!need) break;
+      say('repair', { round: i + 1, issues: best.report.issues.length + (best.flaws || []).length });
+      let next; try { next = await repair(o, best); } catch (e) { if (e && e.aborted) throw e; break; } // der bisherige Stand bleibt gültig
+      if (!next) break;
+      if (strong) { try { await judge(o, p, [next]); } catch (e) { if (e && e.aborted) throw e; } if (!next.seen) next.design = best.design; }
+      // Nur übernehmen, wenn es wirklich nicht schlechter wurde (kleine Schwankung in der Bewertung zählt nicht)
+      if (next.report.score < best.report.score || total(next) < total(best) - 2) break;
+      const done = strong && next.design >= 88 && !next.report.issues.length; best = next; if (done) break;
+    }
+    cands[0] = best; say('done');
+    return { title: p.titel || '', must: p.pflicht || [], best: pub(best), others: cands.slice(1).map(pub) };
+  }
+
+  async function edit(o) {
+    say('edit'); const before = await inspect(o.html); stop();
+    let html = await change(o.html, `Ändere diese Oberfläche nach Wunsch. Ändere nur, was der Wunsch verlangt, alles andere bleibt wie es ist.\nUrsprünglicher Auftrag: ${o.ask}\nWunsch: ${o.wish}`, t => say('progress', { nr: 0, chars: t.length }));
+    if (html === o.html) throw { message: 'Es wurde nichts geändert. Beschreib den Wunsch etwas genauer.' };
+    say('check'); let rep = await inspect(html);
+    if (rep.score < before.score) {
+      say('repair', { round: 1, issues: rep.issues.length });
+      const known = new Set(before.issues.map(i => i.text)), fresh = rep.issues.filter(i => !known.has(i.text));
+      try {
+        const h2 = await change(html, `Die letzte Änderung („${o.wish}“) hat Fehler erzeugt. Behebe sie, ohne die Änderung zurückzunehmen.\n${facts({ issues: fresh.length ? fresh : rep.issues })}`);
+        const r2 = await inspect(h2); if (r2.score >= rep.score) { html = h2; rep = r2; }
+      } catch (e) { if (e && e.aborted) throw e; }
+    }
+    say('done'); return { best: { html, checks: rep.checks, issues: rep.issues.map(i => i.text), score: rep.score } };
+  }
+  return { build, edit };
+}
+module.exports = { createEngine, applyPatches, cleanHtml, parseJson, SYSTEM };

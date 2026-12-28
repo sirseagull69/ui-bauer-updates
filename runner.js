@@ -4,14 +4,16 @@ const { spawn, execFile } = require('child_process');
 const SAFE = ['-p', '--output-format', 'stream-json', '--verbose', '--include-partial-messages'];
 const FULL = SAFE.concat(['--max-turns', '1', '--no-session-persistence', '--strict-mcp-config', '--disable-slash-commands', '--disallowedTools', '"*"']);
 
-function once({ input, model, sysFile, cwd, onText, minimal }) {
+function once({ input, images, model, sysFile, cwd, onText, minimal }) {
   const args = (minimal ? SAFE : FULL).slice();
+  const pics = images && images.length;
+  if (pics) args.push('--input-format', 'stream-json');
   if (sysFile && !minimal) args.push('--system-prompt-file', '"' + sysFile + '"');
   if (model && /^[a-z0-9.\-]+$/i.test(model)) args.push('--model', model);
-  let child, killed = false;
+  let child, killed = false, end = () => {};
   const promise = new Promise(resolve => {
     let text = '', buf = '', err = '', result = null, done = false;
-    const finish = v => { if (!done) { done = true; resolve(v); } };
+    const finish = v => { if (!done) { done = true; resolve(v); } }; end = finish;
     try { child = spawn('claude ' + args.join(' '), { shell: true, cwd, windowsHide: true, env: process.env }); }
     catch (e) { return finish({ error: 'Claude Code ließ sich nicht starten: ' + e.message }); }
     const line = l => {
@@ -37,10 +39,12 @@ function once({ input, model, sysFile, cwd, onText, minimal }) {
       finish({ error: (err.trim() || 'Claude Code hat sich mit Code ' + code + ' beendet.').slice(0, 400), stderr: err });
     });
     child.stdin.on('error', () => {});
-    child.stdin.end(input, 'utf8');
+    // Mit Bildern: eine Nachricht als JSON-Zeile, sonst einfach der Text.
+    child.stdin.end(pics ? JSON.stringify({ type: 'user', message: { role: 'user', content: [{ type: 'text', text: input }].concat(
+      ...images.map(p => [{ type: 'text', text: p.label }, { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: p.data } }])) } }) + '\n' : input, 'utf8');
   });
   const kill = () => {
-    killed = true; if (!child || !child.pid) return;
+    killed = true; end({ error: 'Abgebrochen.', aborted: true }); if (!child || !child.pid) return;
     if (process.platform === 'win32') execFile('taskkill', ['/pid', String(child.pid), '/T', '/F'], () => {});
     else { try { child.kill('SIGTERM'); } catch (e) {} }
   };

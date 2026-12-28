@@ -1,0 +1,129 @@
+// Öffnet eine gebaute Seite unsichtbar in einem echten Browserfenster, misst, klickt alles durch und macht Bildschirmfotos.
+// Die Seite ist abgeschottet: kein Node, kein Netz, keine neuen Fenster.
+const { BrowserWindow, session } = require('electron');
+
+// Läuft in der geprüften Seite: Layout, Kontrast, Lesbarkeit
+function audit(phone) {
+  const out = [], vis = el => { const r = el.getBoundingClientRect(), s = getComputedStyle(el); return r.width > 1 && r.height > 1 && s.visibility !== 'hidden' && s.display !== 'none' && (!el.checkVisibility || el.checkVisibility({ opacityProperty: true, visibilityProperty: true })); };
+  const name = el => { const t = (el.getAttribute('aria-label') || el.innerText || el.value || el.placeholder || '').trim().replace(/\s+/g, ' ').slice(0, 40); return '<' + el.tagName.toLowerCase() + (el.id ? ' id=' + el.id : el.className && typeof el.className === 'string' ? ' class=' + el.className.split(' ')[0] : '') + '>' + (t ? ' „' + t + '“' : ''); };
+  const W = document.documentElement.clientWidth, all = [...document.body.querySelectorAll('*')].slice(0, 4000);
+  if (document.documentElement.scrollWidth > W + 1) {
+    const wide = all.filter(e => vis(e) && e.getBoundingClientRect().right > W + 1).slice(0, 3).map(name);
+    out.push({ k: 'breit', hard: true, text: 'Seite ist bei ' + W + 'px breiter als der Bildschirm (' + document.documentElement.scrollWidth + 'px): ' + wide.join(', ') });
+  }
+  const cx = document.createElement('canvas').getContext('2d', { willReadFrequently: true }), memo = {};
+  const rgba = c => memo[c] || (cx.clearRect(0, 0, 1, 1), cx.fillStyle = '#000', cx.fillStyle = c, cx.fillRect(0, 0, 1, 1), memo[c] = [...cx.getImageData(0, 0, 1, 1).data].map((v, i) => i === 3 ? v / 255 : v));
+  const over = (a, b) => [0, 1, 2].map(i => a[i] * a[3] + b[i] * (1 - a[3])).concat(1);
+  const lum = c => { const f = c.slice(0, 3).map(v => (v /= 255) <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4)); return .2126 * f[0] + .7152 * f[1] + .0722 * f[2]; };
+  let low = [], small = [], clip = [], chars = 0;
+  for (const el of all) {
+    const own = [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()); if (!own || el.closest('svg,script,style,noscript,option') || !vis(el)) continue;
+    const s = getComputedStyle(el), size = parseFloat(s.fontSize); chars += el.textContent.trim().length;
+    if (size < 11) small.push(name(el));
+    if ((s.overflow === 'hidden' || s.overflowX === 'hidden') && s.textOverflow !== 'ellipsis' && !/^(inset|rect)/.test(s.clipPath + s.clip) && el.scrollWidth > el.clientWidth + 2 && el.clientWidth > 2) clip.push(name(el));
+    // Hintergrund einsammeln; Bild, Verlauf oder Überlagerung macht die Messung unsicher, dann keine Aussage
+    let bg = [0, 0, 0, 0], sure = !el.closest(':disabled,[aria-disabled="true"]') && s.backgroundClip !== 'text' && s.webkitBackgroundClip !== 'text', stack = [];
+    for (let p = el; p && sure; p = p.parentElement) { const q = getComputedStyle(p); if (q.backgroundImage !== 'none' || Number(q.opacity) < 1 || q.mixBlendMode !== 'normal') { sure = false; break; } const c = rgba(q.backgroundColor); if (c[3] > 0) stack.push(c); if (c[3] === 1) break; if (/absolute|fixed/.test(q.position)) { sure = false; break; } }
+    if (!sure) continue;
+    bg = stack.reverse().reduce((b, c) => over(c, b), [255, 255, 255, 1]);
+    const a = lum(over(rgba(s.color), bg)), b = lum(bg), k = (Math.max(a, b) + .05) / (Math.min(a, b) + .05), big = size >= 24 || (size >= 18.66 && Number(s.fontWeight) >= 700);
+    if (k < (big ? 3 : 4.5) - .05) low.push(name(el) + ' ' + k.toFixed(1) + ':1');
+  }
+  if (chars < 20) out.push({ k: 'leer', hard: true, text: 'Seite zeigt fast keinen Text' });
+  if (low.length) out.push({ k: 'kontrast', hard: low.length > 3, text: 'Zu wenig Kontrast (' + low.length + ' Stellen): ' + low.slice(0, 5).join(', ') });
+  if (small.length) out.push({ k: 'klein', text: 'Schrift unter 11px (' + small.length + ' Stellen): ' + small.slice(0, 4).join(', ') });
+  if (clip.length) out.push({ k: 'schnitt', text: 'Text wird abgeschnitten: ' + clip.slice(0, 4).join(', ') });
+  const ctl = all.filter(e => e.matches('button,[role=button],[role=tab],a[href],input,select,textarea') && vis(e));
+  if (phone) { const t = ctl.filter(e => { if (getComputedStyle(e).display === 'inline') return false; const r = (e.closest('label') || e).getBoundingClientRect(); return r.height < 36 || r.width < 24; }).map(name); if (t.length) out.push({ k: 'tippen', text: 'Am Handy zu klein zum Tippen (' + t.length + '): ' + t.slice(0, 4).join(', ') }); }
+  const mute = ctl.filter(e => !(e.getAttribute('aria-label') || e.getAttribute('aria-labelledby') || e.title || (e.innerText || '').trim() || (e.labels && e.labels.length) || e.placeholder || /submit|button|hidden/.test(e.type) && e.value)).map(name);
+  if (mute.length) out.push({ k: 'name', text: 'Bedienelement ohne Beschriftung: ' + mute.slice(0, 4).join(', ') });
+  if (/lorem ipsum/i.test(document.body.innerText)) out.push({ k: 'lorem', hard: true, text: 'Lorem ipsum im Text' });
+  return out;
+}
+
+// Läuft in der geprüften Seite: jedes Bedienelement anklicken und schauen, ob sich etwas tut
+async function clicker() {
+  const wait = ms => new Promise(r => setTimeout(r, ms)), noisy = new Set(), t0 = performance.now(); let on = false, hit = 0;
+  const key = m => m.type === 'attributes' ? m.target : m.target.nodeType === 3 ? m.target.parentNode : m.target;
+  const seen = ms => ms.forEach(m => { if (on) { if (!noisy.has(key(m))) hit++; } else noisy.add(key(m)); });
+  const mo = new MutationObserver(seen);
+  mo.observe(document.documentElement, { subtree: true, childList: true, attributes: true, characterData: true });
+  await wait(1200); seen(mo.takeRecords()); // Was sich von allein bewegt (Uhr, Animation), zählt später nicht
+  const vis = e => e.isConnected && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden';
+  const state = () => { let h = scrollX + ',' + scrollY + ',' + location.hash; document.querySelectorAll('input,select,textarea').forEach(e => h += '|' + e.value + e.checked); document.querySelectorAll('dialog,details').forEach(e => h += e.open); document.querySelectorAll('canvas').forEach(c => { try { h += c.width * c.height < 4e6 ? c.toDataURL().length : ''; } catch (e) {} }); return h; };
+  const name = e => (e.getAttribute('aria-label') || e.innerText || e.title || e.tagName).trim().replace(/\s+/g, ' ').slice(0, 40), dead = [], done = new Set(); let n = 0;
+  for (let pass = 0; pass < 3; pass++) { // neu aufgetauchte Ansichten und Dialoge mitnehmen
+    const list = [...document.querySelectorAll('button,[role=button],[role=tab],[role=switch],a[href],summary,input[type=checkbox],input[type=radio]')].filter(e => !done.has(e) && vis(e) && !e.disabled && e.getAttribute('aria-disabled') !== 'true');
+    if (!list.length) break;
+    for (const e of list) {
+      if (n >= 60 || performance.now() - t0 > 20000) break; done.add(e); if (!vis(e)) continue; n++;
+      const href = e.getAttribute('href') || ''; if (/^(mailto|tel):/.test(href)) continue;
+      const active = ['aria-selected', 'aria-pressed', 'aria-checked'].some(a => e.getAttribute(a) === 'true') || (e.getAttribute('aria-current') || 'false') !== 'false' || (e.type === 'radio' && e.checked) || /(^|[\s_-])(active|aktiv|selected|current|is-on|on)([\s_-]|$)/i.test(typeof e.className === 'string' ? e.className : '');
+      const form = e.form, sub = form && (e.type === 'submit') && !form.checkValidity(); if (sub) continue; // fehlende Pflichtfelder: Browser meldet sich selbst
+      const label = name(e), a = state(); mo.takeRecords(); hit = 0; on = true;
+      try { e.click(); } catch (x) {}
+      await wait(130); seen(mo.takeRecords()); if (!hit && state() === a) { await wait(350); seen(mo.takeRecords()); }
+      if (!hit && state() === a && !active) dead.push(label);
+      on = false;
+    }
+  }
+  mo.disconnect(); return { n, dead };
+}
+
+let ses = null, queue = Promise.resolve();
+function isolated() {
+  if (ses) return ses; ses = session.fromPartition('pruefung');
+  ses.webRequest.onBeforeRequest((d, cb) => cb({ cancel: !/^(data|blob|about|devtools):/i.test(d.url) }));
+  ses.setPermissionRequestHandler((w, p, cb) => cb(false)); ses.on('will-download', e => e.preventDefault()); return ses;
+}
+const limit = (p, ms) => { let t; return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(new Error('timeout')), ms); })]).finally(() => clearTimeout(t)); };
+const WEIGHT = { hard: 18, soft: 5, haengt: 60 };
+
+async function run(html, signal) {
+  const issues = [], shots = [], errs = new Set(), blocked = new Set(), checks = { klicks: 0, groessen: 0, bilder: 0 };
+  const add = i => { if (!issues.some(x => x.text === i.text)) issues.push(i); };
+  const page = (dark, probe) => 'data:text/html;charset=utf-8;base64,' + Buffer.from(html.replace(/<html([^>]*)>/i, (m, a) => '<html' + a.replace(/\sdata-theme=("[^"]*"|'[^']*')/i, '') + ' data-theme="' + (dark ? 'dark' : 'light') + '">').replace(/<head(\s[^>]*)?>/i, m => m + '<script>window.__dlg=[];["alert","confirm","prompt"].forEach(function(k){window[k]=function(){window.__dlg.push(k);return k==="confirm"}})</script>'), 'utf8').toString('base64');
+  const w = new BrowserWindow({ show: false, width: 1280, height: 800, webPreferences: { session: isolated(), sandbox: true, contextIsolation: true, nodeIntegration: false, offscreen: true, backgroundThrottling: false, disableDialogs: true } });
+  const c = w.webContents, kill = () => { if (!w.isDestroyed()) w.destroy(); };
+  if (signal) signal.addEventListener('abort', kill, { once: true });
+  try {
+    c.setAudioMuted(true); c.setWindowOpenHandler(() => ({ action: 'deny' }));
+    let first = true; c.on('will-navigate', e => { e.preventDefault(); if (!first) add({ k: 'weg', hard: true, text: 'Ein Link oder Formular verlässt die Seite: ' + String(e.url || '').slice(0, 80) }); });
+    c.on('will-prevent-unload', e => e.preventDefault());
+    await limit(c.loadURL('about:blank'), 12000); c.debugger.attach('1.3'); const cdp = (m, p) => limit(c.debugger.sendCommand(m, p), 12000);
+    c.debugger.on('message', (e, m, p) => {
+      if (m === 'Runtime.exceptionThrown') { const d = p.exceptionDetails; errs.add(((d.exception && d.exception.description) || d.text || '').split('\n')[0].slice(0, 160) + (d.lineNumber != null ? ' (Zeile ' + (d.lineNumber + 1) + ')' : '')); }
+      if (m === 'Network.requestWillBeSent' && /^(https?|file|wss?):/i.test(p.request.url)) blocked.add(p.request.url.slice(0, 90));
+    });
+    await cdp('Runtime.enable'); await cdp('Network.enable'); await cdp('Page.enable');
+    const js = (f, arg, ms) => limit(c.executeJavaScript('(' + f + ')(' + JSON.stringify(arg === undefined ? null : arg) + ')', true), ms || 8000);
+    const open = async (W, H, mobile, dark) => {
+      await cdp('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile });
+      first = true; await limit(c.loadURL(page(dark)), 12000); first = false;
+      await js('async()=>{const h=document.documentElement.scrollHeight;for(let y=0;y<h&&y<8000;y+=500){scrollTo(0,y);await new Promise(r=>setTimeout(r,40))}scrollTo(0,0);await new Promise(r=>setTimeout(r,500))}');
+      checks.groessen++;
+    };
+    const shot = async (kind, label, W) => {
+      const full = await js('()=>Math.min(document.documentElement.scrollHeight,innerHeight*2)');
+      const r = await cdp('Page.captureScreenshot', { format: 'jpeg', quality: 72, captureBeyondViewport: true, clip: { x: 0, y: 0, width: W, height: Math.max(full, 600), scale: W > 1000 ? 0.8 : 1 } });
+      shots.push({ kind, label, data: r.data }); checks.bilder++;
+    };
+    await open(1280, 800, false, false); (await js(audit, false)).forEach(add); await shot('desktop', 'Desktop hell', 1280);
+    await open(390, 844, true, false); (await js(audit, true)).forEach(i => add(Object.assign(i, { text: 'Handy: ' + i.text }))); await shot('phone', 'Handy hell', 390);
+    await open(1280, 800, false, true); (await js(audit, false)).filter(i => i.k === 'kontrast').forEach(i => add(Object.assign(i, { text: 'Dunkel: ' + i.text }))); await shot('dark', 'Desktop dunkel', 1280);
+    await open(360, 740, true, false); (await js(audit, true)).filter(i => i.k === 'breit').forEach(add);
+    await open(1280, 800, false, false); const r = await js(clicker, null, 30000); checks.klicks = r.n;
+    if (r.dead.length) add({ k: 'tot', hard: r.dead.length > 2, text: r.dead.length + ' Bedienelemente tun beim Klick nichts: ' + r.dead.slice(0, 8).map(x => '„' + x + '“').join(', ') });
+    const dlg = await js('()=>window.__dlg||[]'); if (dlg.length) add({ k: 'dialog', text: 'Benutzt Browser-Dialoge (' + [...new Set(dlg)].join(', ') + ')' });
+  } catch (e) {
+    if (signal && signal.aborted) throw { message: 'Abgebrochen.', aborted: true };
+    add({ k: 'haengt', hard: true, text: /timeout/.test(e.message) ? 'Seite reagiert nicht mehr (Endlosschleife oder zu schwere Animation)' : 'Prüfung abgebrochen: ' + String(e.message).slice(0, 120) });
+  } finally { if (signal) signal.removeEventListener('abort', kill); kill(); }
+  if (errs.size) add({ k: 'js', hard: true, text: 'JavaScript-Fehler: ' + [...errs].slice(0, 4).join(' | ') });
+  if (blocked.size) add({ k: 'netz', hard: true, text: 'Lädt externe Dateien (gesperrt): ' + [...blocked].slice(0, 3).join(', ') });
+  const score = Math.max(0, 100 - issues.reduce((s, i) => s + (WEIGHT[i.k] || (i.hard ? WEIGHT.hard : WEIGHT.soft)), 0));
+  return { score, issues, shots, checks };
+}
+// Immer nur ein Prüffenster gleichzeitig
+function inspect(html, signal) { const p = queue.then(() => run(html, signal)); queue = p.catch(() => {}); return p; }
+module.exports = { inspect };
