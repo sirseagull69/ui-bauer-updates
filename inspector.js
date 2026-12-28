@@ -52,11 +52,12 @@ async function clicker() {
   const vis = e => e.isConnected && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden';
   const state = () => { let h = scrollX + ',' + scrollY + ',' + location.hash; document.querySelectorAll('input,select,textarea').forEach(e => h += '|' + e.value + e.checked); document.querySelectorAll('dialog,details').forEach(e => h += e.open); document.querySelectorAll('canvas').forEach(c => { try { h += c.width * c.height < 4e6 ? c.toDataURL().length : ''; } catch (e) {} }); return h; };
   const name = e => (e.getAttribute('aria-label') || e.innerText || e.title || e.tagName).trim().replace(/\s+/g, ' ').slice(0, 40), dead = [], done = new Set(); let n = 0;
-  for (let pass = 0; pass < 3; pass++) { // neu aufgetauchte Ansichten und Dialoge mitnehmen
-    const list = [...document.querySelectorAll('button,[role=button],[role=tab],[role=switch],a[href],summary,input[type=checkbox],input[type=radio]')].filter(e => !done.has(e) && vis(e) && !e.disabled && e.getAttribute('aria-disabled') !== 'true');
-    if (!list.length) break;
-    for (const e of list) {
-      if (n >= 60 || performance.now() - t0 > 20000) break; done.add(e); if (!vis(e)) continue; n++;
+  // Nach jedem Klick neu suchen: viele Seiten bauen ihre Knöpfe dabei neu auf, neue Ansichten und Dialoge kommen so auch dran
+  const next = () => { const nr = {}; for (const e of document.querySelectorAll('button,[role=button],[role=tab],[role=switch],a[href],summary,input[type=checkbox],input[type=radio]')) {
+    const l = e.tagName + '|' + e.id + '|' + name(e), k = l + '|' + (nr[l] = (nr[l] || 0) + 1);
+    if (!done.has(k) && vis(e) && !e.disabled && e.getAttribute('aria-disabled') !== 'true') { done.add(k); return e; } } };
+  {
+    for (let e; n < 60 && performance.now() - t0 < 20000 && (e = next());) { n++;
       const href = e.getAttribute('href') || ''; if (/^(mailto|tel):/.test(href)) continue;
       const active = ['aria-selected', 'aria-pressed', 'aria-checked'].some(a => e.getAttribute(a) === 'true') || (e.getAttribute('aria-current') || 'false') !== 'false' || (e.type === 'radio' && e.checked) || /(^|[\s_-])(active|aktiv|selected|current|is-on|on)([\s_-]|$)/i.test(typeof e.className === 'string' ? e.className : '');
       const form = e.form, sub = form && (e.type === 'submit') && !form.checkValidity(); if (sub) continue; // fehlende Pflichtfelder: Browser meldet sich selbst

@@ -5,3 +5,6 @@ exports.schlecht = doc('.w{width:1900px}.g{color:#aaa}.k{font-size:9px}html[data
  '<h1 class="w">Viel zu breit</h1><p class="g">Grauer Text auf Weiß</p><p class="q">Im Dunkeln unsichtbar</p><p class="k">Winzige Schrift</p><button class="t">Speichern</button><button>Export</button><button>Teilen</button><a href="https://example.com/x">Weg hier</a><img src="https://example.com/a.png" alt="">',
  'document.querySelector("#fehlt").onclick=1');
 exports.haengt = doc('', '<h1>Diese Seite hängt beim Klicken fest</h1><button onclick="while(true){}">Los</button>');
+// Baut nach jedem Klick alle Knöpfe neu auf
+exports.neubau = doc('', '<h1>Teile der Werkstatt filtern</h1><div id="x"></div><p id="y"></p>',
+ 'let w=0;function b(){x.replaceChildren(...["Bremse","Kette","Licht","Reifen","Sattel"].map((t,i)=>{const e=document.createElement("button");e.textContent=t;e.setAttribute("aria-pressed",i===w);e.onclick=()=>{w=i;b()};return e}));y.textContent="Auswahl "+w}b()');
