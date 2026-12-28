@@ -10,6 +10,12 @@ const J = (...p) => JSON.stringify({ entwuerfe: p.map(([nr, punkte, fehler]) => 
   assert.equal(applyPatches('a b c', '<<<<<<< SUCHEN\nb\n=======\n$& X\n>>>>>>> ERSETZEN').html, 'a $& X c');
   assert.equal(applyPatches('a b b', '<<<<<<< SUCHEN\nb\n=======\nX\n>>>>>>> ERSETZEN').ok, false);
   assert.equal(applyPatches('a b c', '<<<<<<< SUCHEN\nb\n=======\n>>>>>>> ERSETZEN').ok, true, 'Löschen');
+  // Leerraum darf abweichen, Unpassendes kommt zurück, der Rest gilt
+  let ap = applyPatches('x {\n  a: 1;\n}\ny', '<<<<<<< SUCHEN\nx { a: 1; }\n=======\nz\n>>>>>>> ERSETZEN\n<<<<<<< SUCHEN\nfehlt\n=======\nq\n>>>>>>> ERSETZEN'); assert.equal(ap.html, 'z\ny'); assert.equal(ap.missed.length, 1); assert.equal(ap.ok, false);
+  // Unpassende Stelle: kurze Nachfrage statt ganzer Seite
+  { const g = rig({ edit: () => '<<<<<<< SUCHEN\n<p>alt</p>\n=======\n<p>neu</p>\n>>>>>>> ERSETZEN\n<<<<<<< SUCHEN\n<i>\n=======\n<b>\n>>>>>>> ERSETZEN', other: () => '<<<<<<< SUCHEN\n<head>\n=======\n<head><title>t</title>\n>>>>>>> ERSETZEN' }, () => rep(100));
+    const x = await g.eng.edit({ ask: 'x', wish: 'y', html: H('alt') }); assert.ok(x.best.html.includes('<p>neu</p>') && x.best.html.includes('<title>')); assert.deepEqual(g.log, ['edit', 'other']); }
+  { const k = require('../runner').klartext; assert.match(k('You\'ve hit your limit · resets 3pm (Europe/Berlin)'), /aufgebraucht.*3pm/); assert.match(k('Claude AI usage limit reached|1799999999'), /aufgebraucht/); assert.match(k('API Error: 529 overloaded_error'), /überlastet/); assert.match(k('Please run /login'), /abgelaufen/); assert.equal(k('irgendwas'), 'irgendwas'); }
   assert.equal(kurz('Erster Satz ist da. Zweiter ist zu lang', 30), 'Erster Satz ist da.'); assert.equal(kurz('eins zwei drei vier', 12), 'eins zwei …'); assert.equal(kurz('kurz', 9), 'kurz');
   // Bester gewinnt, Nachbesserung wird übernommen
   let r = rig({ plan: () => PLAN(3), draft: (o, n) => H('d' + n), judge: (o, n) => n === 1 ? J([1, 60], [2, 80, ['x']], [3, 70]) : J([2, 92]), repair: () => '<<<<<<< SUCHEN\n<p>d2</p>\n=======\n<p>neu</p>\n>>>>>>> ERSETZEN' }, () => rep(100));

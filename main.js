@@ -1,11 +1,11 @@
-const { app, BrowserWindow, ipcMain, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, dialog, Notification } = require('electron');
 const path = require('path'), fs = require('fs');
 const { runClaude } = require('./runner');
 const { createEngine, SYSTEM } = require('./engine');
 const { inspect } = require('./inspector');
 
 const runs = new Map();
-let win, sysFile, workDir, stateFile, updater = null;
+let win, sysFile, workDir, stateFile, updater = null, updating = false;
 
 if (!app.requestSingleInstanceLock()) app.quit();
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } });
@@ -31,12 +31,22 @@ function createWindow() {
   if (st.max) win.maximize();
   win.setMenuBarVisibility(false);
   win.once('ready-to-show', () => win.show());
-  win.on('close', saveState);
+  win.on('close', e => {
+    saveState(); if (updating || !runs.size) return;
+    if (dialog.showMessageBoxSync(win, { type: 'question', message: 'Es wird gerade noch gebaut.', detail: 'Wenn du jetzt schließt, geht der laufende Bau verloren.', buttons: ['Weiter bauen', 'Trotzdem schließen'], defaultId: 0, cancelId: 0, noLink: true }) === 0) e.preventDefault();
+  });
+  win.on('focus', () => win.flashFrame(false));
   win.on('closed', () => { for (const r of runs.values()) r.kill(); app.quit(); });
   win.loadFile('index.html');
   const mine = url => url.startsWith('file://') && url.includes('index.html');
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https:\/\//.test(url)) shell.openExternal(url); return { action: 'deny' }; });
   win.webContents.on('will-navigate', (e, url) => { if (!mine(url)) e.preventDefault(); });
+}
+
+// Fertig, während du woanders bist: Meldung und blinkendes Symbol
+function melden(title, body) {
+  if (!win || win.isDestroyed() || win.isFocused()) return; win.flashFrame(true);
+  if (Notification.isSupported()) { const n = new Notification({ title, body, icon: path.join(__dirname, 'build', 'icon.png') }); n.on('click', () => { if (win.isDestroyed()) return; if (win.isMinimized()) win.restore(); win.show(); win.focus(); }); n.show(); }
 }
 
 // Auto-Update über GitHub-Releases (Repo steht in package.json unter build.publish)
@@ -70,15 +80,22 @@ app.whenReady().then(() => {
     runs.set(id, { kill: () => { ac.abort(); kids.forEach(k => k.kill()); }, enough: () => { genug = true; kids.forEach(k => k.kill()); } });
     const emit = m => { if (!e.sender.isDestroyed()) e.sender.send('bauer:event', { id, m }); };
     const ask = async o => { const r = runClaude(Object.assign({ model, sysFile, cwd: workDir, onModel: name => emit({ stage: 'model', name }) }, o)); kids.add(r); try { return await r.promise; } finally { kids.delete(r); } };
-    try { const eng = createEngine({ ask, inspect: (h, on) => inspect(h, ac.signal, on), emit, signal: ac.signal, enough: () => genug }); return await (kind === 'edit' ? eng.edit(opts) : eng.build(opts)); }
-    catch (x) { return { error: (x && x.message) || 'Das hat nicht geklappt.', aborted: ac.signal.aborted }; }
-    finally { ac.abort(); runs.delete(id); }
+    const balken = v => { if (win && !win.isDestroyed()) win.setProgressBar(v); }; balken(2);
+    try { const eng = createEngine({ ask, inspect: (h, on) => inspect(h, ac.signal, on), emit, signal: ac.signal, enough: () => genug }); const r = await (kind === 'edit' ? eng.edit(opts) : eng.build(opts)); melden(kind === 'edit' ? 'Änderung ist fertig' : '„' + r.best.name + '“ ist fertig', String(opts.wish || opts.ask || '').slice(0, 120)); return r; }
+    catch (x) { if (!ac.signal.aborted) melden('Das hat nicht geklappt', (x && x.message) || ''); return { error: (x && x.message) || 'Das hat nicht geklappt.', aborted: ac.signal.aborted }; }
+    finally { ac.abort(); runs.delete(id); balken(-1); }
   });
   ipcMain.on('bauer:enough', (e, id) => { const r = runs.get(id); if (r && r.enough) r.enough(); }); // Nachbessern überspringen, bisher Bester gilt
   ipcMain.on('bauer:abort', (e, id) => { const r = runs.get(id); if (r) r.kill(); });
+  ipcMain.handle('bauer:save', async (e, { name, html }) => {
+    const datei = String(name || '').replace(/[<>:"/\\|?*\x00-\x1f]/g, '').trim().slice(0, 60) || 'Oberfläche';
+    const r = await dialog.showSaveDialog(win, { title: 'Als Datei speichern', defaultPath: path.join(app.getPath('documents'), datei + '.html'), filters: [{ name: 'Webseite', extensions: ['html'] }] });
+    if (r.canceled || !r.filePath) return {};
+    try { await fs.promises.writeFile(r.filePath, String(html), 'utf8'); return { file: path.basename(r.filePath) }; } catch (x) { return { error: 'Speichern hat nicht geklappt: ' + (x.code || x.message) }; }
+  });
   ipcMain.handle('bauer:info', () => ({ version: app.getVersion(), updates: app.isPackaged }));
   ipcMain.on('bauer:checkUpdate', () => { if (updater) updater.checkForUpdates().catch(() => {}); else send('bauer:update', { state: 'error', message: 'Updates gibt es nur in der installierten App.' }); });
-  ipcMain.on('bauer:installUpdate', () => { if (updater) { saveState(); updater.quitAndInstall(true, true); } });
+  ipcMain.on('bauer:installUpdate', () => { if (updater) { updating = true; saveState(); updater.quitAndInstall(true, true); } });
   createWindow(); setupUpdater();
 });
 app.on('window-all-closed', () => { if (win && !win.isDestroyed()) return; for (const r of runs.values()) r.kill(); app.quit(); });

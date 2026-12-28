@@ -43,16 +43,25 @@ function cleanHtml(t) {
 }
 const isWhole = h => /<\/html>\s*$/i.test(h);
 
-// Änderungen als Suchen/Ersetzen-Blöcke. Jeder Suchtext muss genau einmal vorkommen, sonst gilt der ganze Satz nicht.
+// Änderungen als Suchen/Ersetzen-Blöcke. Jeder Suchtext muss genau eine Stelle treffen; Leerraum darf abweichen.
+// Was nicht passt, kommt in missed zurück, der Rest ist angewendet.
 function applyPatches(html, answer) {
-  const re = /<{5,}\s*SUCHEN\r?\n([\s\S]*?)\r?\n={5,}\r?\n([\s\S]*?)\r?\n?>{5,}\s*ERSETZEN/g; let m, n = 0;
-  const src = html; html = html.replace(/\r\n/g, '\n');
+  const re = /<{5,}\s*SUCHEN\r?\n([\s\S]*?)\r?\n={5,}\r?\n([\s\S]*?)\r?\n?>{5,}\s*ERSETZEN/g, missed = []; let m, n = 0;
+  html = html.replace(/\r\n/g, '\n');
   while ((m = re.exec(answer))) {
-    const find = m[1].replace(/\r\n/g, '\n'), put = m[2].replace(/\r\n/g, '\n'), at = html.indexOf(find);
-    if (!find.trim() || at < 0 || html.indexOf(find, at + 1) >= 0) return { ok: false, html: src, n, miss: cut(find, 120) };
-    html = html.slice(0, at) + put + html.slice(at + find.length); n++;
+    const find = m[1].replace(/\r\n/g, '\n'), put = m[2].replace(/\r\n/g, '\n'); let at = -1, len = find.length, why = 'Stelle nicht gefunden';
+    if (find.trim()) {
+      at = html.indexOf(find);
+      if (at >= 0 && html.indexOf(find, at + 1) >= 0) { at = -1; why = 'Stelle kommt mehrfach vor'; }
+      else if (at < 0) {
+        const g = new RegExp(find.trim().split(/\s+/).map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\s+'), 'g'), h = g.exec(html);
+        if (h) { if (g.exec(html)) why = 'Stelle kommt mehrfach vor'; else { at = h.index; len = h[0].length; } }
+      }
+    }
+    if (at < 0) { missed.push({ find, put, why }); continue; }
+    html = html.slice(0, at) + put + html.slice(at + len); n++;
   }
-  return n ? { ok: true, html, n } : { ok: false, html: src, n: 0 };
+  return { ok: n > 0 && !missed.length, html, n, missed };
 }
 const PATCH = `Antworte NUR mit Änderungsblöcken in genau dieser Form, so viele wie nötig:
 <<<<<<< SUCHEN
@@ -128,18 +137,25 @@ ${cands.map(c => `Entwurf ${c.nr} („${c.name}“), im Browser gemessen:\n${fac
 
 Punkte 0 bis 100. 90 heißt: könnte von einem sehr guten Studio stammen. 60 heißt: sieht nach KI-Baukasten aus. Höchstens 70, wenn auf den ersten Blick kein eigenes Motiv zu sehen ist, wenn viel Kleingedrucktes dicht gedrängt steht oder wenn es Cremegrund mit Serifen und einem Grün- oder Rostton ist. Jedes Foto zeigt genau einen Bildschirm: Feste Leisten am Rand sind gewollt und kein Mangel, solange man darunter weiterscrollen kann. Achte auf Rangordnung, Ausrichtung, Abstände, abgeschnittenen oder überlappenden Text, leere Löcher, Handy-Fassung und eigenen Charakter.
 Antworte NUR mit JSON: {"entwuerfe":[{"nr":1,"punkte":0,"grund":"ein kurzer Satz","fehler":["sichtbarer Mangel mit Ort und konkreter Abhilfe"]}]}`+'\nHöchstens 5 Fehler je Entwurf, die wichtigsten zuerst. Nur was auf den Fotos wirklich zu sehen ist.',
-    { images: [].concat(...cands.map(c => shots(c.report, 'Entwurf ' + c.nr, cands.length === 1))) });
+    { effort: 'medium', images: [].concat(...cands.map(c => shots(c.report, 'Entwurf ' + c.nr, cands.length === 1))) });
     const j = parseJson(t), list = j && Array.isArray(j.entwuerfe) ? j.entwuerfe : [];
     cands.forEach(c => { const e = list.find(x => Number(x.nr) === c.nr); c.seen = !!e;
       c.design = e ? Math.max(0, Math.min(100, Number(e.punkte) || 0)) : 50; c.why = e ? kurz(e.grund, 170) : ''; c.flaws = e && Array.isArray(e.fehler) ? e.fehler.map(x => cut(x, 300)).slice(0, 8) : []; });
   }
   const total = c => Math.round(0.6 * (c.design == null ? 50 : c.design) + 0.4 * c.report.score);
 
-  async function change(html, task, onText) {
-    const t = await call(`${task}\n\nRegeln, die weiter gelten:\n${TECH}\n\n${PATCH}\n\nDokument:\n${html}`, { onText });
+  async function change(html, task, onText, whole) {
+    const t = await call(`${task}\n\nRegeln, die weiter gelten:\n${TECH}\n\n${PATCH}\n\nDokument:\n${html}`, { onText, effort: 'medium' });
     if (/<{5,}\s*SUCHEN/.test(t)) {
-      const r = applyPatches(html, t); if (r.ok && isWhole(r.html)) return r.html;
-      return wholeHtml(`${task}\n\nRegeln, die weiter gelten:\n${TECH}\n\nAntworte NUR mit dem vollständigen neuen HTML-Dokument.\n\nDokument:\n${html}`, onText);
+      let r = applyPatches(html, t);
+      if (r.missed.length) { // nur die unpassenden Stellen noch einmal holen, nicht die ganze Seite
+        const q = await call(`Diese Änderungsblöcke ließen sich nicht einsetzen, weil der Suchtext nicht genau eine Stelle trifft. Gib nur diese Blöcke noch einmal aus, mit einem Suchtext, der im Dokument unten zeichengenau genau einmal vorkommt.\n\n${r.missed.map(x => `(${x.why})\n<<<<<<< SUCHEN\n${x.find}\n=======\n${x.put}\n>>>>>>> ERSETZEN`).join('\n\n')}\n\n${PATCH.split('\nIst ein kompletter')[0]}\n\nDokument:\n${r.html}`, { effort: 'low' });
+        r = applyPatches(r.html, q);
+      }
+      if (r.ok && isWhole(r.html)) return r.html;
+      if (!whole) return isWhole(r.html) ? r.html : html; // Prüfung und Bewertung entscheiden, ob der Stand besser ist
+      try { return await wholeHtml(`${task}\n\nRegeln, die weiter gelten:\n${TECH}\n\nAntworte NUR mit dem vollständigen neuen HTML-Dokument.\n\nDokument:\n${html}`, onText); }
+      catch (x) { if (x && /HTML|zu groß/.test(x.message)) throw { message: 'Die Änderung kam nicht vollständig an. Es bleibt beim alten Stand, versuch es noch mal.' }; throw x; }
     }
     const w = cleanHtml(t); return w && isWhole(w) ? w : html;
   }
@@ -174,28 +190,29 @@ Antworte NUR mit JSON: {"entwuerfe":[{"nr":1,"punkte":0,"grund":"ein kurzer Satz
     cands.sort((a, b) => total(b) - total(a)); let best = cands[0];
     if (strong) say('picked', { nr: best.nr, why: best.why });
 
-    const rounds = strong ? 2 : 1;
+    const rounds = strong ? 2 : 1; let hint = '';
     for (let i = 0; i < rounds && !enough(); i++) {
       const hard = best.report.issues.some(x => x.hard), need = strong ? (best.report.issues.length || (best.flaws || []).length) : hard;
       if (!need) break;
       say('repair', { round: i + 1, issues: best.report.issues.length + (best.flaws || []).length }); say('progress', { nr: best.nr, doing: 'Schreibt die Verbesserungen', stand: 0 });
-      let next; try { next = await repair(o, best); } catch (e) { if (e && e.aborted) throw e; break; } // der bisherige Stand bleibt gültig
+      let next; try { next = await repair(o, best); } catch (e) { if (e && e.aborted) throw e; if (!enough()) hint = (e && e.message) || ''; break; } // der bisherige Stand bleibt gültig
       if (!next || enough()) break;
       say('progress', { nr: best.nr, part: next.html });
       if (strong) { try { await judge(o, p, [next]); } catch (e) { if (e && e.aborted) throw e; } if (!next.seen) next.design = best.design; }
       // Nur übernehmen, wenn es wirklich nicht schlechter wurde (kleine Schwankung in der Bewertung zählt nicht)
       if (next.report.score < best.report.score || total(next) < total(best) - 2) break;
-      const done = strong && next.design >= 80 && !next.report.issues.length; best = next; if (done) break;
+      // Eine zweite Runde kostet gut zwei Minuten: nur, wenn noch etwas Schweres offen ist oder der Entwurf schwach wirkt
+      best = next; if (next.design >= 70 && !next.report.issues.some(x => x.hard)) break;
     }
     cands[0] = best; say('done');
-    return { title: p.titel || '', must: p.pflicht || [], best: pub(best), others: cands.slice(1).map(pub) };
+    return { title: p.titel || '', must: p.pflicht || [], hint, best: pub(best), others: cands.slice(1).map(pub) };
   }
 
   async function edit(o) {
     say('edit'); const nr = o.nr || 0, on = s => say('progress', Object.assign({ nr }, s));
     // Der alte Stand wird gemessen, während Claude schon ändert. Das spart Zeit und zeigt etwas.
     const vorher = inspect(o.html, s => s.shot && on({ shot: s.shot, shotKind: s.shotKind })); vorher.catch(() => {});
-    let html = await change(o.html, `Ändere diese Oberfläche nach Wunsch. Ändere nur, was der Wunsch verlangt, alles andere bleibt wie es ist.\nUrsprünglicher Auftrag: ${o.ask}\nWunsch: ${o.wish}`, t => { const n = (t.match(/ERSETZEN/g) || []).length; on({ chars: t.length, doing: n ? n + (n === 1 ? ' Stelle' : ' Stellen') + ' geändert' : 'Sucht die richtigen Stellen' }); });
+    let html = await change(o.html, `Ändere diese Oberfläche nach Wunsch. Ändere nur, was der Wunsch verlangt, alles andere bleibt wie es ist.\nUrsprünglicher Auftrag: ${o.ask}\nWunsch: ${o.wish}`, t => { const n = (t.match(/ERSETZEN/g) || []).length; on({ chars: t.length, doing: n ? n + (n === 1 ? ' Stelle' : ' Stellen') + ' geändert' : 'Sucht die richtigen Stellen' }); }, true);
     if (html === o.html) throw { message: 'Es wurde nichts geändert. Beschreib den Wunsch etwas genauer.' };
     const before = await vorher; stop();
     say('check'); let rep = await inspect(html, on);

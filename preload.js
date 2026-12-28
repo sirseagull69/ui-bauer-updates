@@ -11,6 +11,7 @@ contextBridge.exposeInMainWorld('bauer', {
   enough: id => ipcRenderer.send('bauer:enough', id),
   abort: id => ipcRenderer.send('bauer:abort', id),
   onText: (id, fn) => { listeners.set(id, fn); return () => listeners.delete(id); },
+  save: (name, html) => ipcRenderer.invoke('bauer:save', { name, html }),
   info: () => ipcRenderer.invoke('bauer:info'),
   checkUpdate: () => ipcRenderer.send('bauer:checkUpdate'),
   installUpdate: () => ipcRenderer.send('bauer:installUpdate'),

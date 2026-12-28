@@ -19,9 +19,11 @@ Voraussetzung: Claude Code ist installiert und angemeldet (`claude -p "Sag Hallo
 2. Drei Entwürfe gleichzeitig bauen
 3. Jeden Entwurf unsichtbar im echten Browser öffnen: Desktop, Handy, Dunkel, alle Bedienelemente anklicken, Fehler, Kontrast und Überlauf messen
 4. Claude vergleicht die Bildschirmfotos und wählt den besten
-5. Bis zu zwei Runden nachbessern. Eine Runde wird nur übernommen, wenn das Ergebnis nicht schlechter ist
+5. Nachbessern: eine Runde, eine zweite nur, wenn noch etwas Schweres offen ist. Übernommen wird nur, was nicht schlechter ist
 
-„Stark“ braucht etwa 6 bis 9 Claude-Anfragen, „Schnell“ 2 bis 3. Danach ändert jede weitere Eingabe die offene Oberfläche.
+„Stark“ braucht etwa 6 bis 9 Claude-Anfragen, „Schnell“ 2 bis 3. Danach ändert jede weitere Eingabe die offene Oberfläche. „Speichern“ legt sie als HTML-Datei ab.
+
+Claude Code läuft dabei ohne persönliche Notizen (CLAUDE.md, Gedächtnis), Erweiterungen und Werkzeuge.
 
 ## Tests
 `npm test` prüft Ablauf (mit Testantworten statt Claude) und Prüfmaschine.

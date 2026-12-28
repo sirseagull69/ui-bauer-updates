@@ -9,7 +9,19 @@ const LOGIN = 'Deine Anmeldung bei Claude Code ist abgelaufen. Öffne die PowerS
 // Ohne persönliche Notizen (CLAUDE.md, Gedächtnis), Erweiterungen und Hooks: nichts Privates soll in gebauten Seiten landen
 const SAUBER = { CLAUDE_CODE_SAFE_MODE: '1', CLAUDE_CODE_DISABLE_CLAUDE_MDS: '1', CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1' };
 
-function once({ input, images, model, sysFile, cwd, onText, onThink, onModel, minimal }) {
+// Meldungen von Claude Code verständlich machen
+function klartext(t) {
+  t = String(t || '');
+  if (/authenticat|auth login|log ?in|invalid api key/i.test(t)) return LOGIN;
+  if (/(usage|session|weekly|hour|opus|sonnet)?\s*limit (reached|exceeded)|hit your (\w+ )?limit|out of (extra )?usage/i.test(t)) { const w = t.match(/resets?\s+(?:at\s+)?([^|\n(.]{2,30})/i); return 'Dein Claude-Kontingent ist gerade aufgebraucht.' + (w ? ' Es wird zurückgesetzt: ' + w[1].trim() + '.' : ' Versuch es später noch mal.'); }
+  if (/overloaded|\b529\b/i.test(t)) return 'Claude ist gerade überlastet. Versuch es in ein paar Minuten noch mal.';
+  if (/ENOTFOUND|ECONNREFUSED|ECONNRESET|ETIMEDOUT|fetch failed|connection error|unable to connect/i.test(t)) return 'Keine Verbindung zu Claude. Prüf dein Internet und versuch es noch mal.';
+  if (/issue with the selected model|model.{0,60}(not exist|not found|no access|not available)/i.test(t)) return 'Dieses Modell kannst du mit deinem Claude gerade nicht nutzen. Wähl in den Einstellungen ein anderes.';
+  return t.slice(0, 400);
+}
+const STILL = 6 * 60 * 1000; // so lange darf Claude Code gar nichts melden
+
+function once({ input, images, model, effort, sysFile, cwd, onText, onThink, onModel, minimal }) {
   const args = (minimal ? SAFE : FULL).slice();
   const pics = images && images.length;
   if (pics) args.push('--input-format', 'stream-json');
@@ -18,8 +30,9 @@ function once({ input, images, model, sysFile, cwd, onText, onThink, onModel, mi
   let child, killed = false, end = () => {};
   const promise = new Promise(resolve => {
     let text = '', buf = '', err = '', result = null, done = false;
-    const finish = v => { if (!done) { done = true; resolve(v); } }; end = finish;
-    try { child = spawn('claude ' + args.join(' '), { shell: true, cwd, windowsHide: true, env: Object.assign({}, process.env, SAUBER) }); }
+    let wache; const finish = v => { if (!done) { done = true; clearTimeout(wache); resolve(v); } }; end = finish;
+    const lebt = () => { clearTimeout(wache); if (!done) wache = setTimeout(() => { finish({ error: 'Claude hat sechs Minuten lang nicht geantwortet. Versuch es noch mal.' }); kill(); }, STILL); }; lebt();
+    try { child = spawn('claude ' + args.join(' '), { shell: true, cwd, windowsHide: true, env: Object.assign({}, process.env, SAUBER, { CLAUDE_CODE_EFFORT_LEVEL: effort || 'high' }) }); }
     catch (e) { return finish({ error: 'Claude Code ließ sich nicht starten: ' + e.message }); }
     const line = l => {
       if (!l.trim()) return;
@@ -31,7 +44,7 @@ function once({ input, images, model, sysFile, cwd, onText, onThink, onModel, mi
       } else if (m.type === 'result') result = m;
     };
     child.stdout.setEncoding('utf8');
-    child.stdout.on('data', d => { buf += d; let i; while ((i = buf.indexOf('\n')) >= 0) { line(buf.slice(0, i)); buf = buf.slice(i + 1); } });
+    child.stdout.on('data', d => { lebt(); buf += d; let i; while ((i = buf.indexOf('\n')) >= 0) { line(buf.slice(0, i)); buf = buf.slice(i + 1); } });
     child.stderr.setEncoding('utf8');
     child.stderr.on('data', d => { err += d; });
     child.on('error', e => finish({ error: 'Claude Code ließ sich nicht starten: ' + e.message }));
@@ -39,12 +52,11 @@ function once({ input, images, model, sysFile, cwd, onText, onThink, onModel, mi
       line(buf);
       if (killed) return finish({ error: 'Abgebrochen.', aborted: true });
       if (result && !result.is_error) return finish({ text: (typeof result.result === 'string' && result.result) || text });
-      if (result && result.is_error && /authenticat|auth login|log ?in|invalid api key/i.test(String(result.result))) return finish({ error: LOGIN });
-      if (result && result.is_error) return finish({ error: String(result.result || result.subtype || 'Claude Code meldet einen Fehler.').slice(0, 400) });
+      if (result && result.is_error) return finish({ error: klartext(result.result || 'Claude Code meldet einen Fehler (' + (result.subtype || code) + ').') });
       if (code === 0 && text) return finish({ text });
       if (/not recognized|not found|ENOENT|nicht erkannt|wurde nicht gefunden/i.test(err) || code === 127 || code === 9009)
         return finish({ error: 'Claude Code wurde nicht gefunden. Installier es, starte einmal „claude“ im Terminal und melde dich an.' });
-      finish({ error: (err.trim() || 'Claude Code hat sich mit Code ' + code + ' beendet.').slice(0, 400), stderr: err });
+      finish({ error: klartext(err.trim() || 'Claude Code hat sich mit Code ' + code + ' beendet.'), stderr: err });
     });
     child.stdin.on('error', () => {});
     // Mit Bildern: eine Nachricht als JSON-Zeile, sonst einfach der Text.
@@ -68,4 +80,4 @@ function runClaude(opts) {
   });
   return { promise, kill: () => { stopped = true; cur.kill(); } };
 }
-module.exports = { runClaude };
+module.exports = { runClaude, klartext };
