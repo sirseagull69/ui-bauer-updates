@@ -36,6 +36,15 @@ function rig(geben, start) {
   r = rig(n => n === 1 ? nein(429, 'rate', 'rate_limit_error') : antwort(['ok'])); assert.equal((await r.b.start({ input: 'x' }).promise).text, 'normal'); assert.equal((await r.b.start({ input: 'x' }).promise).text, 'ok');
   // Abgelehnt: normal weiter, die Kosten zählen trotzdem
   r = rig(() => antwort(['nö'], 'refusal')); assert.equal((await r.b.start({ input: 'x' }).promise).text, 'normal'); assert.ok(r.ablage().summe > 0);
+  // Abgeschnitten oder mitten drin abgerissen: nie als fertig ausgeben, Geschriebenes zählt
+  r = rig(() => antwort(['<html>halb'], 'max_tokens')); assert.equal((await r.b.start({ input: 'x' }).promise).text, 'normal'); assert.match(r.b.grund(), /abgeschnitten/);
+  r = rig(() => sse([{ type: 'message_start', message: msg({ input_tokens: 10, output_tokens: 1, speed: 'fast' }) }, { type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } }, { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: 'a'.repeat(3000) } }])); assert.equal((await r.b.start({ input: 'x' }).promise).text, 'normal'); assert.match(r.b.grund(), /abgerissen/); assert.ok(r.b.kosten() > 0.03);
+  // Drei Entwürfe gleichzeitig kurz vor der Grenze: nur einer läuft über das Guthaben. Ohne Verbindung wird nicht bei jedem Schritt neu gewartet
+  r = rig(() => antwort(['x']), { key: KEY, summe: 24, grenze: 25 }); await Promise.all([1, 2, 3].map(() => r.b.start({ input: 'x' }).promise)); assert.equal(r.anfragen.length, 1); assert.match(r.b.grund(), /fast erreicht/);
+  r = rig(() => antwort(['x'])); await Promise.all([1, 2, 3].map(() => r.b.start({ input: 'x' }).promise)); assert.equal(r.anfragen.length, 3); assert.equal(r.ersatz.length, 0);
+  // Lässt sich der Stand nicht speichern oder ist er beschädigt, gilt die Grenze trotzdem
+  { const t = createTurbo({ fetch: async () => antwort(['x']), laden: () => ({ key: KEY, summe: 24.95, grenze: 25 }), sichern: () => { throw new Error('voll'); } }), b = t.bau({ ersatz: () => ({ promise: Promise.resolve({ text: 'normal' }), kill() {} }) }); assert.equal((await b.start({ input: 'x' }).promise).text, 'x'); assert.equal((await b.start({ input: 'x' }).promise).text, 'normal'); assert.ok(t.status().summe > 25); }
+  r = rig(() => antwort(['x']), { key: KEY, summe: 'viel', grenze: 9999 }); assert.equal(r.t.status().grenze, 100); await r.b.start({ input: 'x' }).promise; assert.ok(Math.abs(r.ablage().summe - 0.088) < 1e-9);
   // Grenze erreicht: keine Anfrage mehr
   r = rig(() => antwort(['x']), { key: KEY, summe: 25, grenze: 25 }); assert.equal((await r.b.start({ input: 'x' }).promise).text, 'normal'); assert.equal(r.anfragen.length, 0); assert.match(r.b.grund(), /25 \$/);
   // Abbrechen mitten im Schreiben: kein Ersatz startet, Geschriebenes wird gebucht. Verstummt die API, springt Claude Code ein
