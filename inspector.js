@@ -77,7 +77,8 @@ function overlap(phone) {
   let halb = 0;
   if (phone) { const W = document.documentElement.clientWidth, S = [];
     const zeig = (l, r, t, b) => { for (let i = Math.max(0, Math.floor((t + scrollY) / 40)); i <= Math.floor((b + scrollY) / 40) && i < 200; i++) { S[i] = S[i] || [W, 0]; S[i][0] = Math.min(S[i][0], l); S[i][1] = Math.max(S[i][1], r); } };
-    T.forEach(t => zeig(t.b.l, t.b.r, t.b.t, t.b.b));
+    // Es zählt der Kasten, nicht die Zeile: kurze Zeilen (Telefon, Uhrzeit) in einem breiten Kasten sind normal, ein schmaler Kasten ist der Fehler
+    T.forEach(t => { let p = t.el; while (p && p !== document.body && /^inline/.test(getComputedStyle(p).display)) p = p.parentElement; const q = p && p.getBoundingClientRect(); zeig(t.b.l, q ? Math.max(t.b.r, Math.min(q.right, W)) : t.b.r, t.b.t, t.b.b); });
     for (const e of [...document.body.querySelectorAll('*')].slice(0, 4000)) { if (e.closest('svg') && e.tagName !== 'svg') continue; const q = e.getBoundingClientRect(); if (q.width < 4 || q.height < 4 || !vis(e) || fest(e)) continue; const s = getComputedStyle(e);
       if (/^(svg|img|canvas|input|select|textarea|button)$/i.test(e.tagName) || parseFloat(s.borderRightWidth) > 0 && deckt(s.borderRightColor) || (deckt(s.backgroundColor) || s.backgroundImage !== 'none') && q.width < W * .97) zeig(q.left, q.right, q.top, q.bottom); }
     let lauf = 0, voll = 0; for (let i = 0; i < S.length; i++) { if (!S[i]) { if (lauf) voll++; if (voll > 3) lauf = voll = 0; continue; } voll = 0; lauf = S[i][1] < W * .66 ? lauf + 1 : 0; halb = Math.max(halb, lauf * 40); } }

@@ -7,7 +7,7 @@ let ses = null; const netz = () => ses || (ses = session.fromPartition('fotos'))
 const MAX = 15 * 1024 * 1024, BILDER = /^https:\/\/(?:upload|thumb)\.wikimedia\.org\//; // Vorschaubilder kommen seit Ende 2026 von thumb.wikimedia.org
 const holen = (url, signal) => zeit(netz().fetch(url, { signal, headers: { 'User-Agent': UA, 'Api-User-Agent': UA } }), 15000).then(r => { if (!r.ok) throw new Error(String(r.status)); return r; });
 const FREI = /^(cc0|public domain|pd\b|pd-|no restrictions)/i;
-const text = h => String(h || '').replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim().slice(0, 80);
+const text = h => String(h || '').replace(/<\/?(br|p|div|li|dd|tr)\b[^>]*>/gi, ' ').replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim().slice(0, 80);
 
 const reihe = b => b.titel.replace(/[\s_-]*\(?[0-9a-f]{6,}\)?$|[\s_-]*\(?\d+\)?$/i, '').toLowerCase();
 

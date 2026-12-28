@@ -499,7 +499,9 @@ function planZeilen(){
 function echt(f, html){ const n = document.createElement('iframe'); n.setAttribute('sandbox', 'allow-scripts allow-forms'); n.tabIndex = -1; n.setAttribute('aria-hidden', 'true'); n.onload = () => { if (!n.isConnected) return; n.style.opacity = 1; const alt = f.rahmen; f.rahmen = n; f.da = true; f.ms = null; setTimeout(() => { if (alt !== f.erst) alt.remove(); }, 700); renderGen(); }; n.srcdoc = themed(html).replace(/<head(\s[^>]*)?>/i, m => m + '<style>html{scrollbar-width:none!important}</style><script>' + LIVE + '<\/script>'); f.nimm.before(n); }
 // In großen Überschriften ist das Wichtige kräftig, der Rest leicht: *so* markiert
 const fett = (el, t) => el.replaceChildren(...t.split('*').map((x, i) => { if (i % 2 === 0) return x; const b = document.createElement('b'); b.textContent = x; return b; }));
-const senden = (f, m) => f.rahmen.contentWindow && f.rahmen.contentWindow.postMessage(m, '*');
+// Die Live-Vorschau führt nichts aus. Befehle in Tags (onerror, onclick) gar nicht erst hineingeben, sonst meldet der Browser jeden einzeln
+const ohneBefehle = h => h.replace(/<[a-z][^>]*>/gi, t => t.replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*')/gi, ''));
+const senden = (f, m) => f.rahmen.contentWindow && f.rahmen.contentWindow.postMessage(m.html ? Object.assign({}, m, {html:ohneBefehle(m.html)}) : m, '*');
 function renderGen(){
   $('genug').hidden = !(PRO && !editing && pstep === 4 && window.bauer.enough);
   { const a = document.createElement('span'), b = document.createElement('b'); a.textContent = a.title = ask; b.textContent = modell ? 'gebaut von ' + schoen(modell) + (turboStand ? ', Turbo ' + dollar(turboStand.usd) : '') : ''; $('bubble').replaceChildren(a, b); }

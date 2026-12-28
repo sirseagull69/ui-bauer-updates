@@ -3,7 +3,7 @@ const { app, nativeImage } = require('electron'), { inspect } = require('../insp
 app.on('window-all-closed', () => {});
 app.whenReady().then(async () => {
   let bad = 0; const ok = (n, v) => { console.log((v ? 'ok   ' : 'FEHLT ') + n); if (!v) bad++; };
-  for (const k of process.env.NUR ? process.env.NUR.split(',') : ['gut', 'neubau', 'dicht', 'schlecht', 'ueberlappt', 'formular', 'gequetscht', 'halb', 'stur', 'feld', 'treppe', 'mittig', 'lang', 'merker', 'probe', 'bruechig', 'zurueck', 'unlesbar', 'textbreit', 'schmuckbreit', 'feldbreit', 'farbwechsel', 'haengt']) {
+  for (const k of process.env.NUR ? process.env.NUR.split(',') : ['gut', 'neubau', 'dicht', 'schlecht', 'ueberlappt', 'formular', 'gequetscht', 'halb', 'kurzzeilen', 'stur', 'feld', 'treppe', 'mittig', 'lang', 'merker', 'probe', 'bruechig', 'zurueck', 'unlesbar', 'textbreit', 'schmuckbreit', 'feldbreit', 'farbwechsel', 'haengt']) {
     const t = Date.now(), r = await inspect(S[k]); console.log('\n' + k, r.score, JSON.stringify(r.checks), (Date.now() - t) + 'ms'); r.issues.forEach(i => console.log('   ', i.hard ? '!' : '-', i.text));
     if (process.env.SHOTS) r.shots.forEach(s => fs.writeFileSync(process.env.SHOTS + '/' + k + '-' + s.kind + '.jpg', Buffer.from(s.data, 'base64')));
     const has = x => r.issues.some(i => i.k === x);
@@ -17,6 +17,7 @@ app.whenReady().then(async () => {
     if (k === 'feld') { ok('Spielfeld geklickt', r.checks.klicks === 9); ok('Fehler im Feld gefunden', has('js')); ok('nicht als tot gemeldet', !has('tot')); }
     if (k === 'stur') ok('Thema überschrieben', has('thema'));
     if (k === 'halb') { ok('halb leer', has('halbleer')); ok('nichts ragt heraus', !has('raus')); }
+    if (k === 'kurzzeilen') ok('kurze Zeilen sind kein leerer Rand', !has('halbleer'));
     if (k === 'formular') ok('Formular ausgefüllt abgeschickt', has('js'));
     if (k === 'treppe') { ok('Treppe erkannt', r.issues.filter(i => i.k === 'treppe').length >= 1 && /Gespräch/.test(JSON.stringify(r.issues))); ok('ganze Seite fotografiert', r.shots.filter(s => s.kind === 'desktop').length >= 4); ok('Überschriften gemessen', r.checks.dichte.h1 === 30 && r.checks.dichte.h2 === 34); }
     if (k === 'mittig') { ok('mittiger Text ist keine Treppe', !has('treppe')); ok('nur der tote Knopf ist tot', r.issues.filter(i => i.k === 'tot').map(i => i.text).join() === '1 Bedienelemente tun beim Klick nichts: „Kaputt“'); }
