@@ -50,11 +50,11 @@ function createTurbo({ laden, sichern, fetch, still = STILL }) {
       if (!text) throw fehler('Die Claude-API hat nichts geantwortet.');
       return { text };
     } catch (e) { if (tot) throw fehler('Die Claude-API hat zu lange nichts gemeldet.'); throw e; }
-    finally { clearTimeout(wache); signal.removeEventListener('abort', ab); const usd = kosten(rein, Math.max(raus, ac.signal.aborted ? Math.ceil(text.length / 3) : 0), tempo); buchen(usd); if (o.onKosten) o.onKosten(usd); }
+    finally { clearTimeout(wache); signal.removeEventListener('abort', ab); const usd = kosten(rein, Math.max(raus, ac.signal.aborted ? Math.ceil(text.length / 3) : 0), tempo); buchen(usd); if (o.onKosten) o.onKosten(usd, { rein, raus, tempo }); }
   }
 
   // Für einen Bau: liefert start(o) mit derselben Form wie runClaude, also { promise, kill }.
-  // ersatz(o) startet das normale Claude Code. melden({ usd, grund }) sagt, was der Bau bisher kostet und ob Turbo ausfiel.
+  // ersatz(o) startet das normale Claude Code. melden({ usd, grund, schritt }) sagt, was der Bau bisher kostet und ob Turbo ausfiel.
   function bau({ ersatz, melden = () => {} }) {
     let usd = 0, aus = false, grund = '';
     const start = o => {
@@ -67,7 +67,7 @@ function createTurbo({ laden, sichern, fetch, still = STILL }) {
         if (aus) return normal();
         try {
           if (o.onModel) o.onModel(MODELL);
-          return await schnell(s.key, Object.assign({}, o, { onKosten: x => { usd += x; melden({ usd, grund }); } }), ac.signal);
+          return await schnell(s.key, Object.assign({}, o, { onKosten: (x, schritt) => { usd += x; melden({ usd, grund, schritt }); } }), ac.signal);
         } catch (e) {
           if (ac.signal.aborted) return { error: 'Abgebrochen.', aborted: true };
           const d = e && e.klar ? { text: e.message } : deuten(sdk(), e); grund = d.text; if (d.aus) aus = true;

@@ -50,6 +50,7 @@ Claude Code läuft dabei ohne persönliche Notizen (CLAUDE.md, Gedächtnis), Erw
 - `styles.js` feste Stilrichtungen
 - `schriften.js` mitgelieferte Schriften und ihr Einbetten
 - `test/vergleich.js` baut Aufträge mit echtem Claude nach alten und neuen Regeln (von Hand, kostet Kontingent)
+- `test/messen.js` misst Zeit, Tokens und Kosten echter Bauten mit Turbo (von Hand, kostet API-Guthaben)
 - `schutz.js` sperrt das Netz für die Vorschau und hält das Fenster bei der eigenen Oberfläche
 - `index.html` Oberfläche (dieselbe Datei läuft auch als Artifact in Claude)
 - `online.js` Hochladen zu Vercel, nur für den Besitzer sichtbar
