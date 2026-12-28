@@ -31,6 +31,8 @@
       "schutz.js",
       "online.js",
       "styles.js",
+      "schriften/**",
+      "schriften.js",
       "index.html",
       "fonts/**",
       "build/icon.png"
