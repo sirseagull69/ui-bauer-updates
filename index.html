@@ -9,7 +9,7 @@
 @font-face{font-family:"Google Sans Flex";src:url(fonts/gsf.woff2) format("woff2");font-weight:1 1000}
 :root{color-scheme:light;--weich:cubic-bezier(.2,.85,.25,1);--feder:cubic-bezier(.3,1.35,.5,1);
 /* Tokens aus dem Gnista Look, gleiche Namen wie dort. --ink, --mu, --p und --bg sind die alten Kurznamen. */
---text:#231512;--text-leise:#6e4a3d;--glut:#c64000;--glut-dunkel:#a93600;--grund:#fff6f0;--flaeche:#fff;--creme:#fff0e8;--feld:#ffece4;--feld-rand:#a5705c;--pfirsich:#ffcdb9;--pfirsich-hell:#ffe0d3;--gut:#1f7a4f;--gut-hell:#e0f3e8;--gut-text:#0d3b25;--warn-text:#6b1f00;--gefahr:#b3261e;--indigo:#5a5ad0;--indigo-hell:#ececff;--sonne:#ffe9a8;--himmel:#d5ebff;--linie:#eadfd8;--glutwelt-1:#ff7038;--glutwelt-2:#ffc83d;
+--text:#231512;--text-leise:#6e4a3d;--glut:#c64000;--glut-dunkel:#a93600;--grund:#fff6f0;--flaeche:#fff;--creme:#ffe8dd;--feld:#ffece4;--feld-rand:#a5705c;--pfirsich:#ffcdb9;--pfirsich-hell:#ffe0d3;--gut:#1f7a4f;--gut-hell:#e0f3e8;--gut-text:#0d3b25;--warn-text:#6b1f00;--gefahr:#b3261e;--indigo:#5a5ad0;--indigo-hell:#ececff;--sonne:#ffe9a8;--himmel:#d5ebff;--linie:#eadfd8;--glutwelt-2:#ff7038;--glutwelt-6:#ffc83d;
 --rund-1:14px;--rund-2:18px;--rund-3:24px;--rund-4:36px;--rund-5:40px;--schatten:0 40px 50px -44px rgba(70,35,15,.42);--schatten-fenster:0 44px 54px -40px rgba(70,35,15,.5);
 --ink:var(--text);--mu:var(--text-leise);--p:var(--glut);--bg:var(--grund);
 --keks:polygon(99.9% 50.0%,98.9% 55.1%,96.2% 59.8%,92.6% 63.8%,89.1% 67.4%,86.5% 71.0%,84.7% 75.2%,83.3% 80.0%,81.6% 85.1%,78.9% 89.8%,75.0% 93.2%,70.0% 94.9%,64.6% 94.9%,59.3% 93.8%,54.5% 92.6%,50.0% 92.1%,45.5% 92.6%,40.7% 93.8%,35.4% 94.9%,30.0% 94.9%,25.0% 93.2%,21.1% 89.8%,18.4% 85.1%,16.7% 80.0%,15.3% 75.2%,13.5% 71.0%,10.9% 67.4%,7.4% 63.8%,3.8% 59.8%,1.1% 55.1%,0.1% 50.0%,1.1% 44.9%,3.8% 40.2%,7.4% 36.2%,10.9% 32.6%,13.5% 29.0%,15.3% 24.8%,16.7% 20.0%,18.4% 14.9%,21.1% 10.2%,25.0% 6.8%,30.0% 5.1%,35.4% 5.1%,40.7% 6.2%,45.5% 7.4%,50.0% 7.9%,54.5% 7.4%,59.3% 6.2%,64.6% 5.1%,70.0% 5.1%,75.0% 6.8%,78.9% 10.2%,81.6% 14.9%,83.3% 20.0%,84.7% 24.8%,86.5% 29.0%,89.1% 32.6%,92.6% 36.2%,96.2% 40.2%,98.9% 44.9%)}
@@ -20,10 +20,10 @@ button,input,select{font:inherit;font-variation-settings:inherit;color:inherit}b
 .app{min-height:100%;display:flex;flex-direction:column}
 header{display:flex;align-items:center;gap:8px;padding:18px max(20px,3vw)}
 .lo{display:flex;align-items:center;gap:11px;margin-right:auto;font-size:21px;font-weight:600;letter-spacing:-.02em;white-space:nowrap}.lo svg{width:36px;height:36px}
-.kn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:48px;padding:0 22px;border-radius:24px;background:var(--ink);color:#fff;font-weight:600;font-size:16px;white-space:nowrap;transition:border-radius .3s var(--weich),background .2s}.kn:hover{background:#000}.kn:active{border-radius:14px}
+.kn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:48px;padding:0 22px;border-radius:24px;background:var(--ink);color:#fff;font-weight:600;font-size:16px;white-space:nowrap;transition:border-radius .3s var(--weich),background .2s}.kn:hover{background:color-mix(in srgb,var(--ink) 82%,var(--p))}.kn:active{border-radius:14px}
 .kn.hell{background:var(--flaeche);color:var(--ink)}.kn.hell:hover{background:var(--creme)}.kn.or{background:var(--p)}.kn.or:hover{background:var(--glut-dunkel)}.kn.weg{padding:0 18px;border-radius:var(--rund-1);background:none;color:var(--ink);font-weight:560}.kn.weg:hover{background:var(--creme)}.kn.weg[aria-current=page]{background:var(--flaeche);border-radius:var(--rund-3)}.kn.leise{background:var(--pfirsich-hell);color:var(--ink)}.kn.leise:hover{background:var(--pfirsich)}.kn.creme{background:var(--creme);color:var(--ink)}.kn.creme:hover{background:var(--pfirsich-hell)}
 main{flex:1;display:flex;flex-direction:column;width:100%;max-width:min(2300px,100%);margin:0 auto;padding:4px max(20px,3vw) 24px}
-h1{font-size:clamp(44px,6.2vw,96px);font-weight:600;line-height:.96;letter-spacing:-.055em;text-wrap:balance}
+h1{font-size:clamp(44px,6.2vw,96px);font-weight:600;line-height:.96;letter-spacing:-.055em;text-wrap:balance}:is(h1,#online h2):has(b){font-weight:250}:is(h1,#online h2) b{font-weight:750}
 /* Verlauf */
 #pop{position:fixed;inset:78px max(20px,3vw) auto auto;width:min(440px,calc(100vw - 40px));max-height:calc(100vh - 110px);margin:0;border:0;padding:12px;overflow-y:auto;border-radius:36px;background:var(--flaeche);color:inherit;box-shadow:var(--schatten-fenster)}#pop:popover-open{animation:auf .35s var(--weich)}
 #hist{display:grid;gap:6px}#hist li{display:flex;align-items:center;border-radius:18px;background:var(--creme);overflow:hidden;transition:border-radius .3s var(--weich)}#hist li:first-child{border-radius:26px 26px 18px 18px}#hist li:last-child{border-radius:18px 18px 26px 26px}#hist li.cur{border-radius:30px;background:var(--pfirsich)}
@@ -36,7 +36,7 @@ h1{font-size:clamp(44px,6.2vw,96px);font-weight:600;line-height:.96;letter-spaci
 #note{border-radius:24px;background:var(--pfirsich);padding:18px 24px;font-weight:560;margin-top:22px;overflow-wrap:anywhere;max-width:34em}
 /* Bauen */
 #bau{flex:1;display:flex;flex-direction:column;padding-bottom:20px}.auftrag{font-size:18px;color:var(--mu);margin-bottom:6px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.kopfz{display:flex;align-items:baseline;justify-content:space-between;gap:20px}.kopfz h1{font-size:clamp(30px,3.4vw,58px);line-height:1.08;letter-spacing:-.045em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:.16em 0 .1em;margin:-.1em 0 0}#zeit{flex:none;font-size:clamp(24px,2.2vw,36px);font-weight:600;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.kopfz{display:flex;align-items:baseline;justify-content:space-between;gap:20px}.kopfz h1{font-size:clamp(34px,3.6vw,58px);line-height:1.08;letter-spacing:-.045em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:.16em 0 .1em;margin:-.1em 0 0}#zeit{flex:none;font-size:clamp(28px,3vw,48px);font-weight:250;letter-spacing:-.06em;font-variant-numeric:tabular-nums}
 #titel.neu{animation:titel .6s var(--weich)}@keyframes titel{from{opacity:0;transform:translateY(.35em)}}
 #szene{position:relative;flex:1;min-height:400px;margin:0 calc(-1*max(20px,3vw)) 8px;overflow:hidden}#szF{position:absolute;inset:0;width:100%;height:100%}
 .fen{position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden;background:var(--flaeche);will-change:transform}.fen iframe{display:block;border:0;width:100%;height:100%;pointer-events:none}.fen iframe+iframe{position:absolute;inset:0;background:var(--flaeche);opacity:0;transition:opacity .6s}.fen button{z-index:3;position:absolute;inset:0;width:100%;height:100%}.fen button:focus-visible{outline:12px solid var(--ink);outline-offset:-14px}
@@ -57,7 +57,7 @@ h1{font-size:clamp(44px,6.2vw,96px);font-weight:600;line-height:.96;letter-spaci
 #bubble{display:flex;gap:18px;max-width:none}#bubble span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#bubble b{flex:none;margin-left:auto;font-weight:600;color:var(--ink)}
 /* Online stellen */
 #online{display:flex;flex-direction:column;gap:12px;padding-top:14px}#card.on #facts,#card.on #alts,#card.on #ask0,#card.on .kn2,#card.on .acts,#card.on #stellen,#card.on #live,#card.on #msg{display:none}#online h2{font-size:34px}#online p{color:var(--mu);font-size:16px;line-height:1.4}
-#onM{width:132px;height:132px;margin:0 0 -4px -8px}.feld{display:flex;align-items:center;min-height:56px;padding:0 20px;border-radius:20px;background:var(--feld);box-shadow:inset 0 0 0 1.5px var(--feld-rand)}.feld:focus-within{box-shadow:inset 0 0 0 3px var(--p)}.feld input{flex:1;width:100%;border:0;background:none;outline:0;font-weight:560;font-size:18px}.feld span{color:var(--mu)}
+#onM{width:132px;height:132px;margin:0 0 -4px -8px}.feld{display:flex;align-items:center;min-height:56px;padding:0 20px;border-radius:20px;background:var(--feld);box-shadow:inset 0 0 0 1.5px var(--feld-rand)}.feld:focus-within{box-shadow:inset 0 0 0 3px var(--p)}.feld input{flex:1;width:100%;border:0;background:none;outline:0;font-weight:560;font-size:18px}.feld span{color:var(--mu)}.feld button{flex:none;min-height:40px;margin-right:-12px;padding:0 12px;border-radius:14px;font-size:16px;font-weight:600}.feld button:hover{background:var(--pfirsich-hell)}
 #online .kn{width:100%}#online .nein{padding:14px 18px;border-radius:18px;background:var(--pfirsich-hell);color:var(--warn-text);overflow-wrap:anywhere}#live button:first-child{padding-top:14px;min-height:0;font-weight:600;font-size:17px;letter-spacing:-.02em;overflow-wrap:anywhere}#live button:first-child:hover{background:none;text-decoration:underline}#live small{display:block;padding:2px 20px 10px;font-size:15px;color:var(--mu)}
 #live{margin:8px 0}/* Platz für den Rand, wenn sie online geht */
 /* Eingabe */
@@ -72,19 +72,19 @@ form{position:sticky;bottom:14px;z-index:6;padding:12px;border-radius:40px;backg
 /* Einstellungen */
 #vSet{padding-top:28px}.scol{display:grid;grid-template-columns:minmax(260px,320px) minmax(0,1fr);gap:36px;align-items:start;width:100%;max-width:1176px;margin:0 auto;padding-bottom:40px}.scol h1{font-size:clamp(34px,3.4vw,48px);line-height:1.08;letter-spacing:-.045em}
 .scol nav{position:sticky;top:24px;display:grid;gap:22px}#sNav{display:grid;gap:8px}#sNav button{display:block;width:100%;min-height:76px;padding:10px 24px;border-radius:18px;background:var(--flaeche);text-align:left;font-weight:560;font-size:19px;line-height:1.3;letter-spacing:-.015em;transition:border-radius .3s var(--weich),background .2s}#sNav li:first-child button{border-radius:26px 26px 18px 18px}#sNav li:last-child button{border-radius:18px 18px 26px 26px}#sNav button:hover{background:var(--creme)}#sNav [aria-current=true]{border-radius:30px!important;background:var(--pfirsich)!important}#sNav small{display:block;margin-top:2px;font-size:15px;font-weight:400;letter-spacing:0;color:var(--mu)}#sNav [aria-current=true] small{color:var(--ink)}.scol nav>p{font-size:15px;color:var(--mu)}
-.sec{display:none;gap:22px;max-width:820px}.sec.an{display:grid}.sec h2{font-size:clamp(30px,3.4vw,48px);font-weight:600;line-height:1.08;letter-spacing:-.045em;outline:0}.sec .zur{display:none;justify-self:start}.karte{padding:12px 36px 14px;background:var(--flaeche);border-radius:36px}
+.sec{display:none;gap:22px;max-width:820px}.sec.an{display:grid}.sec h2{font-size:clamp(34px,3.4vw,48px);font-weight:600;line-height:1.08;letter-spacing:-.045em;outline:0}.sec .zur{display:none;justify-self:start}.karte{padding:12px 36px 14px;background:var(--flaeche);border-radius:36px}
 .rw{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:66px;padding:10px 0;font-weight:560;line-height:1.35}.rw>span{min-width:0}.rw small,.wert small{display:block;font-weight:400;font-size:15px;color:var(--mu)}.karte .kn{flex:none;min-height:48px;background:var(--creme);color:var(--ink);font-weight:560}.karte .kn:hover{background:var(--pfirsich-hell)}
 .wert>summary{min-height:66px;padding:10px 0;display:grid;grid-template-columns:minmax(0,1fr) auto 14px;align-items:center;gap:14px;font-weight:560;line-height:1.35;cursor:pointer;list-style:none;border-radius:12px}.wert>summary::-webkit-details-marker{display:none}.wert>summary b{font-weight:560;color:var(--mu);text-align:right}.wert>summary::after{content:"";justify-self:center;width:9px;height:9px;margin-top:-5px;border:solid currentColor;border-width:0 2.8px 2.8px 0;rotate:45deg;transition:rotate .35s var(--weich),margin .35s var(--weich)}.wert[open]>summary::after{rotate:225deg;margin-top:5px}.wahl{display:flex;flex-wrap:wrap;gap:8px;padding:4px 0 18px}.wahl .pill{border-radius:14px;background:var(--creme);transition:border-radius .35s var(--weich),background .25s,color .25s}.wahl .pill:hover{background:var(--pfirsich-hell)}.wahl .pill[aria-pressed=true]{border-radius:22px;background:var(--ink);color:#fff}.wahl .feld{flex:1 1 260px;min-height:48px}
 @supports(interpolate-size:allow-keywords){.wert{interpolate-size:allow-keywords}.wert::details-content{height:0;overflow:clip;transition:height .4s var(--weich),content-visibility .4s allow-discrete}.wert[open]::details-content{height:auto;overflow:visible}}
-.sw{flex:none;width:72px;height:44px;padding:0 5px;border:2px solid transparent;border-radius:15px;background:var(--feld);background-clip:padding-box;box-shadow:inset 0 0 0 2px var(--feld-rand);transition:background-color .3s,border-radius .45s var(--weich),box-shadow .3s}.sw i{display:block;width:30px;height:30px;clip-path:var(--keks);background:var(--feld-rand);scale:.8;transition:translate .5s var(--weich),rotate .5s var(--weich),scale .4s var(--feder),background-color .3s}.sw i::after{content:"";display:block;width:100%;height:100%;clip-path:var(--keks);background:var(--glutwelt-1);scale:0;transition:scale .4s .08s var(--feder)}.sw[aria-pressed=true]{background-color:var(--ink);border-radius:22px;box-shadow:none}.sw[aria-pressed=true] i{translate:28px 0;rotate:240deg;scale:1.04;background:var(--glutwelt-2)}.sw[aria-pressed=true] i::after{scale:.5}
+.sw{flex:none;width:72px;height:44px;padding:0 5px;border:2px solid transparent;border-radius:15px;background:var(--feld);background-clip:padding-box;box-shadow:inset 0 0 0 2px var(--feld-rand);transition:background-color .3s,border-radius .45s var(--weich),box-shadow .3s}.sw i{display:block;width:30px;height:30px;clip-path:var(--keks);background:var(--feld-rand);scale:.8;transition:translate .5s var(--weich),rotate .5s var(--weich),scale .4s var(--feder),background-color .3s}.sw i::after{content:"";display:block;width:100%;height:100%;clip-path:var(--keks);background:var(--glutwelt-2);scale:0;transition:scale .4s .08s var(--feder)}.sw[aria-pressed=true]{background-color:var(--ink);border-radius:22px;box-shadow:none}.sw[aria-pressed=true] i{translate:28px 0;rotate:240deg;scale:1.04;background:var(--glutwelt-6)}.sw[aria-pressed=true] i::after{scale:.5}
 /* Aus dem Gnista Look: Halten, Geschafft, Meldung */
-.halten{position:relative;overflow:hidden;isolation:isolate;touch-action:none;user-select:none}.halten::before,.halten::after{content:"";position:absolute;inset:-1px;z-index:-1;transform-origin:0 50%;border-radius:0 24px 24px 0;background:var(--pfirsich);transform:scaleX(min(1,calc(var(--h,0)*1.35)))}.halten::after{background:#ff9f78;transform:scaleX(var(--h,0))}
+.halten{position:relative;overflow:hidden;isolation:isolate;touch-action:none;user-select:none}.halten::before,.halten::after{content:"";position:absolute;inset:-1px;z-index:-1;transform-origin:0 50%;border-radius:0 24px 24px 0;background:var(--pfirsich);transform:scaleX(min(1,calc(var(--h,0)*1.35)))}.halten::after{background:#ff9f78;transform:scaleX(var(--h,0))}.halten::before,.halten::after{box-shadow:0 0 14px rgba(70,30,10,.28)}#go.ruht:hover{background:color-mix(in srgb,var(--ink) 82%,var(--p))}
 .knall{position:fixed;pointer-events:none;z-index:80}.meldungen{position:fixed;left:50%;bottom:20px;z-index:85;display:grid;justify-items:center;gap:8px;width:max-content;max-width:calc(100% - 32px);translate:-50% 0;pointer-events:none}.app:has(#fertig:not([hidden]))~.meldungen{bottom:178px}.meldung{display:flex;align-items:center;gap:14px;max-width:100%;min-height:56px;padding:6px 8px 6px 22px;border-radius:28px;background:var(--ink);color:#fff;pointer-events:auto}.meldung:not(:has(button)){padding-right:22px}.meldung button{flex:none;min-height:44px;padding:0 18px;border-radius:22px;background:var(--flaeche);color:var(--ink);font-weight:600;font-size:16px}.meldung :focus-visible{outline-color:#fff}
 @keyframes auf{from{opacity:0;transform:translateY(16px)}}
 @media(min-width:961px){#vBuild:has(#fertig:not([hidden])) form{width:calc(100% - 342px);align-self:flex-start}#card{margin-bottom:-150px}}
 @media(min-width:1700px){#fertig{grid-template-columns:minmax(0,1fr) 380px;gap:32px}#frame{aspect-ratio:auto;height:calc(100vh - 296px);max-height:none}#frame.phone{aspect-ratio:390/760}#start{gap:6vw}h1{font-size:clamp(96px,6vw,150px)}.kopfz h1{font-size:clamp(76px,4.4vw,110px)}form,#leiste{max-width:1500px}form{width:100%;align-self:center}#vBuild:has(#fertig:not([hidden])) form{width:calc(100% - 412px);max-width:none}}
 @media(max-width:1100px){#leiste li{padding:0 13px;font-size:15px}}@media(max-width:960px){#fertig{grid-template-columns:minmax(0,1fr)}#frame{max-height:none}#start{grid-template-columns:minmax(0,1fr)}#startF{display:none}#vBuild:has(#fertig:not([hidden])) form{position:static}}@media(max-height:620px){form{position:static}}
-@media(max-width:620px){.lo{font-size:0;gap:0}header .kn{padding:0 14px;font-size:15px}#leiste li:not(.act){display:none}.kopfz h1{white-space:normal}#ask{font-size:17px;padding:18px 18px}#bubble{display:block}#bubble b{display:block}form>.opts{gap:5px}h1{font-size:40px}}
+@media(max-width:620px){.lo{font-size:0;gap:0}header .kn{padding:0 14px;font-size:15px}#leiste li:not(.act){flex:none;justify-content:center;width:36px;padding:0;font-size:0}#leiste .done::after{margin:-4px 0 0}#leiste li:not(.act,.done)::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--feld-rand)}.kopfz h1{white-space:normal}#ask{font-size:17px;padding:18px 18px}#bubble{display:block}#bubble b{display:block}form>.opts{gap:5px}h1{font-size:40px}}
 @media(prefers-reduced-motion:reduce){*,*::before{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 @media(max-width:760px){.scol{display:block}.scol nav{position:static}.scol:not(.offen)>.secs,.scol.offen>nav{display:none}.sec{gap:14px}.sec .zur{display:inline-flex;margin-bottom:4px}#sNav [aria-current=true]{background:var(--flaeche)!important}#sNav li:not(:first-child):not(:last-child) [aria-current=true]{border-radius:18px!important}#sNav [aria-current=true] small{color:var(--mu)}.karte{padding:8px 20px 10px;border-radius:28px}.wahl .kn{width:100%}form>.opts{gap:6px}}
 </style>
@@ -96,7 +96,7 @@ form{position:sticky;bottom:14px;z-index:6;padding:12px;border-radius:40px;backg
   <button class="kn weg" id="openHist" type="button" popovertarget="pop">Verlauf</button><button class="kn weg" id="navSet" type="button">Einstellungen</button><button class="kn" id="new" type="button">Neu bauen</button></header>
 <div id="pop" popover><ol id="hist"></ol><div class="empty" id="histEmpty" hidden><canvas aria-hidden="true"></canvas><b>Noch nichts gebaut</b><span>Was du baust, liegt später hier.</span></div></div>
 <main id="vBuild">
-  <section id="start"><div><h1>Was bauen wir?</h1><p id="startP"></p><div id="note" role="status" hidden></div></div><canvas id="startF" aria-hidden="true"></canvas></section>
+  <section id="start"><div><h1>Was <b>bauen wir?</b></h1><p id="startP"></p><div id="note" role="status" hidden></div></div><canvas id="startF" aria-hidden="true"></canvas></section>
   <section id="bau" hidden><p class="auftrag" id="bubble"></p><div class="kopfz"><h1 id="titel" role="status" aria-live="polite"></h1><span id="zeit" aria-label="Laufzeit"></span></div><div id="szene"><canvas id="szF" aria-hidden="true"></canvas><div id="frage" aria-hidden="true"></div><div id="plan"></div></div><div class="unten"><ol id="leiste"></ol><button class="kn or" id="genug" type="button" hidden>Reicht mir so</button><button class="kn weg" id="stopp" type="button">Zum Abbrechen halten</button></div></section>
   <div id="vorab" role="dialog" aria-modal="true" aria-label="Entwurf ausprobieren" hidden><div class="vk"><b></b><span>Der Rest läuft im Hintergrund weiter.</span><button class="kn" type="button">Zurück</button></div><div class="vf"></div></div>
   <section id="fertig" hidden><div class="fw"><canvas id="rahmen" aria-hidden="true"></canvas><div id="frame"><iframe id="pv" aria-label="Vorschau der gebauten Oberfläche" sandbox="allow-scripts allow-forms"></iframe></div></div><button class="kn" id="closeBig" type="button" hidden>Schließen</button>
@@ -279,23 +279,28 @@ function renderHist(){
 }
 // Formen: jeder Entwurf ist eine, sie wächst mit dem Code und wechselt mit seinem Zustand die Gestalt
 // Jeder Entwurf hat seine eigene Farbfamilie, vom Bauen bis zum Ergebnis
-const FAMILIE = [{P:['#ff7038','#ffd5c2','#ff9f78','#ffb08a'], kern:'#d6430f', hell:'#ffe9df'},{P:['#5a5ad0','#d2d1ff','#8d8df0','#b3b4ff'], kern:'#3d3cb4', hell:'#ebeaff'},{P:['#3da673','#c5ead4','#6cc398','#9ed3b3'], kern:'#1f6b47', hell:'#e0f3e8'}];
+const WELTEN = {glut:['#e84a1f','#ff7038','#ff9466','#ffac88','#ffc6ad','#ffc83d'], indigo:['#3d3cb4','#5a5ad0','#8584e6','#b3b2f5','#dcdcff','#ff7038'], wald:['#1f6b47','#2f8f62','#5fb58a','#9fd8bb','#d3f0e1','#ffc83d']}; // eine Farbe in fünf Stufen und ein Akzent
+const FAMILIE = Object.values(WELTEN).map(P => ({P, rand:P.filter((f, i) => i % 2 === 0)})); // rand: nur die kräftigen, für schmale Rahmen
 const familie = nr => FAMILIE[(Math.max(1, nr || 1) - 1) % 3];
 // Startbild „Schichten“: in der Mitte entsteht immer wieder eine neue Farbe, wächst ruhig nach außen und löst sich dort auf
-const WELTEN = {glut:['#ff7038','#ffc83d','#ffb08a','#f4562a','#ffd9a8','#ff8f7a'], bunt:['#ff7038','#ffd5c2','#5a5ad0','#c9c8ff','#ffc83d','#fff0c2','#3da673','#c5ead4'], sorbet:['#ff6f61','#ffc2b8','#ff9ec4','#ffe3ec','#8fc7ff','#d5ebff','#ffd27a']};
 const REIHE = Object.keys(WELTEN), ruhig = () => !D.set.anim || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 D.set.dran = ((D.set.dran === undefined ? 0 : D.set.dran) + 1) % REIHE.length; save(); // jeder Start zeigt die nächste Farbwelt
 const farben = () => WELTEN[D.set.welt] || WELTEN[REIHE[D.set.dran]];
 const klemm = x => Math.max(0, Math.min(1, x)), weich = x => x*x*x*(x*(x*6 - 15) + 10), FLUSS = [w => 1 + .17*Math.cos(4*w), w => 1 + .075*Math.cos(5*w), w => .97*Math.pow(Math.pow(Math.abs(Math.cos(w)), 4) + Math.pow(Math.abs(Math.sin(w)), 4), -.25), w => 1 + .085*Math.cos(6*w), w => 1 + .09*Math.cos(3*w)];
-let hero = 0, heroZ = 0, heroT = 0, wellen = [], woher = null;
+let heroK = 0, hero = 0, heroZ = 0, heroT = 0, wellen = [], woher = null;
+// Papier-Tiefe aus dem Gnista Look: jede Schicht wirft einen weichen Schatten auf die darunter, Licht von links oben. Er ist ohnehin unscharf und wird deshalb sehr klein gezeichnet und vergrößert
+let klein = null;
+function tiefe(c, W, H, mass){ const R = mass || Math.min(W, H), k = Math.min(2, 110/R), rand = R*.07; klein = klein || document.createElement('canvas'); const s = klein.getContext('2d');
+  return (weg, a, L, O, B0, H0) => { const x = Math.max(L, 0) - rand, y = Math.max(O, 0) - rand, B = Math.ceil((Math.min(L + B0, W) + rand - x)*k), Z = Math.ceil((Math.min(O + H0, H) + rand - y)*k); if (a < .05 || B < 1 || Z < 1) return; if (klein.width < B || klein.height < Z){ klein.width = Math.max(klein.width, B); klein.height = Math.max(klein.height, Z); }
+    s.setTransform(1, 0, 0, 1, 0, 0); s.clearRect(0, 0, B + 1, Z + 1); s.shadowColor = 'rgba(70,30,10,' + .26*a*a*a + ')'; s.shadowBlur = R*.035*k; s.shadowOffsetX = R*.008*k + 9999; s.shadowOffsetY = R*.014*k; s.setTransform(k, 0, 0, k, -x*k - 9999, -y*k); s.fill(weg); const g = c.globalAlpha; c.globalAlpha = 1; c.drawImage(klein, 0, 0, B, Z, x, y, B/k, Z/k); c.globalAlpha = g; }; }
 // o: Farben P, Schichten n, Tempo in s je Schicht, Wellen w, Kern = Farbe für eine feste Mitte (dort steht dann eine Zahl)
 function bluete(c, x, y, R, t, o){
   const P = o.P, ANZ = o.n || 7, p = t/(o.tempo || 3.1), k0 = Math.floor(p), da = 1 - Math.pow(1 - klemm((o.da === undefined ? 9 : o.da)/2.2), 4);
-  const zug = (f, R0, dreh) => { c.beginPath(); for (let i = 0; i <= 180; i++){ const w = i/90*Math.PI, q = f(w)*R0; c.lineTo(x + q*Math.cos(w + dreh), y + q*Math.sin(w + dreh)); } c.closePath(); c.fill(); };
+  const T = c.getTransform().a, schatten = tiefe(c, c.canvas.width/T, c.canvas.height/T, R*2.4), zug = (f, R0, dreh) => { const weg = new Path2D(), M = R0*1.2; for (let i = 0; i < 120; i++){ const w = i/60*Math.PI, q = f(w)*R0; weg.lineTo(x + q*Math.cos(w + dreh), y + q*Math.sin(w + dreh)); } weg.closePath(); schatten(weg, c.globalAlpha, x - M, y - M, M*2, M*2); c.fill(weg); };
   for (let i = ANZ; i >= 0; i--){ const alter = i + p - k0, id = k0 - i, g = Math.pow(alter/ANZ, .92); if (alter > ANZ) continue;
     const f = t/7.5 - alter*.085 + 40, u = Math.floor(f) % 5, v = (u + 1) % 5, m = weich(klemm((f % 1 - .1)/.8)); let puls = 0; // außen läuft die Verwandlung etwas nach
     (o.w || []).forEach(q => { const l = (t - q)*.62, d = (g - l)/.17; puls += Math.exp(-d*d)*.06*klemm(1 - l/1.25); });
-    c.globalAlpha = klemm((ANZ - alter)/(ANZ > 5 ? 1.5 : .6)); c.fillStyle = P[((id % P.length) + P.length) % P.length];
+    c.globalAlpha = klemm((ANZ - alter)/(ANZ > 5 ? 1.5 : .6))*klemm(alter/.35); c.fillStyle = P[((id % P.length) + P.length) % P.length];
     zug(w => (FLUSS[u](w)*(1 - m) + FLUSS[v](w)*m)*(1 + .012*Math.sin(w*2 + t*.7 - alter*.6)), R*g*da*(1 + puls + .012*Math.sin(t*.8 - alter*.7)), t*.045 - alter*.07); }
   c.globalAlpha = 1; if (o.kern){ c.fillStyle = o.kern; zug(FLUSS[0], R*.6, t*.12); }
 }
@@ -304,44 +309,48 @@ function flaeche(cv, fein){ const W = cv.clientWidth, H = cv.clientHeight, d = M
 const uhrT = jetzt => { heroT += heroZ ? Math.min(.05, (jetzt - heroZ)/1000) : 0; heroZ = jetzt; };
 const heroR = (W, H) => Math.min(W*.44, H*.42), heroX = W => W*.62; // läuft rechts über den Rand
 function heroLoop(jetzt){
-  if ($('start').hidden){ hero = 0; heroZ = 0; wellen = []; return; } hero = requestAnimationFrame(heroLoop); uhrT(jetzt);
+  if ($('start').hidden){ hero = 0; heroZ = 0; wellen = []; return; } hero = requestAnimationFrame(heroLoop); if (heroZ && heroT > 2.2 && !wellen.some(q => heroT - q < 2) && jetzt - heroZ < Math.max(24, Math.min(200, heroK*3))) return; /* ruhig wachsen braucht weniger Bilder */ uhrT(jetzt); const vor = performance.now();
   const f = flaeche($('startF')); if (f) bluete(f.c, heroX(f.W), f.H/2, heroR(f.W, f.H), ruhig() ? 9 : heroT, {P:farben(), w:wellen, da:ruhig() ? 9 : heroT});
+  heroK += (performance.now() - vor - heroK)*.1;
 }
 $('ask').addEventListener('input', () => { if (!$('start').hidden && !ruhig() && !(heroT - wellen[wellen.length - 1] < .45)) wellen = wellen.concat(heroT).slice(-4); }); // Tippen schickt eine sanfte Welle durch
 const FRAGEN = ['Für wen?','Was zählt?','Welcher Stil?','Welche Farben?','Was kann weg?'];
 const FAST = ['Planen','Entwurf bauen','Im Browser prüfen','Nachbessern'];
-let lauf = '', modell = '', figs = [], anim = 0, pstep = 0, plan = null, haupt = 0, gewaehlt = false, szZ = 0, szSig = '';
-// Aus den Farben, die Claude wählt, werden die Schichten: nur kräftige Töne, dazu jeweils eine helle Stufe. Reines Grau bliebe tot.
+let szK = 0, lauf = '', modell = '', figs = [], anim = 0, pstep = 0, plan = null, haupt = 0, gewaehlt = false, szZ = 0, szSig = '';
+// Aus den Farben, die Claude wählt, wird eine Familie: die erste kräftige in fünf Stufen, die nächste ist der Akzent. Reines Grau bliebe tot.
 const mischen = (h, k) => '#' + [1,3,5].map(i => Math.round(parseInt(h.slice(i, i + 2), 16)*(1 - k) + 255*k).toString(16).padStart(2, '0')).join('');
 function schichten(l, sonst){
-  const g = (l || []).filter(h => /^#[0-9a-f]{6}$/i.test(h)).filter(h => { const v = [1,3,5].map(i => parseInt(h.slice(i, i + 2), 16)/255), a = Math.max(...v), b = Math.min(...v); return a - b > .22 && a > .3; }).slice(0, 4);
-  return g.length ? [].concat(...g.map((h,i) => [h, mischen(h, i % 2 ? .72 : .55)])).concat(g.length < 2 ? sonst.slice(1, 3) : []) : sonst;
+  const g = (l || []).filter(h => /^#[0-9a-f]{6}$/i.test(h)).filter(h => { const v = [1,3,5].map(i => parseInt(h.slice(i, i + 2), 16)/255), a = Math.max(...v), b = Math.min(...v); return a - b > .22 && a > .3; });
+  return g.length ? [0, .2, .4, .58, .76].map(k => mischen(g[0], k)).concat(g[1] || '#ffc83d') : sonst;
 }
 // Umriss mit gleich vielen Punkten für Blüte und Fenster, damit das eine ins andere übergehen kann. x, y in −1…1, ecke = Lage auf dem Eckbogen
 const UMRISS = []; for (let e = 0; e < 4; e++){ const S = [[1,1],[-1,1],[-1,-1],[1,-1]][e]; for (let i = 0; i <= 12; i++) UMRISS.push({s:S, w:(e + i/12)*Math.PI/2}); const N = [[1,1],[-1,1],[-1,-1],[1,-1]][(e + 1) % 4]; for (let i = 1; i < 26; i++) UMRISS.push({s:S, n:N, k:i/26, w:(e + 1)*Math.PI/2}); }
-function umriss(f, R, d, form, dreh, welle){ // R = Größe als Blüte, d = Abstand vom Fensterrand, f.q = 0 Blüte … 1 Fenster
+function umriss(f, R, d, form, dreh){ // R = Größe als Blüte, d = Abstand vom Fensterrand, f.q = 0 Blüte … 1 Fenster
   const a = f.w/2 + d, b = f.h/2 + d, r = Math.min(f.rund + d, a, b), q = f.q, aus = [];
   for (const u of UMRISS){ let x = u.s[0]*(a - r) + r*Math.cos(u.w), y = u.s[1]*(b - r) + r*Math.sin(u.w); if (u.n){ x += (u.n[0] - u.s[0])*(a - r)*u.k; y += (u.n[1] - u.s[1])*(b - r)*u.k; }
-    const w = Math.atan2(y/b, x/a), s = form(w - dreh); if (d > 0 && welle){ const l = Math.hypot(x, y), z = 1 + (s - 1)*d*welle/l; x *= z; y *= z; }
+    const w = Math.atan2(y/b, x/a), s = form(w - dreh);
     aus.push([f.x + (R*s*Math.cos(w))*(1 - q) + x*q, f.y + (R*s*Math.sin(w))*(1 - q) + y*q]); }
   return aus;
 }
-const zugP = (c, p) => { c.beginPath(); p.forEach((q,i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.closePath(); c.fill(); };
 function maleForm(c, f, t){
-  const ANZ = 7 - 3*f.q, p = t/2.6, k0 = Math.floor(p); c.globalAlpha = 1;
+  const ANZ = 7 - 3*f.q, p = t/2.6, k0 = Math.floor(p), T = c.getTransform().a, schatten = tiefe(c, c.canvas.width/T, c.canvas.height/T, f.R*2.4*(1 - f.q) + f.ring*9*f.q), offen = f.q > .999; c.globalAlpha = 1;
+  if (offen){ const loch = new Path2D(); loch.rect(0, 0, 1e4, 1e4); loch.roundRect(f.x - f.w/2 + 3, f.y - f.h/2 + 3, f.w - 6, f.h - 6, f.rund); c.save(); c.clip(loch, 'evenodd'); } // hinter der Seite muss nichts gemalt werden
   for (let i = 7; i >= 0; i--){ const alter = i + p - k0, id = k0 - i, g = alter/ANZ; if (g > 1) continue; if (!f.col[id]) f.col[id] = f.P[((id % f.P.length) + f.P.length) % f.P.length];
     const F = t/7.5 - alter*.085 + 40, u = Math.floor(F) % 5, v = (u + 1) % 5, m = weich(klemm((F % 1 - .1)/.8)); let puls = 0;
     f.wel.forEach(q => { const l = (t - q)*.62, d = (g - l)/.17; puls += Math.exp(-d*d)*klemm(1 - l/1.25); });
-    c.globalAlpha = klemm((ANZ - alter)/1.3)*f.a; c.fillStyle = f.col[id];
-    zugP(c, umriss(f, f.R*Math.pow(g, .92)*(1 + puls*.06), f.ring*g + puls*f.ring*.35*f.q, w => FLUSS[u](w)*(1 - m) + FLUSS[v](w)*m, t*.045 - alter*.07, .5)); }
-  c.globalAlpha = 1;
+    c.globalAlpha = klemm((ANZ - alter)/1.3)*klemm(alter/.35)*f.a; c.fillStyle = f.col[id]; const weg = new Path2D(), k = [1e9, 1e9, -1e9, -1e9];
+    umriss(f, f.R*Math.pow(g, .92)*(1 + puls*.06), f.ring*g + puls*f.ring*.35*f.q, w => FLUSS[u](w)*(1 - m) + FLUSS[v](w)*m, t*.045 - alter*.07).forEach(([x, y]) => { weg.lineTo(x, y); k[0] = Math.min(k[0], x); k[1] = Math.min(k[1], y); k[2] = Math.max(k[2], x); k[3] = Math.max(k[3], y); }); weg.closePath(); schatten(weg, c.globalAlpha, k[0], k[1], k[2] - k[0], k[3] - k[1]); c.fill(weg); }
+  if (offen) c.restore(); c.globalAlpha = 1;
 }
 // Aus dem Gnista Look. Geschafft: Schichten laufen einmal vom Rand nach außen. Sie folgen genau der Kontur und liegen lückenlos aneinander, um Karten bleibt der Rand schmal
 const WEICH = 'cubic-bezier(.2,.85,.25,1)';
 function geschafft(el){
-  if (ruhig()) return; const b = el.getBoundingClientRect(); if (!b.width) return; const weit = Math.min(b.width, b.height) <= 90 ? 44 : 20, M = weit + 2, cv = document.createElement('canvas'); cv.className = 'knall'; cv.style.cssText = 'left:' + (b.left - M) + 'px;top:' + (b.top - M) + 'px;width:' + (b.width + M*2) + 'px;height:' + (b.height + M*2) + 'px'; document.body.append(cv);
-  const P = WELTEN.bunt.filter((f, i) => i % 2 === 0), rund = Math.min(b.width, b.height, 2*(parseFloat(getComputedStyle(el).borderRadius) || 0))/2, t0 = performance.now(), rand = (t, i) => weit*(1 - Math.pow(1 - klemm((t - i*.1)/.85), 3));
-  const lauf = jetzt => { const t = (jetzt - t0)/1000, F = flaeche(cv); if (t >= .95 || !F) return cv.remove(); const c = F.c; c.globalAlpha = 1 - weich(klemm((t - .4)/.55)); P.forEach((f, i) => { const aussen = rand(t, i), innen = rand(t, i + 1); if (aussen - innen < .05) return; c.fillStyle = f; c.beginPath(); [aussen, innen].forEach(d => c.roundRect(M - d, M - d, b.width + d*2, b.height + d*2, rund + d)); c.fill('evenodd'); }); requestAnimationFrame(lauf); }; requestAnimationFrame(lauf); }
+  if (ruhig()) return; const b = el.getBoundingClientRect(); if (!b.width) return; const weit = Math.min(b.width, b.height) <= 90 ? 44 : 20, M = weit + 12, cv = document.createElement('canvas'); cv.className = 'knall'; cv.style.cssText = 'left:' + (b.left - M) + 'px;top:' + (b.top - M) + 'px;width:' + (b.width + M*2) + 'px;height:' + (b.height + M*2) + 'px'; document.body.append(cv);
+  const P = WELTEN.glut.slice(0, 4), rund = Math.min(b.width, b.height, 2*(parseFloat(getComputedStyle(el).borderRadius) || 0))/2, t0 = performance.now(), rand = (t, i) => weit*(1 - Math.pow(1 - klemm((t - i*.1)/.85), 3));
+  const zug = (w, d) => { w.roundRect(M - d, M - d, b.width + d*2, b.height + d*2, rund + d); return w; };
+  // Jede Schicht liegt als ganzes Blatt da und wirft einen Schatten auf die darunter. Ausgeschnitten ist nur, was die innerste freigibt
+  const lauf = jetzt => { const t = (jetzt - t0)/1000, F = flaeche(cv); if (t >= .95 || !F) return cv.remove(); const c = F.c, T = c.getTransform().a, loch = zug(new Path2D(), rand(t, P.length)); c.save(); loch.rect(0, 0, F.W, F.H); c.clip(loch, 'evenodd'); c.globalAlpha = 1 - weich(klemm((t - .4)/.55)); c.shadowColor = 'rgba(70,30,10,.34)'; c.shadowBlur = 7*T; c.shadowOffsetX = T; c.shadowOffsetY = 2*T;
+    P.forEach((f, i) => { const aussen = rand(t, i); if (aussen - rand(t, i + 1) < .05) return; c.fillStyle = f; c.fill(zug(new Path2D(), aussen)); }); c.restore(); requestAnimationFrame(lauf); }; requestAnimationFrame(lauf); }
 // Halten statt Nachfragen: erst wenn die Schichten den Knopf gefüllt haben, passiert es. Vorleseprogramme klicken nur, dort zählt der zweite Klick
 function halten(b, tun){
   b.classList.add('halten'); let h = 0, an = false, lauf = 0, z = 0, scharf = 0; const text = b.textContent;
@@ -364,7 +373,7 @@ function rahmen(jetzt){
   if (rahmenZ && jetzt - rahmenZ < 30 && !ruhig()) return; const dt = rahmenZ ? Math.min(.08, (jetzt - rahmenZ)/1000) : 0; rahmenZ = jetzt; rahmenT += dt*(RAHMEN.wel.some(q => rahmenT - q < 2) ? 1 : .35); if ($('frame').classList.contains('big')) return;
   const f = flaeche($('rahmen')), n = $('frame'); if (!f) return; RAHMEN.wel = RAHMEN.wel.filter(q => rahmenT - q < 3); Object.assign(RAHMEN, {x:n.offsetLeft + 20 + n.offsetWidth/2, y:n.offsetTop + 20 + n.offsetHeight/2, w:n.offsetWidth, h:n.offsetHeight, ring:22}); maleForm(f.c, RAHMEN, rahmenT);
 }
-function rahmenZeigen(b){ const P = familie(b.nr).P; if (RAHMEN.P !== P){ RAHMEN.P = P; if (RAHMEN.id !== b.id || ruhig()) RAHMEN.col = {}; } RAHMEN.id = b.id; cancelAnimationFrame(rahmenLauf); rahmenLauf = requestAnimationFrame(rahmen); }
+function rahmenZeigen(b){ const P = familie(b.nr).rand; if (RAHMEN.P !== P){ RAHMEN.P = P; if (RAHMEN.id !== b.id || ruhig()) RAHMEN.col = {}; } RAHMEN.id = b.id; cancelAnimationFrame(rahmenLauf); rahmenLauf = requestAnimationFrame(rahmen); }
 const GR = () => device === 'phone' ? [390, 760] : [1280, 800];
 // Wo steht welche Form? Erst eine Blüte, dann ein großes Fenster und daneben die anderen, beim Vergleich alle nebeneinander
 function ziele(W, H){
@@ -378,7 +387,7 @@ function ziele(W, H){
 }
 function setze(f, z, k){ ['x','y','w','h','R','ring','rund'].forEach(n => f[n] = f[n] === undefined ? z[n] : f[n] + (z[n] - f[n])*k); }
 function draw(){
-  if (phase !== 'gen'){ anim = 0; szZ = 0; return; } anim = requestAnimationFrame(draw);
+  if (phase !== 'gen'){ anim = 0; szZ = 0; return; } anim = requestAnimationFrame(draw); const vor = performance.now(); if (szZ && vor - szZ < Math.min(100, szK*2)) return; // langsame Geräte malen seltener, der Bau hat Vorrang
   const sek = Math.floor((Date.now() - t0)/1000), uhr = Math.floor(sek/60) + ':' + String(sek % 60).padStart(2, '0'); if ($('zeit').textContent !== uhr) $('zeit').textContent = uhr;
   const jetzt = performance.now(), dt = Math.min(.05, szZ ? (jetzt - szZ)/1000 : 0); szZ = jetzt; uhrT(jetzt); const still = ruhig(), t = still ? 9 : heroT, F = flaeche($('szF')); if (!F || !figs.length) return;
   const Z = ziele(F.W, F.H), k = still ? 1 : 1 - Math.exp(-dt*4.4), [gw, gh] = GR(), eng = F.W < 760;
@@ -392,6 +401,7 @@ function draw(){
     const e = f.sch.style, br = Math.max(f.w, i === haupt ? 300 : 150), unten = f.y + (f.h/2 + f.ring + 2)*f.q + f.R*1.2*(1 - f.q); e.width = br + 'px'; e.transform = 'translate(' + Math.max(4, Math.min(F.W - br - 4, f.x - br/2)) + 'px,' + Math.min(F.H - 44, unten) + 'px)'; e.zIndex = 3; e.opacity = i === haupt && !x.part ? 0 : 1; });
   if (h.leer && !voll){ const q = FRAGEN[Math.floor(sek/3) % FRAGEN.length]; if (Q.dataset.q !== q){ Q.dataset.q = q; const sp = document.createElement('span'); sp.textContent = q; Q.replaceChildren(sp); Q.className = 'neu'; } Q.style.transform = 'translate(' + (h.x - F.W/2) + 'px,' + Math.min(F.H - 50, h.y + h.R*1.2 + 10) + 'px)'; } Q.hidden = !(h.leer && !voll);
   text.hidden = !voll || !!hx.part; if (!text.hidden){ const B = F.W - (figs.length > 1 && !eng ? Math.min(300, Math.max(210, F.W*.19)) : 0); Object.assign(text.style, eng ? {left:'24px', width:F.W - 48 + 'px', top:F.H*(figs.length > 1 ? .58 : .7) + 'px'} : {left:B*.52 + 'px', width:B*.44 + 'px', top:F.H/2 + 'px'}); }
+  szK += (performance.now() - vor - szK)*.1;
 }
 // Die Seite wächst in einem Rahmen, der bleibt: neue Teile werden eingesetzt, nichts lädt neu, nichts flackert. Skripte der Seite laufen hier nicht.
 const LIVE = '(' + (() => {
@@ -448,6 +458,8 @@ function planZeilen(){
 }
 // Ist der Entwurf fertig geschrieben, läuft er im Fenster wirklich, mit allem, was erst sein Skript zeichnet
 function echt(f, html){ const n = document.createElement('iframe'); n.setAttribute('sandbox', 'allow-scripts allow-forms'); n.tabIndex = -1; n.setAttribute('aria-hidden', 'true'); n.onload = () => { if (!n.isConnected) return; n.style.opacity = 1; const alt = f.rahmen; f.rahmen = n; f.da = true; setTimeout(() => { if (alt !== f.erst) alt.remove(); }, 700); renderGen(); }; n.srcdoc = themed(html).replace(/<head(\s[^>]*)?>/i, m => m + '<style>html{scrollbar-width:none!important}</style><script>' + LIVE + '<\/script>'); f.nimm.before(n); }
+// In großen Überschriften ist das Wichtige kräftig, der Rest leicht: *so* markiert
+const fett = (el, t) => el.replaceChildren(...t.split('*').map((x, i) => { if (i % 2 === 0) return x; const b = document.createElement('b'); b.textContent = x; return b; }));
 const senden = (f, m) => f.rahmen.contentWindow && f.rahmen.contentWindow.postMessage(m, '*');
 function renderGen(){
   $('genug').hidden = !(PRO && !editing && pstep === 4 && window.bauer.enough);
@@ -466,7 +478,7 @@ function renderGen(){
     f.nimm.hidden = i === haupt; f.sch.classList.toggle('haupt', i === haupt); f.sb.textContent = x.name; f.sp.hidden = !(i === haupt && x.part && z !== 'baut' && z !== 'ausgefallen' && !editing && pstep !== 3);
     const g = x.found ? x.found + (x.found === 1 ? ' Mangel gefunden' : ' Mängel gefunden') : 'alles sauber';
     const s = z === 'geprüft' ? g : z === 'baut' ? (i === haupt ? '' : x.baut || 'überlegt noch') : z === 'ausgewählt' ? (pstep === 4 && x.doing || 'der beste') : z === 'ausgefallen' ? 'ausgefallen' : x.doing || z || ''; if (f.ss.textContent !== s) f.ss.textContent = s; });
-  const hx = rows[haupt], tt = line || (editing ? ['Wird geändert.','Wird geprüft.','Kleinigkeiten noch.'][pstep] : PRO ? ['Erst mal nachdenken.', hx && hx.state === 'baut' ? hx.baut ? hx.baut + (/“$/.test(hx.baut) ? '' : '.') : 'Überlegt sich den Aufbau.' : rows.length > 1 ? 'Die Entwürfe entstehen.' : 'Der Entwurf entsteht.','Jeder Knopf wird geklickt.','Welcher ist der beste?','Jetzt der Feinschliff.'][pstep] : ['Erst mal nachdenken.','Wird gebaut.','Fast fertig.'][pstep]); if ($('titel').textContent !== tt){ $('titel').textContent = $('titel').title = tt; $('titel').className = ''; void $('titel').offsetWidth; $('titel').className = 'neu'; }
+  const hx = rows[haupt], frei = t => t.replace(/\*/g, ''), tt = line ? frei(line) : (editing ? ['Wird *geändert.*','Wird *geprüft.*','*Kleinigkeiten* noch.'][pstep] : PRO ? ['Erst mal *nachdenken.*', hx && hx.state === 'baut' ? hx.baut ? frei(hx.baut) + (/“$/.test(hx.baut) ? '' : '.') : 'Überlegt sich *den Aufbau.*' : rows.length > 1 ? 'Die Entwürfe *entstehen.*' : 'Der Entwurf *entsteht.*','*Jeder Knopf* wird geklickt.','Welcher ist *der beste?*','Jetzt der *Feinschliff.*'][pstep] : ['Erst mal *nachdenken.*','Wird *gebaut.*','Fast *fertig.*'][pstep]); if ($('titel').title !== frei(tt)){ fett($('titel'), tt); $('titel').title = frei(tt); $('titel').className = ''; void $('titel').offsetWidth; $('titel').className = 'neu'; }
   if (!anim) anim = requestAnimationFrame(draw);
 }
 function render(reload){
@@ -529,7 +541,7 @@ function renderSet(){
   const S = D.set, set = (k,v) => { S[k] = v; if (k === 'device') device = v; if (k === 'theme') theme = resolve(v); save(); renderSet(); render(k === 'theme' || k === 'device'); };
   auswahl($('sDev'), DEV, S.device, v => set('device', v));
   auswahl($('sTheme'), TH.concat([['auto','Automatisch']]), S.theme, v => set('theme', v));
-  auswahl($('sWelt'), [['wechsel','Im Wechsel'],['glut','Glut'],['bunt','Gnista bunt'],['sorbet','Sorbet']], S.welt || 'wechsel', v => set('welt', v));
+  auswahl($('sWelt'), [['wechsel','Im Wechsel'],['glut','Glut'],['indigo','Indigo'],['wald','Wald']], S.welt || 'wechsel', v => set('welt', v));
   auswahl($('sCode'), [['html','HTML und CSS'],['react','React'],['vue','Vue']], S.code, v => set('code', v));
   if (window.bauer){ $('sModel').hidden = false; auswahl($('sModel'), [['','Automatisch']].concat(MODELLE.map(m => [m[0], /fable/.test(m[0]) ? m[1] + ' (Beta+)' : m[1]])), eigenesModell(), v => set('model', v)); }
   $('swAnim').setAttribute('aria-pressed', S.anim); $('swAnim').onclick = () => set('anim', !S.anim);
@@ -646,18 +658,21 @@ $('save').onclick = async () => { const b = build(); if (!b) return; const r = a
 const ONL = window.bauer && window.bauer.online; let onT = 0, onLauf = null;
 const adresse = t => String(t || '').toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').normalize('NFD').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,50).replace(/-+$/,'');
 function onlineZu(){ cancelAnimationFrame(onT); $('online').hidden = true; $('online').textContent = ''; $('card').classList.remove('on'); }
-function onlineBlatt(titel, text, ...teile){ const O = $('online'); cancelAnimationFrame(onT); O.textContent = ''; O.hidden = false; $('card').classList.add('on'); const h = document.createElement('h2'), p = document.createElement('p'); h.textContent = titel; p.textContent = text; O.append(h, p, ...teile); return O; }
+function onlineBlatt(titel, text, ...teile){ const O = $('online'); cancelAnimationFrame(onT); O.textContent = ''; O.hidden = false; $('card').classList.add('on'); const h = document.createElement('h2'), p = document.createElement('p'); fett(h, titel); p.textContent = text; O.append(h, p, ...teile); return O; }
 const knopf = (t, art, f) => { const k = document.createElement('button'); k.type = 'button'; k.className = 'kn ' + art; k.textContent = t; k.onclick = f; return k; };
 function eingabe(wert, label, ende){ const f = document.createElement('label'), i = document.createElement('input'); f.className = 'feld'; i.value = wert; i.setAttribute('aria-label', label); i.spellcheck = false; i.autocomplete = 'off'; f.append(i); if (ende){ const s = document.createElement('span'); s.textContent = ende; f.append(s); } return f; }
+// Aus dem Gnista Look: Schlüssel lassen sich kurz aufdecken
+function zeigbar(i){ const k = document.createElement('button'), um = an => { i.type = an ? 'text' : 'password'; k.textContent = an ? 'Verdecken' : 'Zeigen'; }; k.type = 'button'; k.onclick = e => { e.preventDefault(); um(i.type === 'password'); i.focus(); }; um(false); i.parentNode.append(k); i.addEventListener('blur', e => { if (e.relatedTarget !== k) um(false); }); }
+zeigbar($('onlF'));
 async function onlineStart(){ const b = build(); if (!b || busy) return; if (b.online) return onlineHoch(b, b.online.name);
   if ((await ONL.status()).verbunden) return onlineName(b); onlineKey(b); }
 // Steht auch gleich wieder da, wenn Vercel den gespeicherten Schlüssel ablehnt
-function onlineKey(b, grund){ const f = eingabe('', 'Schlüssel von Vercel'); f.firstChild.type = 'password'; f.firstChild.placeholder = 'Schlüssel einfügen';
+function onlineKey(b, grund){ const f = eingabe('', 'Schlüssel von Vercel'); zeigbar(f.firstChild); f.firstChild.placeholder = 'Schlüssel einfügen';
   const los = knopf('Verbinden', 'or', async () => { los.disabled = true; const r = await ONL.verbinden(f.firstChild.value.trim()); los.disabled = false; if (r.error) return onlineKey(b, r.error); onlineName(b); });
-  onlineBlatt(grund ? 'Anderer Schlüssel' : 'Einmal verbinden', 'Erstelle bei Vercel einen Schlüssel. Wähl bei „Scope“ dein Konto und „All Projects“. Er bleibt verschlüsselt auf deinem PC.', knopf('Schlüssel bei Vercel holen', '', () => window.open('https://vercel.com/account/tokens')), f, los, knopf('Abbrechen', 'hell', onlineZu)); if (grund){ const p = document.createElement('p'); p.className = 'nein'; p.setAttribute('role', 'alert'); p.textContent = grund; $('online').children[0].after(p); } }
+  onlineBlatt(grund ? 'Anderer *Schlüssel*' : 'Einmal *verbinden*', 'Erstelle bei Vercel einen Schlüssel. Wähl bei „Scope“ dein Konto und „All Projects“. Er bleibt verschlüsselt auf deinem PC.', knopf('Schlüssel bei Vercel holen', '', () => window.open('https://vercel.com/account/tokens')), f, los, knopf('Abbrechen', 'hell', onlineZu)); if (grund){ const p = document.createElement('p'); p.className = 'nein'; p.setAttribute('role', 'alert'); p.textContent = grund; $('online').children[0].after(p); } }
 function onlineName(b){ const f = eingabe(adresse(b.name) || 'meine-seite', 'Adresse der Seite', '.vercel.app');
   onlineBlatt('Online stellen', 'Nur du kannst die Seite öffnen, angemeldet bei Vercel. Formulare verschicken noch nichts.', f, knopf('Jetzt online stellen', 'or', () => onlineHoch(b, adresse(f.firstChild.value) || 'meine-seite')), knopf('Anderer Schlüssel', 'hell', () => onlineKey(b)), knopf('Abbrechen', 'hell', onlineZu)); }
-async function onlineHoch(b, name){ if (onLauf) return; onLauf = b; const stand = b.html, cv = document.createElement('canvas'); cv.id = 'onM'; cv.setAttribute('aria-hidden', 'true'); onlineBlatt(b.online ? 'Wird aktualisiert …' : 'Geht online …', b.online ? b.online.url.replace('https://', '') : name + '.vercel.app'); $('online').prepend(cv); const t0 = performance.now();
+async function onlineHoch(b, name){ if (onLauf) return; onLauf = b; const stand = b.html, cv = document.createElement('canvas'); cv.id = 'onM'; cv.setAttribute('aria-hidden', 'true'); onlineBlatt(b.online ? 'Wird *aktualisiert …*' : 'Geht *online …*', b.online ? b.online.url.replace('https://', '') : name + '.vercel.app'); $('online').prepend(cv); const t0 = performance.now();
   const mal = () => { const f = flaeche(cv); if (f) bluete(f.c, f.W/2, f.H/2, f.W/2*.84, ruhig() ? 9 : (performance.now() - t0)/1000 % 4, {P:familie(b.nr).P, n:4}); if (!ruhig()) onT = requestAnimationFrame(mal); }; mal();
   const r = await ONL.hoch({name, html:fuellen(b.html, bilderVon(b)), projekt:b.online && b.online.projekt}); onLauf = null; if (!r.error){ b.online = {name, url:r.url, projekt:r.projekt, html:stand}; save(); } if (build() !== b || phase !== 'done') return; render(); if (!r.error){ onlineZu(); requestAnimationFrame(() => geschafft($('live'))); meldung('Deine Seite ist online.'); } if (r.schluessel) return onlineKey(b, r.error); msg(r.error || '', !!r.error); }
 function onlineZeigen(b){ $('stellen').hidden = !ONL || !!b.example; const o = b.online; $('live').hidden = !o; if (!ONL) return; $('stellen').disabled = !!onLauf; $('stellen').textContent = o ? 'Online aktualisieren' : 'Online stellen'; $('stellen').hidden = $('stellen').hidden || !!(o && o.html === b.html); if (o){ $('liveUrl').textContent = o.url.replace('https://', ''); $('liveUrl').onclick = () => window.open(o.url); $('liveCopy').onclick = () => { navigator.clipboard.writeText(o.url); $('liveCopy').textContent = 'Kopiert'; setTimeout(() => $('liveCopy').textContent = 'Link kopieren', 1600); };
