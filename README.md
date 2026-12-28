@@ -31,7 +31,7 @@ Voraussetzung: Claude Code ist installiert und angemeldet (`claude -p "Sag Hallo
 
 **Stelle anklicken:** Element in der Vorschau wählen, dann betrifft der nächste Wunsch genau diese Stelle.
 
-Claude Code läuft dabei ohne persönliche Notizen (CLAUDE.md, Gedächtnis), Erweiterungen und Werkzeuge.
+Claude Code läuft dabei ohne persönliche Notizen (CLAUDE.md, Gedächtnis), Erweiterungen und Werkzeuge. Meldet es beim Start doch Werkzeuge, bricht die App ab. Gebaute Seiten kommen weder in der Prüfung noch in der Vorschau ins Netz.
 
 ## Tests
 `npm test` prüft Ablauf (mit Testantworten statt Claude) und Prüfmaschine.
@@ -40,6 +40,7 @@ Claude Code läuft dabei ohne persönliche Notizen (CLAUDE.md, Gedächtnis), Erw
 - `engine.js` Ablauf und Aufträge an Claude
 - `inspector.js` Prüfung im unsichtbaren Browserfenster
 - `styles.js` feste Stilrichtungen
+- `schutz.js` sperrt das Netz für die Vorschau und hält das Fenster bei der eigenen Oberfläche
 - `index.html` Oberfläche (dieselbe Datei läuft auch als Artifact in Claude)
 - `main.js` Fenster, Auto-Update
 - `runner.js` ruft Claude Code auf und liest die Antwort als Stream
