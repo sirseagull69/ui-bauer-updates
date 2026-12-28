@@ -140,12 +140,15 @@ FREI.design = `Das wird ein DESIGN zum Ansehen: ein einziges Blatt (Plakat, Kart
 - Ein festes Format, das zum Auftrag passt (hoch, quer oder quadratisch). Das Blatt passt am Desktop und am Handy ganz in den Bildschirm, mit ruhigem Rand darum. Nichts scrollt.
 - Kein Menü, keine Knöpfe, keine Abschnitte. Höchstens ein unauffälliger Umschalter zwischen Fassungen, wenn der Auftrag Varianten verlangt.
 - Komposition wie gedruckt: eine klare Hauptsache, bewusste Anschnitte, Spannung zwischen groß und klein. Schrift ist Bild. Wenige Farben.
-- Nur der Text, der auf so ein Blatt gehört (wer, was, wann, wo). Die dunkle Fassung ist eine zweite Farbstellung desselben Blatts.`;
+- Nur der Text, der auf so ein Blatt gehört (wer, was, wann, wo). Die dunkle Fassung ist eine zweite Farbstellung desselben Blatts.
+- Datum, Uhrzeit, Ort, Namen, Preise und Kontakt stehen nur so da, wie der Auftrag sie nennt. Fehlt eine Angabe, steht an ihrer Stelle ein deutlich markierter Platzhalter in eckigen Klammern wie [DATUM] oder [ORT], sauber gesetzt wie der echte Text, nie etwas Erfundenes.
+- Das Blatt lässt sich drucken, wie man es sieht: print-color-adjust:exact und -webkit-print-color-adjust:exact am Blatt, dazu @page{margin:0} und im Druck nur das Blatt ohne Rand darum.`;
 // Gilt für alles, was frei gebaut wird: Das Thema muss man sehen, nicht erst lesen
 const ERKENNBAR = `
 - Das Thema erkennt man im ersten Bildschirm, ohne ein Wort zu lesen. Halte in Gedanken alle Texte zu: Sieht man noch, dass es um genau dieses Thema geht? Ein Kreis kann alles sein, eine große Uhrzeit auch.
 - Das leistet entweder ein echtes Foto der Sache oder ein einziges, eindeutiges Zeichen aus dem Fach als ruhige, flächige Geometrie: die Tischtennisplatte von oben mit Mittellinie und Netz, das Spielfeld, die Notenlinien, der Grundriss, das Werkstück im Schnitt. Groß und selbstverständlich, als Teil der Komposition, nicht als Bildchen daneben.
-- Weiterhin keine gezeichneten Menschen, Gesichter, Tiere oder Essen, und kein Sammelsurium aus mehreren Zeichen. Ein Zeichen, konsequent.`;
+- Das Zeichen muss eindeutig sein: Könnte es ohne Text auch etwas anderes sein (ein Dreieck als Segel, Zelt oder Pizzastück), fehlt ihm das eine Merkmal, das es festlegt (Mast und Rumpf), oder es ist das falsche Zeichen.
+- Weiterhin keine gezeichneten Menschen, Gesichter, Tiere oder Essen, und kein Sammelsurium aus mehreren Zeichen. Ein Zeichen, konsequent. Ausnahme: Nennt der Auftrag selbst eine Figur oder ein Tier als Hauptsache (ein Spiel mit einer Katze), darf sie gezeichnet sein, flächig und einfach, ohne Gesichtsausdruck.`;
 for (const k of ['website', 'app', 'spiel', 'design']) FREI[k] += ERKENNBAR;
 const SCHRIFTREGEL = () => `Schriften: Diese Schriften sind mitgeliefert und dürfen ohne @font-face und ohne Einbinden einfach beim Namen genannt werden, immer mit dem Ersatz dahinter:
 - ${SCHRIFT.liste()}
