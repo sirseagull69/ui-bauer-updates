@@ -280,7 +280,7 @@ function render(reload){
   $('frame').classList.toggle('phone', device === 'phone'); $('optRow').hidden = gen;
   $('go').setAttribute('aria-label', gen ? 'Abbrechen' : done && PRO ? 'Ändern' : 'Bauen'); $('goIcon').setAttribute('d', gen ? 'M7 7h10v10H7z' : 'M12 19V5M6 11l6-6 6 6');
   $('ask').disabled = gen; $('ask').placeholder = gen ? 'Rechts kannst du abbrechen' : done && PRO ? 'Was soll ich daran ändern?' : 'z. B. Terminbuchung für einen Friseursalon';
-  chips($('cDev'), DEV, device, v => { device = v; render(); }); chips($('cTheme'), TH, theme, v => { theme = v; render(true); });
+  chips($('cDev'), DEV, device, v => { device = v; render(true); }); chips($('cTheme'), TH, theme, v => { theme = v; render(true); });
   $('cPro').hidden = !PRO || !!done; $('selStyle').value = D.set.style || 'auto'; $('selMode').value = D.set.mode || 'strong';
   if (gen) renderGen(); if (done) renderDone(b); if (done && reload) show(b.html);
   if (!gen && !done && !hero) hero = requestAnimationFrame(heroLoop);
