@@ -33,7 +33,7 @@ function klartext(t) {
 }
 const STILL = 6 * 60 * 1000; // so lange darf Claude Code gar nichts melden
 
-function once({ input, images, model, effort, sysFile, cwd, onText, onThink, onModel, ohne }) {
+function once({ input, images, model, effort, sysFile, cwd, onText, onThink, onModel, onNutzung, ohne }) {
   const args = schalter(ohne); if (!args) return { promise: Promise.resolve({ error: ALT }), kill: () => {} };
   const pics = images && images.length;
   if (pics) args.push('--input-format', 'stream-json');
@@ -64,6 +64,7 @@ function once({ input, images, model, effort, sysFile, cwd, onText, onThink, onM
     child.on('error', e => finish({ error: 'Claude Code ließ sich nicht starten: ' + e.message }));
     child.on('close', code => {
       line(buf);
+      if (result && onNutzung) onNutzung(result); // Verbrauch laut Claude Code, nur fürs Messen
       if (killed) return finish({ error: 'Abgebrochen.', aborted: true });
       if (result && !result.is_error) return finish({ text: (typeof result.result === 'string' && result.result) || text });
       if (result && result.is_error) return finish({ error: klartext(result.result || 'Claude Code meldet einen Fehler (' + (result.subtype || code) + ').') });
