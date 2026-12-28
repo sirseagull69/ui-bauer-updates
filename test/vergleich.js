@@ -3,7 +3,7 @@
 // Verbraucht Kontingent (je Auftrag etwa 12 bis 18 Anfragen). Nur von Hand starten, gehört nicht zu npm test.
 const { app } = require('electron'), fs = require('fs'), path = require('path'), os = require('os');
 const { createEngine, SYSTEM, fuellen } = require('../engine'), { inspect } = require('../inspector'), { fotos } = require('../fotos'), { runClaude } = require('../runner'), { einbetten } = require('../schriften');
-const AUFTRAEGE = (process.env.AUFTRAEGE ? process.env.AUFTRAEGE.split('|') : ['Website für eine kleine Bäckerei in Köln-Ehrenfeld', 'website für softwareentwickler im glas lock', 'Seite für einen Tischtennisverein mit Trainingszeiten']);
+const AUFTRAEGE = (process.env.AUFTRAG_DATEI ? [fs.readFileSync(process.env.AUFTRAG_DATEI, 'utf8').trim()] : process.env.AUFTRAEGE ? process.env.AUFTRAEGE.split('|') : ['Website für eine kleine Bäckerei in Köln-Ehrenfeld', 'website für softwareentwickler im glas lock', 'Seite für einen Tischtennisverein mit Trainingszeiten']);
 const ziel = path.resolve(process.argv.slice(2).find(a => !/^-/.test(a) && !/vergleich\.js$/.test(a) && a !== '.') || 'vergleich-ergebnis'), model = process.env.MODELL || 'claude-opus-5-6';
 app.on('window-all-closed', () => {});
 app.whenReady().then(async () => {

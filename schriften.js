@@ -9,9 +9,11 @@ const SCHRIFTEN = [
   { name: 'Space Grotesk', datei: 'space-grotesk.woff2', gewicht: '300 700', art: 'technische, klare Grotesk', ersatz: 'system-ui, sans-serif' },
   { name: 'Archivo', datei: 'archivo.woff2', gewicht: '100 900', art: 'kräftige Plakat-Grotesk, auch sehr fett', ersatz: 'system-ui, sans-serif' },
   { name: 'Unbounded', datei: 'unbounded.woff2', gewicht: '200 900', art: 'breite, runde Auszeichnungsschrift, nur für wenige große Wörter', ersatz: 'system-ui, sans-serif' },
-  { name: 'JetBrains Mono', datei: 'jetbrains-mono.woff2', gewicht: '100 800', art: 'Festbreite für Zahlen, Code und Technik', ersatz: 'Consolas, monospace' }
+  { name: 'JetBrains Mono', datei: 'jetbrains-mono.woff2', gewicht: '100 800', art: 'Festbreite für Zahlen, Code und Technik', ersatz: 'Consolas, monospace' },
+  // Nur wenn ein Auftrag sie beim Namen nennt (Gnista Look), steht nicht in der Auswahlliste
+  { name: 'Google Sans Flex', datei: '../fonts/gsf.woff2', gewicht: '1 1000', versteckt: true }
 ];
-const liste = () => SCHRIFTEN.map(s => `"${s.name}" (${s.art}; Gewichte ${s.gewicht.replace(' ', ' bis ')}; Ersatz dahinter: ${s.ersatz})`).join('\n- ');
+const liste = () => SCHRIFTEN.filter(s => !s.versteckt).map(s => `"${s.name}" (${s.art}; Gewichte ${s.gewicht.replace(' ', ' bis ')}; Ersatz dahinter: ${s.ersatz})`).join('\n- ');
 const daten = {};
 const laden = s => daten[s.datei] || (daten[s.datei] = fs.readFileSync(path.join(__dirname, 'schriften', s.datei)).toString('base64'));
 // Der Name darf mit oder ohne Anführungszeichen stehen, in font, font-family oder einer Variablen.
