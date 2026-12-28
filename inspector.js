@@ -182,10 +182,10 @@ async function run(html, signal, on = () => {}) {
     };
     // Ein Foto je Bildschirm. Ein einziges hohes Foto würde feste Leisten mitten in den Inhalt zeichnen.
     const shot = async (kind, label, W, H) => {
-      const foto = async (name, klein) => { const r = await cdp('Page.captureScreenshot', { format: 'jpeg', quality: 72, clip: { x: 0, y: 0, width: W, height: H, scale: (W > 1000 ? 0.8 : 1) * (klein ? .7 : 1) } }); shots.push({ kind, label: name, data: r.data }); checks.bilder++; return r.data; };
+      const foto = async (name, klein, oben) => { const r = await cdp('Page.captureScreenshot', { format: 'jpeg', quality: 72, clip: { x: 0, y: oben || 0, width: W, height: H, scale: (W > 1000 ? 0.8 : 1) * (klein ? .7 : 1) } }); shots.push({ kind, label: name, data: r.data }); checks.bilder++; return r.data; };
       on({ shot: await foto(label), shotKind: kind, doing: label + ' angesehen' });
       // Die ganze Seite ansehen, nicht nur den Anfang: weiter unten steckten die Fehler, die keiner gesehen hat
-      for (let i = 1, alt = 0; kind !== 'dark' && i <= (W > 1000 ? 5 : 3); i++) { const y = await js('i=>{scrollTo({top:innerHeight*.9*i,behavior:"instant"});return scrollY}', i); if (y < alt + H * .25) break; alt = y; await new Promise(r => setTimeout(r, 300)); await foto(label + ', weiter unten (Bildschirm ' + (i + 1) + ')', true); }
+      for (let i = 1, alt = 0; kind !== 'dark' && i <= (W > 1000 ? 5 : 3); i++) { const y = await js('i=>{scrollTo({top:innerHeight*.9*i,behavior:"instant"});return scrollY}', i); if (y < alt + H * .25) break; alt = y; await new Promise(r => setTimeout(r, 300)); await foto(label + ', weiter unten (Bildschirm ' + (i + 1) + ')', true, y); }
       await js('()=>scrollTo({top:0,behavior:"instant"})');
     };
     const farben = () => { const h = document.documentElement; return { thema: h.getAttribute('data-theme'), f: [h, ...document.body.querySelectorAll('*'), document.body].slice(0, 400).map(e => { const s = getComputedStyle(e); return s.color + s.backgroundColor; }).join() }; };
