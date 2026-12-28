@@ -185,16 +185,19 @@ Antworte NUR mit JSON: {"entwuerfe":[{"nr":1,"punkte":0,"grund":"ein kurzer Satz
   }
 
   async function edit(o) {
-    say('edit'); const before = await inspect(o.html); stop();
-    let html = await change(o.html, `Ändere diese Oberfläche nach Wunsch. Ändere nur, was der Wunsch verlangt, alles andere bleibt wie es ist.\nUrsprünglicher Auftrag: ${o.ask}\nWunsch: ${o.wish}`, t => say('progress', { nr: 0, chars: t.length }));
+    say('edit'); const nr = o.nr || 0, on = s => say('progress', Object.assign({ nr }, s));
+    // Der alte Stand wird gemessen, während Claude schon ändert. Das spart Zeit und zeigt etwas.
+    const vorher = inspect(o.html, s => s.shot && on({ shot: s.shot, shotKind: s.shotKind })); vorher.catch(() => {});
+    let html = await change(o.html, `Ändere diese Oberfläche nach Wunsch. Ändere nur, was der Wunsch verlangt, alles andere bleibt wie es ist.\nUrsprünglicher Auftrag: ${o.ask}\nWunsch: ${o.wish}`, t => { const n = (t.match(/ERSETZEN/g) || []).length; on({ chars: t.length, doing: n ? n + (n === 1 ? ' Stelle' : ' Stellen') + ' geändert' : 'Sucht die richtigen Stellen' }); });
     if (html === o.html) throw { message: 'Es wurde nichts geändert. Beschreib den Wunsch etwas genauer.' };
-    say('check'); let rep = await inspect(html);
+    const before = await vorher; stop();
+    say('check'); let rep = await inspect(html, on);
     if (rep.score < before.score) {
       say('repair', { round: 1, issues: rep.issues.length });
       const known = new Set(before.issues.map(i => i.text)), fresh = rep.issues.filter(i => !known.has(i.text));
       try {
         const h2 = await change(html, `Die letzte Änderung („${o.wish}“) hat Fehler erzeugt. Behebe sie, ohne die Änderung zurückzunehmen.\n${facts({ issues: fresh.length ? fresh : rep.issues })}`);
-        const r2 = await inspect(h2); if (r2.score >= rep.score) { html = h2; rep = r2; }
+        const r2 = await inspect(h2, on); if (r2.score >= rep.score) { html = h2; rep = r2; }
       } catch (e) { if (e && e.aborted) throw e; }
     }
     say('done'); return { best: { html, checks: rep.checks, issues: rep.issues.map(i => i.text), score: rep.score } };
