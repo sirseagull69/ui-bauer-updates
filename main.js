@@ -1,8 +1,8 @@
-const { app, BrowserWindow, ipcMain, shell, dialog, Notification, Menu } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, dialog, Notification, Menu, safeStorage } = require('electron');
 const path = require('path'), fs = require('fs');
 const { runClaude } = require('./runner');
 const { createEngine, SYSTEM } = require('./engine');
-const { inspect } = require('./inspector'), { fotos } = require('./fotos'), { abschotten, eigene } = require('./schutz');
+const { inspect } = require('./inspector'), { fotos } = require('./fotos'), { abschotten, eigene } = require('./schutz'), { createOnline } = require('./online');
 
 const runs = new Map();
 let win, sysFile, workDir, stateFile, updater = null, updating = false;
@@ -66,6 +66,16 @@ function testen() {
   }, 1500));
 }
 
+// Schlüssel für Vercel: Windows verschlüsselt ihn für das eigene Benutzerkonto. Die Oberfläche bekommt ihn nie zu sehen.
+function onlineAblage(datei) {
+  return {
+    laden: () => { try { return JSON.parse(safeStorage.decryptString(fs.readFileSync(datei))); } catch (e) { return null; } },
+    sichern: x => { if (!x) return fs.rmSync(datei, { force: true });
+      if (!safeStorage.isEncryptionAvailable()) throw Object.assign(new Error('Windows kann den Schlüssel gerade nicht verschlüsseln. Er wurde nicht gespeichert.'), { klar: true });
+      fs.writeFileSync(datei + '.neu', safeStorage.encryptString(JSON.stringify(x))); fs.renameSync(datei + '.neu', datei); }
+  };
+}
+
 // Fertig, während du woanders bist: Meldung und blinkendes Symbol
 function melden(title, body) {
   if (!win || win.isDestroyed() || win.isFocused()) return; win.flashFrame(true);
@@ -116,6 +126,8 @@ app.whenReady().then(() => {
     if (r.canceled || !r.filePath) return {};
     try { await fs.promises.writeFile(r.filePath, String(html), 'utf8'); return { file: path.basename(r.filePath) }; } catch (x) { return { error: 'Speichern hat nicht geklappt: ' + (x.code || x.message) }; }
   });
+  const online = createOnline(Object.assign({ fetch }, onlineAblage(path.join(dir, 'vercel.bin'))));
+  for (const k of ['status', 'verbinden', 'trennen', 'hoch', 'weg']) ipcMain.handle('bauer:online:' + k, (e, x) => online[k](x));
   ipcMain.handle('bauer:info', () => ({ version: app.getVersion(), updates: app.isPackaged }));
   ipcMain.on('bauer:checkUpdate', () => { if (updater) updater.checkForUpdates().catch(() => {}); else send('bauer:update', { state: 'error', message: 'Updates gibt es nur in der installierten App.' }); });
   ipcMain.on('bauer:installUpdate', () => { if (updater) { updating = true; saveState(); updater.quitAndInstall(true, true); } });
