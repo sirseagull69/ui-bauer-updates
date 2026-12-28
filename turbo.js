@@ -87,9 +87,10 @@ function createTurbo({ laden, sichern, fetch, still = STILL }) {
     status: () => { const s = laden() || {}; return { verbunden: !!s.key, summe: s.summe || 0, grenze: s.grenze || 100, grenzen: GRENZEN }; },
     // Eine winzige echte Anfrage: zeigt sofort, ob Schlüssel, Guthaben und schneller Modus gehen. Kostet weit unter einem Cent.
     verbinden: sicher(async key => {
-      key = String(key || '').trim();
+      // Mitkopiertes (Leerzeichen, Umbrüche, Anführungszeichen, „NAME=“) weg. Ob der Schlüssel gilt, entscheidet Anthropic, nicht die Form.
+      const roh = String(key || '').replace(/[\s\u200b-\u200d\ufeff"'`„“”‚‘’]/g, ''); key = (roh.match(/sk-ant-[\w.~+\/=-]+/) || [''])[0];
       if (/^sk-ant-admin/.test(key)) throw fehler('Das ist ein Admin-Schlüssel. Erstell bitte einen normalen API-Schlüssel.');
-      if (!/^sk-ant-api\d\d-[\w-]{20,300}$/.test(key)) throw fehler('Das sieht nicht nach einem API-Schlüssel von Anthropic aus. Er beginnt mit „sk-ant-api“.');
+      if (key.length < 20) throw fehler('In dem Feld steckt kein ganzer Schlüssel: Er muss „sk-ant-“ enthalten, eingefügt sind ' + roh.length + ' Zeichen. Anthropic zeigt ihn nur einmal direkt nach dem Erstellen. Leg im Zweifel einen neuen an und kopier ihn dort.');
       const r = await client(key).messages.create({ model: MODELL, speed: 'fast', max_tokens: 16, output_config: { effort: 'low' }, messages: [{ role: 'user', content: 'Hallo' }] });
       if (r.usage.speed !== 'fast') throw fehler('Der schnelle Modus ist für dieses API-Konto nicht freigeschaltet.');
       const alt = laden() || {};

@@ -44,8 +44,8 @@ function rig(geben, start) {
   r = rig(hängt); assert.equal((await r.b.start({ input: 'x' }).promise).text, 'normal'); assert.match(r.b.grund(), /zu lange/);
   // Schlüssel eintragen: falsche Form geht nie ins Netz, sonst ein kleiner echter Versuch
   const klein = speed => () => new Response(JSON.stringify(Object.assign(msg({ input_tokens: 8, output_tokens: 16, speed }), { stop_reason: 'max_tokens' })), { headers: { 'content-type': 'application/json' } });
-  r = rig(klein('fast'), null); assert.match((await r.t.verbinden('quatsch')).error, /sieht nicht/); assert.match((await r.t.verbinden('sk-ant-admin01-' + 'a'.repeat(40))).error, /Admin/); assert.equal(r.anfragen.length, 0);
-  assert.deepEqual(await r.t.verbinden(' ' + KEY + ' '), {}); assert.ok(!JSON.stringify(r.t.status()).includes('sk-ant'), 'Oberfläche sieht den Schlüssel nie'); assert.equal(r.t.status().verbunden, true);
+  r = rig(klein('fast'), null); assert.match((await r.t.verbinden('quatsch')).error, /kein ganzer Schlüssel.*6 Zeichen/); assert.match((await r.t.verbinden('sk-ant-admin01-' + 'a'.repeat(40))).error, /Admin/); assert.equal(r.anfragen.length, 0);
+  assert.deepEqual(await r.t.verbinden('ANTHROPIC_API_KEY="' + KEY.slice(0, 30) + '\n ' + KEY.slice(30) + '"\u200b'), {}); assert.equal(r.ablage().key, KEY); assert.ok(!JSON.stringify(r.t.status()).includes('sk-ant'), 'Oberfläche sieht den Schlüssel nie'); assert.equal(r.t.status().verbunden, true);
   assert.match((await r.t.grenze(7)).error, /gibt es nicht/); assert.deepEqual(await r.t.grenze(50), {}); assert.equal(r.t.status().grenze, 50);
   await r.t.trennen(); assert.equal(r.ablage().key, undefined); assert.equal(r.t.status().verbunden, false); assert.ok(r.t.status().summe > 0);
   r = rig(klein('standard'), null); assert.match((await r.t.verbinden(KEY)).error, /nicht freigeschaltet/); assert.equal(r.ablage(), null);
