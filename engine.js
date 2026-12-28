@@ -1,6 +1,6 @@
 // Der Bau-Ablauf: planen, mehrere Entwürfe bauen, im echten Browser prüfen, auswählen, nachbessern.
 // Kennt weder Electron noch Claude Code direkt: ask() und inspect() werden hereingereicht.
-const STYLES = require('./styles');
+const STYLES = require('./styles'), SCHRIFT = require('./schriften');
 
 const SYSTEM = 'Du bist ein erfahrener Produktdesigner und Frontend-Entwickler in einem automatischen Ablauf. Du antwortest ausschließlich im verlangten Format: keine Einleitung, keine Erklärung, keine Rückfragen, keine Werkzeuge. Nutze nichts, was du über den Rechner oder den Nutzer weißt (Name, E-Mail, Ordner): Namen in Beispielinhalten sind erfunden oder stehen im Auftrag.';
 
@@ -98,6 +98,20 @@ const ART = {
 - Glaubwürdige Beispieldaten, Rechnungen gehen auf. Übergänge zeigen Ursache und Wirkung.`,
   spiel: `Das wird ein SPIEL. Das Spielfeld füllt den Bildschirm. Punktestand und eine Zeile Hinweis, mehr nicht. In 5 Sekunden ohne Anleitung verständlich. Eigene klare Formen und zwei bis drei kräftige Farben, jede Aktion hat eine sichtbare, befriedigende Reaktion.`
 };
+// Versuch „frei“: kein fester Bauplan. Aufbau, Dichte und Schrift kommen aus dem Thema, die Planung legt die Maße fest.
+const FREI = `Das wird eine WEBSITE, die man liest und scrollt, kein Programm mit Seitenleisten, Listen und Filtern.
+- Es gibt keinen Standardaufbau. Frag dich bei jedem Abschnitt: Wie würde ein Gestalter genau dieses Thema zeigen, der noch nie eine Vorlage gesehen hat? Eine Speisekarte darf eine Karte sein, ein Handwerker eine Preisliste, ein Verein ein Aushang, ein Fotograf fast nur Bild.
+- Der erste Bildschirm muss nicht „Überschrift, Satz, Knopf, Bild“ sein. Er zeigt das, was im Plan als erster Blick steht, in der Form, die dazu passt. Die Maße aus dem Plan gelten: so viele Wörter, so große Hauptzeile.
+- Dichte folgt dem Inhalt. Wo es wenig zu sagen gibt, steht wenig und groß. Wo jemand Fakten sucht (Zeiten, Preise, Orte), stehen sie geordnet und gut lesbar beieinander statt über fünf Bildschirme verteilt.
+- Jede Seite hat einen eigenen Rhythmus: Abschnitte dürfen verschieden lang sein, verschieden dicht und verschieden gebaut. Nicht jeder füllt einen Bildschirm.
+- Eine Entscheidung konsequent durchziehen statt viele kleine: ein Raster, eine Bildsprache, höchstens zwei Schriften, wenige Farben. Was man weglassen kann, fehlt.
+- Texte klingen wie von diesem einen Betrieb oder Menschen geschrieben: konkrete Wörter aus dem Fach, keine Sätze, die auf jede andere Seite passen würden.
+- Bilder groß und randlos oder klar beschnitten, nie als kleine Vorschaubildchen in Karten.
+- Höchstens eine Sache zum Bedienen, und nur, wenn sie dem Besucher wirklich hilft.
+- Bewegung: eine einzige, ruhige Idee. Insgesamt höchstens etwa 18000 Zeichen Code.`;
+const SCHRIFTREGEL = () => `Schriften: Diese Schriften sind mitgeliefert und dürfen ohne @font-face und ohne Einbinden einfach beim Namen genannt werden, immer mit dem Ersatz dahinter:
+- ${SCHRIFT.liste()}
+Höchstens zwei davon je Seite. Die Wahl kommt aus dem Thema, nicht aus Gewohnheit. Andere Schriften nur aus Systemschrift-Stapeln.`;
 const INHALT = '\nInhalt:\n- Glaubwürdige deutsche Inhalte passend zum Auftrag. Kein Lorem ipsum. Keine erfundenen Kundenstimmen, Auszeichnungen oder Zahlen. Kurz und konkret, keine Werbesprüche.\n';
 const artVon = x => (ART[x] ? x : 'app');
 // Was sich aus der unfertigen Planung schon lesen lässt
@@ -115,7 +129,7 @@ function stand(t) {
 }
 
 function createEngine({ ask, inspect, fotos, emit = () => {}, signal, enough = () => false }) {
-  let art = 'app', stil = ''; const regeln = () => ART[art] + (stil ? '\n\nGewünschter Stil, geht allen anderen Regeln vor und muss auf den ersten Blick zu erkennen sein: ' + stil : '') + '\n\n' + TECH + INHALT;
+  let art = 'app', stil = '', frei = false, masse = null; const regeln = () => (frei && art === 'website' ? FREI : ART[art]) + (stil ? '\n\nGewünschter Stil, geht allen anderen Regeln vor und muss auf den ersten Blick zu erkennen sein: ' + stil : '') + '\n\n' + (frei ? TECH.replace(' Schriften nur aus Systemschrift-Stapeln.', '').replace('Verboten, weil', SCHRIFTREGEL() + '\nVerboten, weil') : TECH) + INHALT;
   const stop = () => { if (signal && signal.aborted) throw { message: 'Abgebrochen.', aborted: true }; };
   const say = (stage, more) => emit(Object.assign({ stage }, more));
   async function call(input, opt = {}) { stop(); const r = await ask(Object.assign({ input }, opt)); stop(); if (r.error) throw { message: r.error }; return r.text || ''; }
@@ -123,8 +137,9 @@ function createEngine({ ask, inspect, fotos, emit = () => {}, signal, enough = (
   // Prüfen mit eingesetzten Bildern. Ein mitgegebenes Bild, das nirgends vorkommt, ist ein Mangel.
   async function look(o, html, on) {
     const rep = await inspect(fuellen(html, o.bilder), on), d = rep.checks && rep.checks.dichte;
-    if (d && art === 'website' && (d.woerter > 90 || d.knoepfe > 12)) { rep.issues.push({ k: 'voll', hard: true, text: 'Der erste Bildschirm ist zu voll: ' + d.woerter + ' Wörter, ' + d.knoepfe + ' Bedienelemente. Streichen, nicht verkleinern' }); rep.score = Math.max(0, rep.score - 18); }
-    if (d && art === 'website' && d.h1 && (d.h1 < 48 || d.h1 < d.h2 * 1.25)) { rep.issues.push({ k: 'rang', hard: true, text: 'Die Hauptüberschrift ist mit ' + d.h1 + 'px zu klein' + (d.h2 ? ' (Abschnitte darunter: ' + d.h2 + 'px)' : '') + '. Am Desktop mindestens 64px und deutlich größer als jede andere Schrift' }); rep.score = Math.max(0, rep.score - 18); }
+    const maxW = masse ? masse.woerter : 90, minH = masse ? masse.h1 : 48;
+    if (d && art === 'website' && (d.woerter > maxW || d.knoepfe > 12)) { rep.issues.push({ k: 'voll', hard: true, text: 'Der erste Bildschirm ist zu voll: ' + d.woerter + ' Wörter, ' + d.knoepfe + ' Bedienelemente. Streichen, nicht verkleinern' }); rep.score = Math.max(0, rep.score - 18); }
+    if (d && art === 'website' && d.h1 && (d.h1 < minH || d.h1 < d.h2 * (masse ? 1.1 : 1.25))) { rep.issues.push({ k: 'rang', hard: true, text: 'Die Hauptüberschrift ist mit ' + d.h1 + 'px zu klein' + (d.h2 ? ' (Abschnitte darunter: ' + d.h2 + 'px)' : '') + (masse ? '. Geplant waren mindestens ' + minH + 'px, und größer als jede andere Schrift' : '. Am Desktop mindestens 64px und deutlich größer als jede andere Schrift') }); rep.score = Math.max(0, rep.score - 18); }
     if (d && d.groessen > (art === 'website' ? 6 : 8)) { rep.issues.push({ k: 'groessen', text: d.groessen + ' verschiedene Schriftgrößen auf einem Bildschirm. Ähnliche kleine Größen zusammenlegen, die Hauptüberschrift bleibt unverändert groß' }); rep.score = Math.max(0, rep.score - 5); }
     (o.bilder || []).forEach((b, i) => { if (b.neu && !new RegExp('\\bbild-' + (i + 1) + '\\.webp').test(html)) { rep.issues.push({ k: 'bild', hard: true, text: 'Dein Bild „' + cut(b.name, 40) + '“ ist noch nicht eingebaut (bild-' + (i + 1) + '.webp)' }); rep.score = Math.max(0, rep.score - 18); } });
     return rep;
@@ -160,19 +175,21 @@ Versteh zuerst den Auftrag so, wie ihn ein normaler Mensch meint. Er ist oft sch
 
 Entscheide dann, WAS es wird. „Website“, „Seite“, „Homepage“, ein Verein, ein Laden, ein Anliegen: website. Nur wenn man damit arbeitet, bucht, verwaltet oder rechnet: app. Zum Spielen: spiel.
 Dann streiche. Gute Entwürfe erkennt man daran, was fehlt. Sammle keine Funktionen, sondern finde den einen Gedanken, den man nach fünf Sekunden behält.
-${count > 1 ? `Die ${count} Richtungen sind wirklich verschieden, nicht drei Farben desselben Aufbaus:
+${count > 1 && o.frei ? `Die ${count} Richtungen sind wirklich verschieden: anderer Aufbau, andere Schrift, andere Stimmung. Erfinde sie aus dem Thema. Frag dich für jede: Woran erkennt man in einer Sekunde, dass diese Seite zu genau diesem Auftrag gehört und zu keinem anderen? Mindestens eine Richtung wagt etwas, das man von so einer Seite nicht erwartet.
+` : count > 1 ? `Die ${count} Richtungen sind wirklich verschieden, nicht drei Farben desselben Aufbaus:
 1. Ein Bild oder eine einzige große Fläche trägt alles, die Schrift ordnet sich unter.
 2. Die Schrift trägt alles: sehr groß, präzise gesetzt, fast ohne Beiwerk.
 3. Farbe und eine einfache große Form tragen alles, mutig und unerwartet.
 ` : ''}Alle bleiben ruhig und aufgeräumt. Farben und Ton kommen aus dem Thema, aber baue keine Gegenstände daraus nach. Keine Richtung darf wie eine Vorlage aussehen.
 
+${o.frei ? 'Mitgelieferte Schriften, höchstens zwei je Richtung, jede Richtung mit einer anderen Hauptschrift:\n- ' + SCHRIFT.liste() + '\nLeg außerdem die Maße fest, die zu diesem Thema passen ("masse"): Eine Seite mit einem einzigen Gedanken hat wenige Wörter und eine riesige Hauptzeile, eine Seite, auf der man Fakten sucht, darf oben mehr zeigen und kleiner setzen.\n' : ''}
 Antworte NUR mit JSON, in dieser Reihenfolge:
-{"verstanden":"ein einfacher Satz ohne Fachwörter: was gebaut wird, für wen und in welchem Stil, höchstens 18 Wörter","titel":"2-4 Wörter","stil":"nur wenn der Auftrag einen Stil nennt: was das konkret für Flächen, Farben, Kanten und Licht heißt, 1-2 Sätze; sonst leer","art":"website | app | spiel","nutzer":"beginnt mit Für, höchstens 8 Wörter","aufgabe":"das eine Ziel, höchstens 8 Wörter","erster_blick":"was man in den ersten fünf Sekunden sieht, ein Satz","weglassen":["3 naheliegende Dinge, die bewusst fehlen, je 1-3 Wörter"],"abschnitte":["3 bis 5, je eine Aussage"],"pflicht":["2 bis 4 prüfbare Punkte"],"fotos":["bis zu 3 englische Suchbegriffe für echte Fotos, je 1-3 Wörter, konkret, z. B. barbary macaque; leer, wenn Fotos nicht passen"],"richtungen":[{"name":"1-2 Wörter","idee":"ein Satz, wie es wirkt","aufbau":"erster Bildschirm und Abfolge, Desktop und Handy","farben":"höchstens 4 Hexwerte mit Rolle, hell und dunkel","schrift":"Systemschrift-Stapel, Größen, Gewichte","besonders":"das Einzige, das man sich merkt"}]}
+{"verstanden":"ein einfacher Satz ohne Fachwörter: was gebaut wird, für wen und in welchem Stil, höchstens 18 Wörter","titel":"2-4 Wörter","stil":"nur wenn der Auftrag einen Stil nennt: was das konkret für Flächen, Farben, Kanten und Licht heißt, 1-2 Sätze; sonst leer","art":"website | app | spiel","nutzer":"beginnt mit Für, höchstens 8 Wörter","aufgabe":"das eine Ziel, höchstens 8 Wörter","erster_blick":"was man in den ersten fünf Sekunden sieht, ein Satz","weglassen":["3 naheliegende Dinge, die bewusst fehlen, je 1-3 Wörter"],"abschnitte":["3 bis 5, je eine Aussage"],"pflicht":["2 bis 4 prüfbare Punkte"],${o.frei ? '"masse":{"woerter_oben":"Zahl: höchstens so viele Wörter im ersten Bildschirm, 15 bis 200","h1_px":"Zahl: Mindestgröße der Hauptzeile am Desktop, 32 bis 220"},' : ''}"fotos":["bis zu 3 englische Suchbegriffe für echte Fotos, je 1-3 Wörter, konkret, z. B. barbary macaque; leer, wenn Fotos nicht passen"],"richtungen":[{"name":"1-2 Wörter","idee":"ein Satz, wie es wirkt","aufbau":"erster Bildschirm und Abfolge, Desktop und Handy","farben":"höchstens 4 Hexwerte mit Rolle, hell und dunkel","schrift":"${o.frei ? 'Schriftname(n) aus der Liste mit Ersatz' : 'Systemschrift-Stapel'}, Größen, Gewichte","besonders":"das Einzige, das man sich merkt"}]}
 Genau ${count} Richtung${count > 1 ? 'en' : ''}.`;
     let letzte = ''; const zeigen = t => { const x = teilPlan(t), k = JSON.stringify(x); if (k !== letzte) { letzte = k; say('planung', { plan: x }); } };
     for (let i = 0; i < 2; i++) {
       const p = parseJson(await call(prompt, Object.assign({ onText: zeigen }, bildAnhang(o))));
-      if (p && Array.isArray(p.richtungen) && p.richtungen.length) { p.richtungen = p.richtungen.slice(0, count); art = p.art = artVon(p.art); stil = cut(p.stil, 500); zeigen(JSON.stringify(p)); return p; }
+      if (p && Array.isArray(p.richtungen) && p.richtungen.length) { p.richtungen = p.richtungen.slice(0, count); art = p.art = artVon(p.art); stil = cut(p.stil, 500); const kl = (v, a, b, s) => Math.max(a, Math.min(b, Number(String(v).replace(/[^\d.]/g, '')) || s)); masse = o.frei && art === 'website' ? { woerter: kl(p.masse && p.masse.woerter_oben, 15, 200, 90) + 10, h1: kl(p.masse && p.masse.h1_px, 32, 220, 48) } : null; zeigen(JSON.stringify(p)); return p; }
     }
     throw { message: 'Die Planung hat nicht geklappt. Versuch es noch mal.' };
   }
@@ -255,7 +272,7 @@ Antworte NUR mit JSON: {"entwuerfe":[{"nr":1,"punkte":0,"grund":"ein kurzer Satz
 
   async function build(o) {
     const strong = o.mode !== 'fast', count = strong ? 3 : 1;
-    say('plan'); const p = await plan(o, count); await fotosDazu(o, p);
+    frei = !!o.frei; say('plan'); const p = await plan(o, count); await fotosDazu(o, p);
     say('draft', { title: p.titel, art, drafts: p.richtungen.map((r, i) => ({ nr: i + 1, name: cut(r.name, 40), idea: kurz(r.idee, 170), special: kurz(r.besonders, 150), colors: [...new Set((JSON.stringify(r.farben || '').match(/#[0-9a-f]{6}\b/gi) || []).map(x => x.toLowerCase()))].slice(0, 6), state: 'baut', chars: 0 })) });
     let lastErr = null, offen = p.richtungen.length; const fertig = () => { if (!--offen) say('check'); };
     const cands = (await Promise.all(p.richtungen.map(async (r, i) => {
@@ -292,7 +309,7 @@ Antworte NUR mit JSON: {"entwuerfe":[{"nr":1,"punkte":0,"grund":"ein kurzer Satz
       best = next; if (next.design >= 70 && !next.report.issues.some(x => x.hard)) break;
     }
     cands[0] = best; say('done');
-    return { title: p.titel || '', art, stil, must: p.pflicht || [], hint, best: pub(best), others: cands.slice(1).map(pub) };
+    return { title: p.titel || '', art, stil, masse, must: p.pflicht || [], hint, best: pub(best), others: cands.slice(1).map(pub) };
   }
 
   async function edit(o) {
