@@ -40,8 +40,8 @@ h1{font-size:clamp(44px,6.2vw,96px);font-weight:600;line-height:.96;letter-spaci
 .idee{background:#fff;padding:20px 22px;display:flex;flex-direction:column;gap:14px;font-size:clamp(17px,1.35vw,21px);line-height:1.35;font-weight:540;letter-spacing:-.01em}.idee p+p{font-size:16px;font-weight:400;color:var(--mu)}.farb{display:flex;gap:0;margin-top:auto}.farb i{flex:1;height:46px;transform-origin:0 50%;animation:zieh .7s calc(.5s + var(--j)*.12s) var(--weich) both}.farb i:first-child{border-radius:23px 0 0 23px}.farb i:last-child{border-radius:0 23px 23px 0}@keyframes zieh{from{transform:scaleX(0)}}
 .idee.denkt p:first-child{background:linear-gradient(100deg,var(--ink) 40%,#c9a596 50%,var(--ink) 60%) 0 0/300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:lauf 3.2s linear infinite}@keyframes lauf{from{background-position:100% 0}to{background-position:0 0}}
 .code{margin:0;padding:18px 20px;background:#231512;color:#ffcdb9;font:15px/1.5 Consolas,ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden}
-.live{border:0;background:#fff;transform-origin:0 0;width:1280px;height:800px;inset:0 auto auto 0!important;pointer-events:none}.foto{width:100%;height:100%;object-fit:cover;object-position:0 0;animation:da .5s}@keyframes da{from{opacity:0}}.foto.phone{object-fit:contain;object-position:center;background:#e9f3ff}
-.tut{inset:auto 10px 10px 10px!important;width:max-content;max-width:calc(100% - 20px);padding:9px 16px;border-radius:20px;background:var(--ink);color:#fff;font-size:16px;font-weight:560;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.live{border:0;background:#fff;transform-origin:0 0;width:1280px;height:800px;inset:0 auto auto 0!important;pointer-events:none}.foto{z-index:1;width:100%;height:100%;object-fit:cover;object-position:0 0;animation:da .5s}@keyframes da{from{opacity:0}}.foto.phone{object-fit:contain;object-position:center;background:#e9f3ff}
+.tut{z-index:2;inset:auto 10px 10px 10px!important;width:max-content;max-width:calc(100% - 20px);padding:9px 16px;border-radius:20px;background:var(--ink);color:#fff;font-size:16px;font-weight:560;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tut.neu{animation:tippen .28s var(--weich)}@keyframes tippen{from{transform:scale(.9)}}.ka.pruef .buehne::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(255,255,255,0),rgba(114,116,240,.32) 92%,#7274f0 92%);height:34%;animation:lesen 2.4s ease-in-out infinite alternate}@keyframes lesen{from{transform:translateY(-100%)}to{transform:translateY(290%)}}
 .fo.pop{animation:pop .7s var(--feder)}@keyframes pop{40%{transform:scale(1.35) rotate(14deg)}}#titel.neu{animation:titel .6s var(--weich)}@keyframes titel{from{opacity:0;transform:translateY(.35em)}}
 .ka.raus{opacity:.45}.ka.raus:hover{opacity:1}.unten{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:10px}#genug{animation:rein .5s var(--feder)}
@@ -51,8 +51,8 @@ h1{font-size:clamp(44px,6.2vw,96px);font-weight:600;line-height:.96;letter-spaci
 /* Fertig */
 #fertig{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:22px;align-items:start;padding-bottom:18px}.fw{display:flex;justify-content:center}
 #frame{position:relative;width:100%;aspect-ratio:16/10;max-height:calc(100vh - 262px);border-radius:34px;overflow:hidden;background:#fff;box-shadow:0 0 0 10px #fff,0 44px 54px -40px rgba(70,35,15,.5);margin:10px;}#frame.auf{animation:gross 1s var(--weich)}@keyframes gross{from{clip-path:circle(6% at 50% 50%);transform:scale(.92)}60%{clip-path:circle(60% at 50% 50%)}to{clip-path:circle(120% at 50% 50%)}}#card.auf>*{animation:auf .6s calc(.25s + var(--k,0)*.07s) var(--weich) both}
-#frame.phone{width:auto;height:calc(100vh - 290px);min-height:420px;max-height:none;aspect-ratio:390/760}#frame.big{position:fixed;inset:14px;width:auto;height:auto;max-height:none;aspect-ratio:auto;margin:0;z-index:50;box-shadow:0 0 0 100vmax rgba(35,21,18,.75);animation:none}#frame.big.phone{inset:14px auto;left:50%;translate:-50% 0;aspect-ratio:390/760}
-#closeBig{position:fixed;top:26px;right:26px;z-index:51}#pv{position:absolute;left:0;top:0;border:0;background:#fff;transform-origin:0 0}
+#frame.phone{width:auto;height:calc(100vh - 290px);min-height:420px;max-height:none;aspect-ratio:390/760}#frame.big{position:fixed;inset:78px 14px 14px;width:auto;height:auto;max-height:none;aspect-ratio:auto;margin:0;z-index:50;box-shadow:0 0 0 100vmax rgba(35,21,18,.75);animation:none}#frame.big.phone{inset:78px auto 14px;left:50%;translate:-50% 0;aspect-ratio:390/760}
+#closeBig{position:fixed;top:16px;right:14px;background:#fff;color:var(--ink);z-index:51}#pv{position:absolute;left:0;top:0;border:0;background:#fff;transform-origin:0 0}
 #card{display:flex;flex-direction:column;gap:12px}.kn2{display:flex;align-items:center;gap:12px}#marke{flex:none;width:58px;height:58px}#alts canvas{width:34px;height:34px;margin:0 12px 0 -8px;vertical-align:middle}#card h2{font-size:34px;font-weight:600;letter-spacing:-.05em;line-height:1}#facts{display:grid;gap:6px;font-size:16px;line-height:1.35}#facts li{padding:12px 18px;border-radius:18px;background:#e0f3e8;color:#0d3b25;overflow-wrap:anywhere}#facts li.bad{background:#ffe0d3;color:#6b1f00}
 #alts{display:grid;gap:5px}#alts button{min-height:54px;padding:0 20px;border-radius:16px;background:rgba(255,255,255,.75);font-weight:600;font-size:18px;letter-spacing:-.02em;text-align:left;transition:border-radius .4s var(--weich),background .3s}#alts [aria-pressed=true]{border-radius:27px;background:#ffcdb9}
 .acts{display:grid;gap:6px}#msg{font-size:16px;color:var(--mu);overflow-wrap:anywhere}#msg.bad{color:#a3260a;font-weight:560}
@@ -83,7 +83,7 @@ form{padding:12px;border-radius:40px;background:#fff;box-shadow:0 40px 50px -44p
   <section id="start"><div><h1>Was bauen wir?</h1><p id="startP"></p><div id="note" role="status" hidden></div></div><canvas id="startF" aria-hidden="true"></canvas></section>
   <section id="bau" hidden><p class="auftrag" id="bubble"></p><div class="kopfz"><h1 id="titel" role="status" aria-live="polite"></h1><span id="zeit" aria-label="Laufzeit"></span></div><div id="reihe"></div><div class="unten"><ol id="leiste"></ol><button class="kn or" id="genug" type="button" hidden>Reicht mir so</button></div></section>
   <div id="vorab" role="dialog" aria-modal="true" aria-label="Entwurf ausprobieren" hidden><div class="vk"><b></b><span>Der Rest läuft im Hintergrund weiter.</span><button class="kn" type="button">Zurück</button></div><div class="vf"></div></div>
-  <section id="fertig" hidden><div class="fw"><div id="frame"><iframe id="pv" aria-label="Vorschau der gebauten Oberfläche" sandbox="allow-scripts"></iframe></div></div><button class="kn" id="closeBig" type="button" hidden>Schließen</button>
+  <section id="fertig" hidden><div class="fw"><div id="frame"><iframe id="pv" aria-label="Vorschau der gebauten Oberfläche" sandbox="allow-scripts allow-forms"></iframe></div></div><button class="kn" id="closeBig" type="button" hidden>Schließen</button>
     <div id="card"><div class="kn2"><canvas id="marke" aria-hidden="true"></canvas><h2 id="name"></h2></div><p class="auftrag" id="ask0" style="margin:0"></p><ul id="facts" hidden></ul><div id="alts" role="group" aria-label="Entwürfe" hidden></div>
       <div class="acts"><button class="kn" id="big" type="button">Groß ansehen</button><button class="kn hell" id="copy" type="button">Code kopieren</button><button class="kn hell" id="undo" type="button" hidden>Letzte Änderung zurück</button><button class="kn hell" id="again" type="button">Komplett neu bauen</button></div>
       <div id="msg" role="status" aria-live="polite"></div></div></section>
@@ -155,7 +155,7 @@ function chips(el, rows, val, pick){
 }
 const DEV = [['desktop','Desktop'],['phone','Handy']], TH = [['light','Hell'],['dark','Dunkel']];
 function themed(html){
-  return /<html/i.test(html) ? html.replace(/<html([^>]*)>/i, (m,a) => '<html' + a.replace(/\sdata-theme=("[^"]*"|'[^']*')/i,'') + ' data-theme="' + theme + '">') : html;
+  return /<html/i.test(html) ? html.replace(/<html([^>]*)>/i, (m,a) => '<html' + a.replace(/\sdata-theme=("[^"]*"|'[^']*')/i,'') + ' data-theme="' + theme + '">').replace(/<head(\s[^>]*)?>/i, m => m + '<meta http-equiv="Content-Security-Policy" content="form-action \'none\'">') : html; // Formulare lösen aus, schicken aber nichts weg
 }
 function fit(){
   const f = $('frame'), W = device === 'phone' ? 390 : Math.max(f.clientWidth, f.classList.contains('big') ? 1100 : 1280), s = f.clientWidth / W; if (!s) return;
@@ -163,7 +163,7 @@ function fit(){
 }
 // Jedes Mal ein frischer Rahmen: ein wiederverwendeter blieb nach dem Bauen manchmal weiß
 function show(html){
-  const n = document.createElement('iframe'); n.id = 'pv'; n.setAttribute('aria-label', 'Vorschau der gebauten Oberfläche'); n.setAttribute('sandbox', 'allow-scripts');
+  const n = document.createElement('iframe'); n.id = 'pv'; n.setAttribute('aria-label', 'Vorschau der gebauten Oberfläche'); n.setAttribute('sandbox', 'allow-scripts allow-forms');
   n.onload = () => { if (n.animate) n.animate([{opacity:.01},{opacity:1}], 500); }; $('pv').replaceWith(n); fit(); n.srcdoc = themed(html);
 }
 function msg(t, bad){ $('msg').textContent = t || ''; $('msg').className = bad ? 'bad' : ''; }
@@ -244,7 +244,7 @@ function wachsen(f, html){
 // claude-opus-5-6-20261101 wird zu Claude Opus 5.6
 const schoen = n => { const t = String(n).replace(/\[.*$/, '').replace(/-\d{8}$/, '').split('-'), z = t.filter(x => /^\d+$/.test(x)); return t.filter(x => !/^\d+$/.test(x)).map(x => x[0].toUpperCase() + x.slice(1)).join(' ') + (z.length ? ' ' + z.join('.') : ''); };
 // Einen fertigen Entwurf schon ausprobieren, während der Rest weiterläuft
-function vorab(x){ const v = $('vorab'), f = document.createElement('iframe'); f.setAttribute('sandbox', 'allow-scripts'); f.title = x.name; v.querySelector('b').textContent = x.name; v.querySelector('.vf').replaceChildren(f); v.querySelector('.vf').className = 'vf ' + device; v.hidden = false; f.srcdoc = themed(x.part); v.querySelector('button').focus(); }
+function vorab(x){ const v = $('vorab'), f = document.createElement('iframe'); f.setAttribute('sandbox', 'allow-scripts allow-forms'); f.title = x.name; v.querySelector('b').textContent = x.name; v.querySelector('.vf').replaceChildren(f); v.querySelector('.vf').className = 'vf ' + device; v.hidden = false; f.srcdoc = themed(x.part); v.querySelector('button').focus(); }
 function vorabZu(){ $('vorab').hidden = true; $('vorab').querySelector('.vf').replaceChildren(); }
 $('vorab').querySelector('button').onclick = vorabZu; $('genug').onclick = () => { $('genug').disabled = true; $('genug').textContent = 'Wird übernommen'; if (lauf) window.bauer.enough(lauf); };
 function renderGen(){
@@ -263,7 +263,7 @@ function renderGen(){
     f.s.textContent = z === 'geprüft' ? (x.found ? x.found + (x.found === 1 ? ' Mangel gefunden' : ' Mängel gefunden') : x.checks.klicks + ' Klicks, alles sauber') : z === 'baut' ? (x.chars ? k1(x.chars) + ' Zeichen' : 'überlegt noch') : z === 'fertig' ? 'wartet auf die Prüfung' : z === 'ausgewählt' ? (pstep === 4 ? 'wird nachgebessert' : 'der beste') : (z || '');
     f.idee.classList.toggle('denkt', !x.chars); f.idee.style.opacity = x.chars ? 0 : 1;
     if (x.code && x.code !== f.lc){ f.lc = x.code; f.code.textContent = x.code; }
-    if (x.part && x.part !== f.lp && !f.laedt) wachsen(f, x.part);
+    if (x.part && x.part !== f.lp && !f.laedt && !f.foto) wachsen(f, x.part);
     if (x.shot && x.shot !== f.ls){ f.ls = x.shot; const m = new Image(); m.className = 'foto ' + (x.shotKind || ''); m.alt = ''; m.src = 'data:image/jpeg;base64,' + x.shot; f.bu.querySelectorAll('.foto').forEach(o => o !== f.foto && o.remove()); f.foto = m; f.bu.insertBefore(m, f.tut); }
     f.auge = f.auge || f.el.querySelector('.auge'); f.auge.hidden = !(x.part && z !== 'baut' && z !== 'ausgefallen');
     f.tut.hidden = !x.doing || !(z === 'wird geprüft' || (z === 'ausgewählt' && pstep === 4)); if (x.doing && x.doing !== f.td){ f.td = x.doing; f.tut.textContent = x.doing; f.tut.classList.remove('neu'); void f.tut.offsetWidth; f.tut.classList.add('neu'); if (!ruhig()) f.w = f.w.concat(heroT).slice(-3); }
@@ -302,7 +302,7 @@ function onEvent(m){
   const i = (editing ? {edit:0, check:1, repair:2} : {plan:0, draft:1, check:2, judge:3, repair:4})[m.stage]; if (i !== undefined){ pstep = i; line = ''; }
   if (m.stage === 'model') modell = m.name;
   if (m.stage === 'draft') rows = m.drafts;
-  if (m.stage === 'progress'){ const r = rows.find(x => x.nr === m.nr); if (r) Object.assign(r, m); }
+  if (m.stage === 'progress'){ const r = rows.find(x => x.nr === m.nr); if (r && !(m.shotKind === 'vorab' && r.fotos)){ Object.assign(r, m); if (m.shot) (r.fotos = r.fotos || {})[m.shotKind] = m.shot; const k = device === 'phone' ? 'phone' : theme === 'dark' ? 'dark' : 'desktop'; if (r.fotos && r.fotos[k] && (m.state === 'geprüft' || m.stand === 0 || m.doing && /^Klickt/.test(m.doing))){ r.shot = r.fotos[k]; r.shotKind = k; } } }
   if (m.stage === 'picked'){ const r = rows.find(x => x.nr === m.nr); if (r) r.state = 'ausgewählt'; }
   if (m.stage === 'repair') line = m.issues + (m.issues === 1 ? ' Punkt wird' : ' Punkte werden') + ' nachgebessert.';
   if (phase === 'gen') renderGen();
@@ -352,10 +352,10 @@ async function run(text, change){
       Object.assign(target, {html:r.best.html, checks:r.best.checks, issues:r.best.issues, conv:null, example:false}); phase = 'done'; save(); render(true); msg('Geändert.'); return;
     }
     if (PRO){
-      const r = await make('build', {ask:text, device, style:D.set.style || 'auto', mode:D.set.mode || 'strong', recent:D.builds.map(b => b.name).filter(Boolean).slice(0,6)});
+      const r = await make('build', {ask:text, device, theme, style:D.set.style || 'auto', mode:D.set.mode || 'strong', recent:D.builds.map(b => b.name).filter(Boolean).slice(0,6)});
       const b = Object.assign({id:Date.now().toString(36), ask:text, temp:!D.set.hist, alts:r.others}, r.best);
       D.builds.unshift(b); if (D.builds.length > 12) D.builds.pop();
-      cur = b.id; phase = 'done'; save(); render(true); auftritt(); msg(b.why || (D.set.hist ? '' : 'Nicht im Verlauf gespeichert.')); return;
+      cur = b.id; phase = 'done'; save(); render(true); auftritt(); msg(b.why ? (b.score < 88 ? 'Noch Luft nach oben: ' : '') + b.why : (D.set.hist ? '' : 'Nicht im Verlauf gespeichert.')); return;
     }
     const sample = await getSample();
     if (!sample) throw {message:'Claude ist in dieser Ansicht nicht erreichbar. Öffne die Seite direkt in Claude.'};

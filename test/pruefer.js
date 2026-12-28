@@ -1,9 +1,9 @@
 // xvfb-run electron test/pruefer.js
-const { app } = require('electron'), { inspect } = require('../inspector'), S = require('./seiten'), fs = require('fs');
+const { app } = require('electron'), { inspect, photo } = require('../inspector'), S = require('./seiten'), fs = require('fs');
 app.on('window-all-closed', () => {});
 app.whenReady().then(async () => {
   let bad = 0; const ok = (n, v) => { console.log((v ? 'ok   ' : 'FEHLT ') + n); if (!v) bad++; };
-  for (const k of ['gut', 'neubau', 'dicht', 'schlecht', 'haengt']) {
+  for (const k of ['gut', 'neubau', 'dicht', 'schlecht', 'ueberlappt', 'formular', 'haengt']) {
     const t = Date.now(), r = await inspect(S[k]); console.log('\n' + k, r.score, JSON.stringify(r.checks), (Date.now() - t) + 'ms'); r.issues.forEach(i => console.log('   ', i.hard ? '!' : '-', i.text));
     if (process.env.SHOTS) r.shots.forEach(s => fs.writeFileSync(process.env.SHOTS + '/' + k + '-' + s.kind + '.jpg', Buffer.from(s.data, 'base64')));
     const has = x => r.issues.some(i => i.k === x);
@@ -12,7 +12,11 @@ app.whenReady().then(async () => {
     if (k === 'neubau') { ok('5 Klicks trotz Neuaufbau', r.checks.klicks === 5); ok('neubau sauber', !r.issues.length); }
     if (k === 'schlecht') ['breit', 'kontrast', 'klein', 'tippen', 'tot', 'js', 'netz', 'weg'].forEach(x => ok(x, has(x)));
     if (k === 'schlecht') ok('dunkler Kontrast', r.issues.some(i => /^Dunkel/.test(i.text)));
+    if (k === 'ueberlappt') ok('Überlappung', has('ueberlappt') && /29\. Dezember/.test(JSON.stringify(r.issues)) && /18:30/.test(JSON.stringify(r.issues)));
+    if (k === 'formular') ok('Formular ausgefüllt abgeschickt', has('js'));
     if (k === 'haengt') ok('haengt', has('haengt'));
   }
+  for (const f of process.argv.slice(2).filter(f => /\.html$/.test(f))) { const r = await inspect(fs.readFileSync(f, 'utf8')); console.log('\n' + f, r.score); r.issues.forEach(i => console.log('   ', i.hard ? '!' : '-', i.text)); }
+  const ph = await photo(S.gut); ok('Schnelles Foto', ph && ph.length > 2000);
   app.exit(bad ? 1 : 0);
 });

@@ -9,3 +9,7 @@ exports.haengt = doc('', '<h1>Diese Seite hängt beim Klicken fest</h1><button o
 exports.neubau = doc('', '<h1>Teile der Werkstatt filtern</h1><div id="x"></div><p id="y"></p>',
  'let w=0;function b(){x.replaceChildren(...["Bremse","Kette","Licht","Reifen","Sattel"].map((t,i)=>{const e=document.createElement("button");e.textContent=t;e.setAttribute("aria-pressed",i===w);e.onclick=()=>{w=i;b()};return e}));y.textContent="Auswahl "+w}b()');
 exports.dicht = doc('p{font-size:12px}', '<h1>Kleingedrucktes</h1><p>' + 'Dieser Absatz ist viel zu klein gesetzt und soll auffallen. '.repeat(6) + '</p>');
+// Schildchen liegt halb auf der Überschrift, zwei Achsentexte stoßen ineinander
+exports.ueberlappt = doc('.r{position:relative;height:40px}.r span{position:absolute;left:0}.r span+span{left:22px}.m{position:absolute;left:60px;top:38px;background:#b00;color:#fff;padding:4px 12px}', '<div style="position:relative"><h1>Dienstag, 29. Dezember</h1><b class="m">60 Min hier anstecken</b></div><div class="r"><span>18:00</span><span>18:30</span></div>');
+// Absenden wirft erst mit ausgefüllten Pflichtfeldern einen Fehler
+exports.formular = doc('', '<h1>Termin im Salon buchen</h1><form id="f"><label>Name <input id="n" required></label><label>Handy <input id="t" type="tel" required></label><button>Buchen</button></form>', 'f.onsubmit=e=>{e.preventDefault();fehltHier.x=1}');

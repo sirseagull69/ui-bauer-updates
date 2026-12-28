@@ -42,6 +42,35 @@ function audit(phone) {
   return out;
 }
 
+// Läuft in der geprüften Seite: Text, der auf anderem Text liegt oder halb verdeckt ist
+function overlap() {
+  const vis = el => !el.checkVisibility || el.checkVisibility({ opacityProperty: true, visibilityProperty: true }), kurz = t => '„' + t.trim().replace(/\s+/g, ' ').slice(0, 32) + '“';
+  const fest = el => { for (let p = el; p && p !== document.documentElement; p = p.parentElement) if (/fixed|sticky/.test(getComputedStyle(p).position)) return true; return false; };
+  const st = document.createElement('style'); st.textContent = '*{pointer-events:auto!important}'; document.head.append(st);
+  const cx = document.createElement('canvas').getContext('2d', { willReadFrequently: true }), deckt = c => { cx.clearRect(0, 0, 1, 1); cx.fillStyle = '#000'; cx.fillStyle = c; cx.fillRect(0, 0, 1, 1); return cx.getImageData(0, 0, 1, 1).data[3] > 150; };
+  const T = [], w = document.createTreeWalker(document.body, 4), x0 = scrollX, y0 = scrollY;
+  for (let n; T.length < 900 && (n = w.nextNode());) {
+    const el = n.parentElement; if (!n.data.trim() || el.closest('script,style,noscript,option,textarea,select,[aria-hidden="true"]') || !vis(el) || fest(el)) continue;
+    const g = document.createRange(); g.selectNodeContents(n); const size = parseFloat(getComputedStyle(el).fontSize);
+    for (const r of [...g.getClientRects()].slice(0, 6)) {
+      const d = Math.max(0, (r.height - size * .72) / 2), b = { l: r.left, r: r.right, t: r.top + d, b: r.bottom - d }; // nur die Buchstaben, nicht der Zeilenabstand
+      for (let p = el; p && p !== document.body; p = p.parentElement) { const s = getComputedStyle(p); if (s.overflow !== 'visible' && s.display !== 'inline') { const q = p.getBoundingClientRect(); b.l = Math.max(b.l, q.left); b.r = Math.min(b.r, q.right); b.t = Math.max(b.t, q.top); b.b = Math.min(b.b, q.bottom); } }
+      if (b.r - b.l > 6 && b.b - b.t > 4) T.push({ el, n, b });
+    }
+  }
+  const out = new Set(), fremd = (a, b) => a !== b && !a.contains(b) && !b.contains(a);
+  for (let i = 0; i < T.length; i++) for (let j = i + 1; j < T.length; j++) { const a = T[i], c = T[j]; if (a.n === c.n || !fremd(a.el, c.el)) continue;
+    const x = Math.min(a.b.r, c.b.r) - Math.max(a.b.l, c.b.l), y = Math.min(a.b.b, c.b.b) - Math.max(a.b.t, c.b.t); if (x > 3 && y > 3) out.add(kurz(a.n.data) + ' und ' + kurz(c.n.data)); }
+  const H = innerHeight, hoch = Math.min(document.documentElement.scrollHeight, H * 6);
+  for (let y = 0; y < hoch; y += H * .8) { scrollTo({ top: y, behavior: 'instant' }); const dy = scrollY - y0;
+    for (const t of T) { const a = t.b.t - dy, b = t.b.b - dy; if (t.fertig || a < 2 || b > H - 2) continue; t.fertig = true; let zu = 0, alle = 0, wer = null;
+      for (const fy of [.05, .5, .95]) for (const fx of [.03, .25, .5, .75, .97]) { const e = document.elementFromPoint(t.b.l + (t.b.r - t.b.l) * fx, a + (b - a) * fy); alle++; if (!e || !fremd(e, t.el) || e.closest('svg') || fest(e)) continue;
+        for (let p = e; p && !p.contains(t.el); p = p.parentElement) { const s = getComputedStyle(p); if (Number(s.opacity) > .6 && (deckt(s.backgroundColor) || /url|gradient/.test(s.backgroundImage))) { zu++; wer = e; break; } } }
+      if (zu > 1 && zu < alle) out.add(kurz(t.n.data) + ' halb verdeckt' + ((wer.innerText || '').trim() ? ' von ' + kurz(wer.innerText) : '')); } }
+  st.remove(); scrollTo({ top: y0, left: x0, behavior: 'instant' });
+  const l = [...out]; return l.length ? [{ k: 'ueberlappt', hard: l.length > 2, text: 'Text überlappt (' + l.length + ' Stellen): ' + l.slice(0, 5).join(', ') }] : [];
+}
+
 // Läuft in der geprüften Seite: jedes Bedienelement anklicken und schauen, ob sich etwas tut
 async function clicker() {
   const wait = ms => new Promise(r => setTimeout(r, ms)), noisy = new Set(), t0 = performance.now(); let on = false, hit = 0;
@@ -53,6 +82,13 @@ async function clicker() {
   const vis = e => e.isConnected && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden';
   const state = () => { let h = scrollX + ',' + scrollY + ',' + location.hash; document.querySelectorAll('input,select,textarea').forEach(e => h += '|' + e.value + e.checked); document.querySelectorAll('dialog,details').forEach(e => h += e.open); document.querySelectorAll('canvas').forEach(c => { try { h += c.width * c.height < 4e6 ? c.toDataURL().length : ''; } catch (e) {} }); return h; };
   const name = e => (e.getAttribute('aria-label') || e.innerText || e.title || e.tagName).trim().replace(/\s+/g, ' ').slice(0, 40), dead = [], done = new Set(); let n = 0;
+  // Leere Felder mit Testwerten füllen, damit auch das Absenden wirklich ausprobiert wird
+  const fuell = f => { if (f.disabled || f.readOnly || !vis(f)) return; const y = f.type;
+    if (y === 'checkbox') { if (f.required && !f.checked) f.click(); return; }
+    if (f.value || !/^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName) || /radio|file|hidden|submit|button|reset|image/.test(y)) return;
+    if (f.tagName === 'SELECT') { const o = [...f.options].find(o => o.value && !o.disabled); if (!o) return; f.value = o.value; }
+    else { const heute = new Date(Date.now() + 864e5).toISOString(), art = (f.name + f.id + f.placeholder + f.autocomplete).toLowerCase(); f.value = y === 'email' || /mail/.test(art) ? 'test@beispiel.de' : y === 'tel' || /tel|mobil|handy/.test(art) ? '0171 2345678' : y === 'number' ? f.min || '1' : y === 'date' ? heute.slice(0, 10) : y === 'time' ? '10:00' : y === 'url' ? 'https://beispiel.de' : /plz|postal/.test(art) ? '50674' : 'Test Kunde'; }
+    f.dispatchEvent(new Event('input', { bubbles: true })); f.dispatchEvent(new Event('change', { bubbles: true })); };
   // Nach jedem Klick neu suchen: viele Seiten bauen ihre Knöpfe dabei neu auf, neue Ansichten und Dialoge kommen so auch dran
   const next = () => { const nr = {}; for (const e of document.querySelectorAll('button,[role=button],[role=tab],[role=switch],a[href],summary,input[type=checkbox],input[type=radio]')) {
     const l = e.tagName + '|' + e.id + '|' + name(e), k = l + '|' + (nr[l] = (nr[l] || 0) + 1);
@@ -61,7 +97,7 @@ async function clicker() {
     for (let e; n < 60 && performance.now() - t0 < 20000 && (e = next());) { n++;
       const href = e.getAttribute('href') || ''; if (/^(mailto|tel):/.test(href)) continue;
       const active = ['aria-selected', 'aria-pressed', 'aria-checked'].some(a => e.getAttribute(a) === 'true') || (e.getAttribute('aria-current') || 'false') !== 'false' || (e.type === 'radio' && e.checked) || /(^|[\s_-])(active|aktiv|selected|current|is-on|on)([\s_-]|$)/i.test(typeof e.className === 'string' ? e.className : '');
-      const form = e.form, sub = form && (e.type === 'submit') && !form.checkValidity(); if (sub) continue; // fehlende Pflichtfelder: Browser meldet sich selbst
+      const form = e.form; if (form && e.type === 'submit') { [...form.elements].forEach(fuell); await wait(60); if (!e.isConnected || !form.noValidate && !form.checkValidity()) continue; }
       const label = name(e), a = state(); console.debug('__klick ' + label); mo.takeRecords(); hit = 0; on = true;
       try { e.click(); } catch (x) {}
       await wait(130); seen(mo.takeRecords()); if (!hit && state() === a) { await wait(350); seen(mo.takeRecords()); }
@@ -111,8 +147,8 @@ async function run(html, signal, on = () => {}) {
       const r = await cdp('Page.captureScreenshot', { format: 'jpeg', quality: 72, captureBeyondViewport: true, clip: { x: 0, y: 0, width: W, height: Math.max(full, 600), scale: W > 1000 ? 0.8 : 1 } });
       shots.push({ kind, label, data: r.data }); checks.bilder++; on({ shot: r.data, shotKind: kind, doing: label + ' angesehen' });
     };
-    await open(1280, 800, false, false); (await js(audit, false)).forEach(add); await shot('desktop', 'Desktop hell', 1280);
-    await open(390, 844, true, false); (await js(audit, true)).forEach(i => add(Object.assign(i, { text: 'Handy: ' + i.text }))); await shot('phone', 'Handy hell', 390);
+    await open(1280, 800, false, false); (await js(audit, false)).forEach(add); (await js(overlap)).forEach(add); await shot('desktop', 'Desktop hell', 1280);
+    await open(390, 844, true, false); (await js(audit, true)).forEach(i => add(Object.assign(i, { text: 'Handy: ' + i.text }))); (await js(overlap)).forEach(i => add(Object.assign(i, { text: 'Handy: ' + i.text }))); await shot('phone', 'Handy hell', 390);
     await open(1280, 800, false, true); (await js(audit, false)).filter(i => i.k === 'kontrast').forEach(i => add(Object.assign(i, { text: 'Dunkel: ' + i.text }))); await shot('dark', 'Desktop dunkel', 1280);
     await open(360, 740, true, false); (await js(audit, true)).filter(i => i.k === 'breit').forEach(add);
     await open(1280, 800, false, false); const r = await js(clicker, null, 30000); checks.klicks = r.n;
@@ -129,4 +165,16 @@ async function run(html, signal, on = () => {}) {
 }
 // Immer nur ein Prüffenster gleichzeitig
 function inspect(html, signal, on) { const p = queue.then(() => run(html, signal, on)); queue = p.catch(() => {}); return p; }
-module.exports = { inspect };
+// Schnelles Foto eines fertigen Entwurfs, solange die anderen noch entstehen. Klappt es nicht, gibt es eben keins.
+async function photo(html, { dark, phone } = {}, signal) {
+  const w = new BrowserWindow({ show: false, width: phone ? 390 : 1280, height: phone ? 844 : 800, webPreferences: { session: isolated(), sandbox: true, contextIsolation: true, nodeIntegration: false, offscreen: true, backgroundThrottling: false, disableDialogs: true } });
+  const kill = () => { if (!w.isDestroyed()) w.destroy(); }; if (signal) signal.addEventListener('abort', kill, { once: true });
+  try {
+    const c = w.webContents; c.setAudioMuted(true); c.setWindowOpenHandler(() => ({ action: 'deny' })); await limit(c.loadURL('about:blank'), 8000);
+    const h = html.replace(/<html([^>]*)>/i, (m, a) => '<html' + a.replace(/\sdata-theme=("[^"]*"|'[^']*')/i, '') + ' data-theme="' + (dark ? 'dark' : 'light') + '">');
+    await limit(c.loadURL('data:text/html;charset=utf-8;base64,' + Buffer.from(h, 'utf8').toString('base64')), 8000); c.on('will-navigate', e => e.preventDefault());
+    await new Promise(r => setTimeout(r, 1200)); c.debugger.attach('1.3');
+    return (await limit(c.debugger.sendCommand('Page.captureScreenshot', { format: 'jpeg', quality: 74 }), 8000)).data;
+  } catch (e) { return null; } finally { if (signal) signal.removeEventListener('abort', kill); kill(); }
+}
+module.exports = { inspect, photo };

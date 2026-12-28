@@ -12,6 +12,7 @@ const TECH = `Technik (Pflicht):
 - Jeder sichtbare Knopf, Reiter und Link tut etwas Echtes: Daten ändern, Ansicht wechseln, filtern, öffnen. Was nichts tut, weglassen. Eingaben wirken auf die Anzeige.
 - Der Speicher des Browsers ist gesperrt: localStorage nicht nutzen, Zustand in Variablen halten. Kein alert/confirm/prompt. Formulare mit preventDefault.
 - Textkontrast mindestens 4.5:1. Tippflächen am Handy mindestens 44px. Tastaturfokus sichtbar. prefers-reduced-motion beachten.
+- Kein Text überlappt anderen Text oder wird halb verdeckt, auch nicht durch bewegliche Schildchen, Marken oder Achsenbeschriftungen.
 - Ohne JavaScript-Animation muss aller Inhalt sichtbar sein. Nichts versteckt sich hinter Scroll-Effekten.
 Wirkung (Pflicht):
 - Das besondere Element ist kein Schmuck, sondern trägt die Hauptaufgabe und nimmt auf dem ersten Bildschirm mindestens ein Drittel der Fläche ein. Man bedient es, und es verändert sich sichtbar.
@@ -58,7 +59,7 @@ const PATCH = `Antworte NUR mit Änderungsblöcken in genau dieser Form, so viel
 >>>>>>> ERSETZEN
 Ist ein kompletter Umbau nötig, antworte stattdessen mit dem ganzen neuen HTML-Dokument.`;
 
-function createEngine({ ask, inspect, emit = () => {}, signal, enough = () => false }) {
+function createEngine({ ask, inspect, photo, emit = () => {}, signal, enough = () => false }) {
   const stop = () => { if (signal && signal.aborted) throw { message: 'Abgebrochen.', aborted: true }; };
   const say = (stage, more) => emit(Object.assign({ stage }, more));
   async function call(input, opt = {}) { stop(); const r = await ask(Object.assign({ input }, opt)); stop(); if (r.error) throw { message: r.error }; return r.text || ''; }
@@ -137,7 +138,7 @@ Antworte NUR mit JSON: {"entwuerfe":[{"nr":1,"punkte":0,"grund":"ein kurzer Satz
     const w = cleanHtml(t); return w && isWhole(w) ? w : html;
   }
   async function repair(o, c) {
-    const html = await change(c.html, `Bessere diese Oberfläche nach. Behebe alle Punkte, behalte Stil und Funktionen.\nUrsprünglicher Auftrag: ${o.ask}\n\nIm Browser gemessen:\n${facts(c.report)}\n\nVom Design-Direktor gesehen:\n${(c.flaws || []).map(x => '- ' + x).join('\n') || '- nichts'}`);
+    const html = await change(c.html, `Bessere diese Oberfläche nach. Behebe alle Punkte, behalte Stil und Funktionen.\nUrsprünglicher Auftrag: ${o.ask}\n\nIm Browser gemessen:\n${facts(c.report)}\n\nVom Design-Direktor gesehen:\n${(c.flaws || []).map(x => '- ' + x).join('\n') || '- nichts'}`, t => { const n = (t.match(/ERSETZEN/g) || []).length; if (n) say('progress', { nr: c.nr, doing: n + (n === 1 ? ' Stelle' : ' Stellen') + ' verbessert' }); });
     if (html === c.html) return null;
     return Object.assign({}, c, { html, report: await inspect(html, s => say('progress', Object.assign({ nr: c.nr }, s))), flaws: [], design: c.design });
   }
@@ -155,7 +156,7 @@ Antworte NUR mit JSON: {"entwuerfe":[{"nr":1,"punkte":0,"grund":"ein kurzer Satz
           if (t.length - sent < 160) return; sent = t.length; const m = { nr, chars: t.length, code: t.slice(-420) }, b = t.search(/<body/i);
           if (b > 0 && t.length - b > 400 && Date.now() - last > 1500) { last = Date.now(); m.part = t; } // unfertige Seite zum Mitansehen
           say('progress', m); }, () => { if (Date.now() - th > 1500) { th = Date.now(); say('progress', { nr, think: th }); } });
-        say('progress', { nr, state: 'fertig', chars: html.length, part: html }); return { nr, name: cut(r.name, 40), html };
+        say('progress', { nr, state: 'fertig', chars: html.length, part: html }); if (photo) photo(html).then(d => d && say('progress', { nr, shot: d, shotKind: 'vorab' })).catch(() => {}); return { nr, name: cut(r.name, 40), html };
       } catch (e) { if (e && e.aborted) throw e; lastErr = e; say('progress', { nr, state: 'ausgefallen' }); return null; }
     }))).filter(Boolean);
     stop(); if (!cands.length) throw lastErr || { message: 'Kein Entwurf ist fertig geworden.' };
@@ -170,7 +171,7 @@ Antworte NUR mit JSON: {"entwuerfe":[{"nr":1,"punkte":0,"grund":"ein kurzer Satz
     for (let i = 0; i < rounds && !enough(); i++) {
       const hard = best.report.issues.some(x => x.hard), need = strong ? (best.report.issues.length || (best.flaws || []).length) : hard;
       if (!need) break;
-      say('repair', { round: i + 1, issues: best.report.issues.length + (best.flaws || []).length });
+      say('repair', { round: i + 1, issues: best.report.issues.length + (best.flaws || []).length }); say('progress', { nr: best.nr, doing: 'Schreibt die Verbesserungen', stand: 0 });
       let next; try { next = await repair(o, best); } catch (e) { if (e && e.aborted) throw e; break; } // der bisherige Stand bleibt gültig
       if (!next || enough()) break;
       say('progress', { nr: best.nr, part: next.html });
