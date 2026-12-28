@@ -61,7 +61,7 @@ function once({ input, images, model, effort, sysFile, cwd, onText, onThink, onM
     child.stdin.on('error', () => {});
     // Mit Bildern: eine Nachricht als JSON-Zeile, sonst einfach der Text.
     child.stdin.end(pics ? JSON.stringify({ type: 'user', message: { role: 'user', content: [{ type: 'text', text: input }].concat(
-      ...images.map(p => [{ type: 'text', text: p.label }, { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: p.data } }])) } }) + '\n' : input, 'utf8');
+      ...images.map(p => [{ type: 'text', text: p.label }, { type: 'image', source: { type: 'base64', media_type: p.type || 'image/jpeg', data: p.data } }])) } }) + '\n' : input, 'utf8');
   });
   const kill = () => {
     killed = true; end({ error: 'Abgebrochen.', aborted: true }); if (!child || !child.pid) return;

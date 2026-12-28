@@ -132,10 +132,12 @@ async function clicker() {
   mo.disconnect(); return { n, dead };
 }
 
-let ses = null;
+// Seiten über ein eigenes Schema laden: data:-Adressen dürfen höchstens 2 MB haben, mit Fotos ist das zu wenig
+let ses = null, zahl = 0; const seiten = new Map();
 function isolated() {
   if (ses) return ses; ses = session.fromPartition('pruefung');
-  ses.webRequest.onBeforeRequest((d, cb) => cb({ cancel: !/^(data|blob|about|devtools):/i.test(d.url) }));
+  ses.webRequest.onBeforeRequest((d, cb) => cb({ cancel: !/^(data|blob|about|devtools|pruefseite):/i.test(d.url) }));
+  ses.protocol.handle('pruefseite', q => { const t = seiten.get(q.url.replace(/^pruefseite:\/*/, '').replace(/[/?#].*$/, '')); return new Response(t || '', { status: t ? 200 : 404, headers: { 'content-type': 'text/html; charset=utf-8' } }); });
   ses.setPermissionRequestHandler((w, p, cb) => cb(false)); ses.on('will-download', e => e.preventDefault()); return ses;
 }
 const limit = (p, ms) => { let t; return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(new Error('timeout')), ms); })]).finally(() => clearTimeout(t)); };
@@ -144,9 +146,9 @@ const WEIGHT = { hard: 18, soft: 5, haengt: 60 };
 async function run(html, signal, on = () => {}) {
   const issues = [], shots = [], errs = new Set(), blocked = new Set(), checks = { klicks: 0, groessen: 0, bilder: 0 };
   const add = i => { if (!issues.some(x => x.text === i.text)) issues.push(i); };
-  const page = (dark, probe) => 'data:text/html;charset=utf-8;base64,' + Buffer.from(html.replace(/<html([^>]*)>/i, (m, a) => '<html' + a.replace(/\sdata-theme=("[^"]*"|'[^']*')/i, '') + ' data-theme="' + (dark ? 'dark' : 'light') + '">').replace(/<head(\s[^>]*)?>/i, m => m + '<script>window.__dlg=[];["alert","confirm","prompt"].forEach(function(k){window[k]=function(){window.__dlg.push(k);return k==="confirm"}})</script>'), 'utf8').toString('base64');
+  const nr = 's' + (++zahl), page = dark => { seiten.set(nr, html.replace(/<html([^>]*)>/i, (m, a) => '<html' + a.replace(/\sdata-theme=("[^"]*"|'[^']*')/i, '') + ' data-theme="' + (dark ? 'dark' : 'light') + '">').replace(/<head(\s[^>]*)?>/i, m => m + '<script>window.__dlg=[];["alert","confirm","prompt"].forEach(function(k){window[k]=function(){window.__dlg.push(k);return k==="confirm"}})</script>')); return 'pruefseite://' + nr; };
   const w = new BrowserWindow({ show: false, width: 1280, height: 800, webPreferences: { session: isolated(), sandbox: true, contextIsolation: true, nodeIntegration: false, offscreen: true, backgroundThrottling: false, disableDialogs: true } });
-  const c = w.webContents, kill = () => { if (!w.isDestroyed()) w.destroy(); };
+  const c = w.webContents, kill = () => { seiten.delete(nr); if (!w.isDestroyed()) w.destroy(); };
   if (signal) signal.addEventListener('abort', kill, { once: true });
   try {
     c.setAudioMuted(true); c.setWindowOpenHandler(() => ({ action: 'deny' }));
