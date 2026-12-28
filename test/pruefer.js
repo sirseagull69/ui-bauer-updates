@@ -1,5 +1,5 @@
 // xvfb-run electron test/pruefer.js
-const { app } = require('electron'), { inspect, photo } = require('../inspector'), S = require('./seiten'), fs = require('fs');
+const { app } = require('electron'), { inspect } = require('../inspector'), S = require('./seiten'), fs = require('fs');
 app.on('window-all-closed', () => {});
 app.whenReady().then(async () => {
   let bad = 0; const ok = (n, v) => { console.log((v ? 'ok   ' : 'FEHLT ') + n); if (!v) bad++; };
@@ -19,6 +19,6 @@ app.whenReady().then(async () => {
     if (k === 'haengt') ok('haengt', has('haengt'));
   }
   for (const f of process.argv.slice(2).filter(f => /\.html$/.test(f))) { const r = await inspect(fs.readFileSync(f, 'utf8')); console.log('\n' + f, r.score); r.issues.forEach(i => console.log('   ', i.hard ? '!' : '-', i.text)); }
-  const ph = await photo(S.gut); ok('Schnelles Foto', ph && ph.length > 2000);
+  const drei = await Promise.all([S.gut, S.neubau, S.gut].map(h => inspect(h))); ok('Drei gleichzeitig, alle sauber', drei.every(r => !r.issues.length) && drei[1].checks.klicks === 5);
   app.exit(bad ? 1 : 0);
 });

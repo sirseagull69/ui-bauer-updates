@@ -303,7 +303,7 @@ function onEvent(m){
   const i = (editing ? {edit:0, check:1, repair:2} : {plan:0, draft:1, check:2, judge:3, repair:4})[m.stage]; if (i !== undefined){ pstep = i; line = ''; }
   if (m.stage === 'model') modell = m.name;
   if (m.stage === 'draft') rows = m.drafts;
-  if (m.stage === 'progress'){ if (editing && m.shot && m.shotKind !== (device === 'phone' ? 'phone' : theme === 'dark' ? 'dark' : 'desktop')){ m = Object.assign({}, m); delete m.shot; delete m.shotKind; } const r = rows.find(x => x.nr === m.nr); if (r && !(m.shotKind === 'vorab' && r.fotos)){ Object.assign(r, m); if (m.shot) (r.fotos = r.fotos || {})[m.shotKind] = m.shot; const k = device === 'phone' ? 'phone' : theme === 'dark' ? 'dark' : 'desktop'; if (r.fotos && r.fotos[k] && (m.state === 'geprüft' || m.stand === 0 || m.doing && /^Klickt/.test(m.doing))){ r.shot = r.fotos[k]; r.shotKind = k; } } }
+  if (m.stage === 'progress'){ if (editing && m.shot && m.shotKind !== (device === 'phone' ? 'phone' : theme === 'dark' ? 'dark' : 'desktop')){ m = Object.assign({}, m); delete m.shot; delete m.shotKind; } const r = rows.find(x => x.nr === m.nr); if (r){ Object.assign(r, m); if (m.shot) (r.fotos = r.fotos || {})[m.shotKind] = m.shot; const k = device === 'phone' ? 'phone' : theme === 'dark' ? 'dark' : 'desktop'; if (r.fotos && r.fotos[k] && (m.state === 'geprüft' || m.stand === 0 || m.doing && /^Klickt/.test(m.doing))){ r.shot = r.fotos[k]; r.shotKind = k; } } }
   if (m.stage === 'picked'){ const r = rows.find(x => x.nr === m.nr); if (r) r.state = 'ausgewählt'; }
   if (m.stage === 'repair') line = m.issues + (m.issues === 1 ? ' Punkt wird' : ' Punkte werden') + ' nachgebessert.';
   if (phase === 'gen') renderGen();

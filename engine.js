@@ -59,7 +59,7 @@ const PATCH = `Antworte NUR mit Änderungsblöcken in genau dieser Form, so viel
 >>>>>>> ERSETZEN
 Ist ein kompletter Umbau nötig, antworte stattdessen mit dem ganzen neuen HTML-Dokument.`;
 
-function createEngine({ ask, inspect, photo, emit = () => {}, signal, enough = () => false }) {
+function createEngine({ ask, inspect, emit = () => {}, signal, enough = () => false }) {
   const stop = () => { if (signal && signal.aborted) throw { message: 'Abgebrochen.', aborted: true }; };
   const say = (stage, more) => emit(Object.assign({ stage }, more));
   async function call(input, opt = {}) { stop(); const r = await ask(Object.assign({ input }, opt)); stop(); if (r.error) throw { message: r.error }; return r.text || ''; }
@@ -148,21 +148,22 @@ Antworte NUR mit JSON: {"entwuerfe":[{"nr":1,"punkte":0,"grund":"ein kurzer Satz
     const strong = o.mode !== 'fast', count = strong ? 3 : 1;
     say('plan'); const p = await plan(o, count);
     say('draft', { title: p.titel, drafts: p.richtungen.map((r, i) => ({ nr: i + 1, name: cut(r.name, 40), idea: cut(r.idee, 220), special: cut(r.besonders, 200), colors: [...new Set((JSON.stringify(r.farben || '').match(/#[0-9a-f]{6}\b/gi) || []).map(x => x.toLowerCase()))].slice(0, 6), state: 'baut', chars: 0 })) });
-    let lastErr = null;
+    let lastErr = null, offen = p.richtungen.length; const fertig = () => { if (!--offen) say('check'); };
     const cands = (await Promise.all(p.richtungen.map(async (r, i) => {
-      const nr = i + 1; let sent = 0, last = 0, th = 0;
+      const nr = i + 1; let sent = 0, last = 0, th = 0, html;
       try {
-        const html = await wholeHtml(draftPrompt(o, p, r), t => {
+        html = await wholeHtml(draftPrompt(o, p, r), t => {
           if (t.length - sent < 160) return; sent = t.length; const m = { nr, chars: t.length, code: t.slice(-420) }, b = t.search(/<body/i);
           if (b > 0 && t.length - b > 400 && Date.now() - last > 1500) { last = Date.now(); m.part = t; } // unfertige Seite zum Mitansehen
           say('progress', m); }, () => { if (Date.now() - th > 1500) { th = Date.now(); say('progress', { nr, think: th }); } });
-        say('progress', { nr, state: 'fertig', chars: html.length, part: html }); if (photo) photo(html).then(d => d && say('progress', { nr, shot: d, shotKind: 'vorab' })).catch(() => {}); return { nr, name: cut(r.name, 40), html };
-      } catch (e) { if (e && e.aborted) throw e; lastErr = e; say('progress', { nr, state: 'ausgefallen' }); return null; }
+      } catch (x) { if (x && x.aborted) throw x; lastErr = x; say('progress', { nr, state: 'ausgefallen' }); fertig(); return null; }
+      // Sofort prüfen, nicht erst wenn die anderen fertig sind
+      say('progress', { nr, state: 'wird geprüft', chars: html.length, part: html }); fertig();
+      const report = await inspect(html, s => say('progress', Object.assign({ nr }, s))); say('progress', { nr, state: 'geprüft', checks: report.checks, found: report.issues.length });
+      return { nr, name: cut(r.name, 40), html, report };
     }))).filter(Boolean);
     stop(); if (!cands.length) throw lastErr || { message: 'Kein Entwurf ist fertig geworden.' };
 
-    say('check');
-    for (const c of cands) { stop(); say('progress', { nr: c.nr, state: 'wird geprüft' }); c.report = await inspect(c.html, s => say('progress', Object.assign({ nr: c.nr }, s))); say('progress', { nr: c.nr, state: 'geprüft', checks: c.report.checks, found: c.report.issues.length }); }
     if (strong) { say('judge'); try { await judge(o, p, cands); } catch (e) { if (e && e.aborted) throw e; } }
     cands.sort((a, b) => total(b) - total(a)); let best = cands[0];
     if (strong) say('picked', { nr: best.nr, why: best.why });

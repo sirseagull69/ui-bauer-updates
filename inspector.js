@@ -125,7 +125,7 @@ async function clicker() {
   mo.disconnect(); return { n, dead };
 }
 
-let ses = null, queue = Promise.resolve();
+let ses = null;
 function isolated() {
   if (ses) return ses; ses = session.fromPartition('pruefung');
   ses.webRequest.onBeforeRequest((d, cb) => cb({ cancel: !/^(data|blob|about|devtools):/i.test(d.url) }));
@@ -180,18 +180,10 @@ async function run(html, signal, on = () => {}) {
   const score = Math.max(0, 100 - issues.reduce((s, i) => s + (WEIGHT[i.k] || (i.hard ? WEIGHT.hard : WEIGHT.soft)), 0));
   return { score, issues, shots, checks };
 }
-// Immer nur ein Prüffenster gleichzeitig
-function inspect(html, signal, on) { const p = queue.then(() => run(html, signal, on)); queue = p.catch(() => {}); return p; }
-// Schnelles Foto eines fertigen Entwurfs, solange die anderen noch entstehen. Klappt es nicht, gibt es eben keins.
-async function photo(html, { dark, phone } = {}, signal) {
-  const w = new BrowserWindow({ show: false, width: phone ? 390 : 1280, height: phone ? 844 : 800, webPreferences: { session: isolated(), sandbox: true, contextIsolation: true, nodeIntegration: false, offscreen: true, backgroundThrottling: false, disableDialogs: true } });
-  const kill = () => { if (!w.isDestroyed()) w.destroy(); }; if (signal) signal.addEventListener('abort', kill, { once: true });
-  try {
-    const c = w.webContents; c.setAudioMuted(true); c.setWindowOpenHandler(() => ({ action: 'deny' })); await limit(c.loadURL('about:blank'), 8000);
-    const h = html.replace(/<html([^>]*)>/i, (m, a) => '<html' + a.replace(/\sdata-theme=("[^"]*"|'[^']*')/i, '') + ' data-theme="' + (dark ? 'dark' : 'light') + '">');
-    await limit(c.loadURL('data:text/html;charset=utf-8;base64,' + Buffer.from(h, 'utf8').toString('base64')), 8000); c.on('will-navigate', e => e.preventDefault());
-    await new Promise(r => setTimeout(r, 1200)); c.debugger.attach('1.3');
-    return (await limit(c.debugger.sendCommand('Page.captureScreenshot', { format: 'jpeg', quality: 74 }), 8000)).data;
-  } catch (e) { return null; } finally { if (signal) signal.removeEventListener('abort', kill); kill(); }
+// Höchstens drei Prüffenster gleichzeitig
+let laufend = 0; const warten = [];
+async function inspect(html, signal, on) {
+  if (laufend >= 3) await new Promise(r => warten.push(r)); laufend++;
+  try { return await run(html, signal, on); } finally { laufend--; if (warten.length) warten.shift()(); }
 }
-module.exports = { inspect, photo };
+module.exports = { inspect };
