@@ -66,14 +66,15 @@ app.whenReady().then(() => {
   });
   // Der große Ablauf: kind ist 'build' (neu) oder 'edit' (vorhandene Oberfläche ändern)
   ipcMain.handle('bauer:make', async (e, { id, kind, opts }) => {
-    const ac = new AbortController(), kids = new Set(), model = String(opts.model || '');
-    runs.set(id, { kill: () => { ac.abort(); kids.forEach(k => k.kill()); } });
+    let genug = false; const ac = new AbortController(), kids = new Set(), model = String(opts.model || '');
+    runs.set(id, { kill: () => { ac.abort(); kids.forEach(k => k.kill()); }, enough: () => { genug = true; kids.forEach(k => k.kill()); } });
     const emit = m => { if (!e.sender.isDestroyed()) e.sender.send('bauer:event', { id, m }); };
     const ask = async o => { const r = runClaude(Object.assign({ model, sysFile, cwd: workDir, onModel: name => emit({ stage: 'model', name }) }, o)); kids.add(r); try { return await r.promise; } finally { kids.delete(r); } };
-    try { const eng = createEngine({ ask, inspect: (h, on) => inspect(h, ac.signal, on), emit, signal: ac.signal }); return await (kind === 'edit' ? eng.edit(opts) : eng.build(opts)); }
+    try { const eng = createEngine({ ask, inspect: (h, on) => inspect(h, ac.signal, on), emit, signal: ac.signal, enough: () => genug }); return await (kind === 'edit' ? eng.edit(opts) : eng.build(opts)); }
     catch (x) { return { error: (x && x.message) || 'Das hat nicht geklappt.', aborted: ac.signal.aborted }; }
     finally { ac.abort(); runs.delete(id); }
   });
+  ipcMain.on('bauer:enough', (e, id) => { const r = runs.get(id); if (r && r.enough) r.enough(); }); // Nachbessern überspringen, bisher Bester gilt
   ipcMain.on('bauer:abort', (e, id) => { const r = runs.get(id); if (r) r.kill(); });
   ipcMain.handle('bauer:info', () => ({ version: app.getVersion(), updates: app.isPackaged }));
   ipcMain.on('bauer:checkUpdate', () => { if (updater) updater.checkForUpdates().catch(() => {}); else send('bauer:update', { state: 'error', message: 'Updates gibt es nur in der installierten App.' }); });

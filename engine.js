@@ -52,7 +52,7 @@ const PATCH = `Antworte NUR mit Änderungsblöcken in genau dieser Form, so viel
 >>>>>>> ERSETZEN
 Ist ein kompletter Umbau nötig, antworte stattdessen mit dem ganzen neuen HTML-Dokument.`;
 
-function createEngine({ ask, inspect, emit = () => {}, signal }) {
+function createEngine({ ask, inspect, emit = () => {}, signal, enough = () => false }) {
   const stop = () => { if (signal && signal.aborted) throw { message: 'Abgebrochen.', aborted: true }; };
   const say = (stage, more) => emit(Object.assign({ stage }, more));
   async function call(input, opt = {}) { stop(); const r = await ask(Object.assign({ input }, opt)); stop(); if (r.error) throw { message: r.error }; return r.text || ''; }
@@ -161,12 +161,13 @@ Antworte NUR mit JSON: {"entwuerfe":[{"nr":1,"punkte":0,"grund":"ein kurzer Satz
     if (strong) say('picked', { nr: best.nr, why: best.why });
 
     const rounds = strong ? 2 : 1;
-    for (let i = 0; i < rounds; i++) {
+    for (let i = 0; i < rounds && !enough(); i++) {
       const hard = best.report.issues.some(x => x.hard), need = strong ? (best.report.issues.length || (best.flaws || []).length) : hard;
       if (!need) break;
       say('repair', { round: i + 1, issues: best.report.issues.length + (best.flaws || []).length });
       let next; try { next = await repair(o, best); } catch (e) { if (e && e.aborted) throw e; break; } // der bisherige Stand bleibt gültig
-      if (!next) break;
+      if (!next || enough()) break;
+      say('progress', { nr: best.nr, part: next.html });
       if (strong) { try { await judge(o, p, [next]); } catch (e) { if (e && e.aborted) throw e; } if (!next.seen) next.design = best.design; }
       // Nur übernehmen, wenn es wirklich nicht schlechter wurde (kleine Schwankung in der Bewertung zählt nicht)
       if (next.report.score < best.report.score || total(next) < total(best) - 2) break;

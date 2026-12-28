@@ -26,5 +26,8 @@ const J = (...p) => JSON.stringify({ entwuerfe: p.map(([nr, punkte, fehler]) => 
   b = await r.eng.build({ ask: 'x', mode: 'fast' }); assert.equal(b.best.html, H('lang')); assert.deepEqual(r.log, ['plan', 'draft', 'more']);
   // Ändern
   r = rig({ edit: () => '<<<<<<< SUCHEN\nalt\n=======\nneu\n>>>>>>> ERSETZEN' }, () => rep(100)); assert.equal((await r.eng.edit({ ask: 'x', wish: 'y', html: H('alt') })).best.html, H('neu'));
+  // „Reicht mir so“ während des Nachbesserns: bisher Bester bleibt
+  let genug = false; const e2 = createEngine({ ask: async o => { const k = kind(o.input); if (k === 'repair') { genug = true; return { error: 'Abgebrochen.' }; } return { text: k === 'plan' ? PLAN(3) : k === 'judge' ? J([1, 90, ['x']], [2, 50], [3, 50]) : H('a') }; }, inspect: async () => rep(100), enough: () => genug });
+  assert.equal((await e2.build({ ask: 'x' })).best.nr, 1);
   console.log('Ablauf ok');
 })().catch(e => { console.error(e); process.exit(1); });

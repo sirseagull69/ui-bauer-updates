@@ -49,7 +49,9 @@ h1{font-size:clamp(44px,6.2vw,96px);font-weight:600;line-height:.96;letter-spaci
 .tut.neu{animation:tippen .28s var(--weich)}@keyframes tippen{from{transform:scale(.9)}}.ka.pruef .buehne::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(255,255,255,0),rgba(114,116,240,.32) 92%,#7274f0 92%);height:34%;animation:lesen 2.4s ease-in-out infinite alternate}@keyframes lesen{from{transform:translateY(-100%)}to{transform:translateY(290%)}}
 .fo.pop{animation:pop .7s var(--feder)}@keyframes pop{40%{transform:scale(1.35) rotate(14deg)}}#titel.neu{animation:titel .6s var(--weich)}@keyframes titel{from{opacity:0;transform:translateY(.35em)}}
 .konf{position:fixed;z-index:60;pointer-events:none;width:34px;height:34px;overflow:visible}
-.ka.raus{opacity:.45}.ka.sieg{background:#fff}
+.ka.raus{opacity:.45}.ka.raus:hover{opacity:1}.unten{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:10px}#genug{animation:rein .5s var(--feder)}
+.auge{position:absolute!important;inset:0;width:100%;display:grid;place-items:center;z-index:3;opacity:0;background:rgba(35,21,18,.28)}.auge span{padding:13px 22px;border-radius:25px;background:#fff;font-weight:600;font-size:17px;transform:translateY(12px);transition:transform .35s var(--weich)}.ka:hover .auge,.auge:focus-visible{opacity:1}.ka:hover .auge span,.auge:focus-visible span{transform:none}.auge:focus-visible{outline-offset:-6px;outline-color:#fff}
+#vorab{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;background:var(--bg);padding:16px 20px 20px;animation:hochk .6s var(--weich)}@keyframes hochk{from{clip-path:inset(40% 30% 20% 30% round 60px);opacity:0}to{clip-path:inset(0 round 0);opacity:1}}.vk{display:flex;align-items:center;gap:16px;padding-bottom:14px}.vk b{font-size:30px;font-weight:600;letter-spacing:-.045em}.vk span{color:var(--mu);margin-right:auto}.vf{flex:1;display:flex;justify-content:center;border-radius:34px;overflow:hidden}.vf iframe{border:0;width:100%;height:100%;background:#fff;border-radius:34px}.vf.phone iframe{width:390px}.ka.sieg{background:#fff}
 #leiste{display:flex;flex-wrap:wrap;justify-content:center;gap:5px}#leiste li{display:flex;align-items:center;min-height:48px;padding:0 20px;border-radius:15px;background:rgba(255,255,255,.62);font-weight:600;font-size:16px;transition:border-radius .35s var(--weich),background .3s,color .3s}#leiste .act{background:var(--ink);color:#fff;border-radius:24px}#leiste .done{border-radius:24px;background:#fff}#leiste .done::after{content:"";width:12px;height:6px;margin:-4px 0 0 10px;border:solid #1f7a4f;border-width:0 0 3px 3px;rotate:-45deg}
 /* Fertig */
 #fertig{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:22px;align-items:start;padding-bottom:18px}.fw{display:flex;justify-content:center}
@@ -82,7 +84,8 @@ form{padding:12px;border-radius:40px;background:#fff;box-shadow:0 40px 50px -44p
 <div id="pop" popover><ol id="hist"></ol><p class="empty" id="histEmpty" hidden>Noch nichts gebaut.</p></div>
 <main id="vBuild">
   <section id="start"><div><h1>Bauen wir <span id="wasw" style="white-space:nowrap">was?</span></h1><p id="startP"></p><div id="note" role="status" hidden></div></div><svg id="startF" viewBox="0 0 600 460" aria-hidden="true"></svg></section>
-  <section id="bau" hidden><p class="auftrag" id="bubble"></p><div class="kopfz"><h1 id="titel" role="status" aria-live="polite"></h1><span id="zeit" aria-label="Laufzeit"></span></div><div id="reihe"></div><ol id="leiste"></ol></section>
+  <section id="bau" hidden><p class="auftrag" id="bubble"></p><div class="kopfz"><h1 id="titel" role="status" aria-live="polite"></h1><span id="zeit" aria-label="Laufzeit"></span></div><div id="reihe"></div><div class="unten"><ol id="leiste"></ol><button class="kn or" id="genug" type="button" hidden>Reicht mir so</button></div></section>
+  <div id="vorab" role="dialog" aria-modal="true" aria-label="Entwurf ausprobieren" hidden><div class="vk"><b></b><span>Der Rest läuft im Hintergrund weiter.</span><button class="kn" type="button">Zurück</button></div><div class="vf"></div></div>
   <section id="fertig" hidden><div class="fw"><div id="frame"><iframe id="pv" aria-label="Vorschau der gebauten Oberfläche" sandbox="allow-scripts"></iframe></div></div><button class="kn" id="closeBig" type="button" hidden>Schließen</button>
     <div id="card"><h2 id="name"></h2><p class="auftrag" id="ask0" style="margin:0"></p><ul id="facts" hidden></ul><div id="alts" role="group" aria-label="Entwürfe" hidden></div>
       <div class="acts"><button class="kn" id="big" type="button">Groß ansehen</button><button class="kn hell" id="copy" type="button">Code kopieren</button><button class="kn hell" id="undo" type="button" hidden>Letzte Änderung zurück</button><button class="kn hell" id="again" type="button">Komplett neu bauen</button></div>
@@ -211,7 +214,7 @@ function konfetti(el){ if (ruhig() || !el.animate) return; const q = el.getBound
   for (let i = 0; i < 26; i++){ const k = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), f = Object.values(FORM)[i % 6], w = Math.random()*6.283, l = 160 + Math.random()*340, g = .5 + Math.random()*.9; k.setAttribute('viewBox', '-100 -100 200 200'); k.setAttribute('class', 'konf'); k.style.left = x - 17 + 'px'; k.style.top = y - 17 + 'px'; k.innerHTML = '<path fill="' + ['#ff7038','#5a5ad0','#3da673','#ffc83d','#ff9f78'][i % 5] + '" d="' + path(f[0], f[1], 96, 0, 0, 0) + '"/>'; document.body.append(k);
     k.animate([{transform:'scale(0)'},{transform:'translate(' + Math.cos(w)*l*.8 + 'px,' + (Math.sin(w)*l*.8 - 90) + 'px) scale(' + g + ') rotate(' + w*90 + 'deg)', offset:.4, easing:'ease-in'},{transform:'translate(' + Math.cos(w)*l + 'px,' + (Math.sin(w)*l + 260) + 'px) scale(0) rotate(' + w*220 + 'deg)'}], {duration:1500 + Math.random()*700, easing:'cubic-bezier(.1,.8,.3,1)'}).onfinish = () => k.remove(); } }
 const FRAGEN = ['Für wen?','Was zählt?','Welcher Stil?','Welche Farben?','Was überrascht?'];
-let modell = '', figs = [], anim = 0, pstep = 0;
+let lauf = '', modell = '', figs = [], anim = 0, pstep = 0;
 const k1 = n => (n/1000).toFixed(1).replace('.', ',') + 'k';
 function gestalt(x){ if (!x.name && !editing) return ['klee','blume','eck','kissen','strahl'][Math.floor((Date.now() - t0)/3000) % 5]; return x.state === 'ausgefallen' ? 'kreis' : x.state === 'wird geprüft' ? 'strahl' : x.state === 'ausgewählt' ? 'klee' : x.state === 'geprüft' ? (x.found ? 'eck' : 'kissen') : x.chars ? 'klee' : 'blume'; }
 function draw(){
@@ -227,8 +230,8 @@ function draw(){
 // Eine Karte je Entwurf: erst Idee und Farben, dann laufender Code, dann die wachsende Seite, dann die Fotos der Prüfung
 function karte(x, i){
   const c = FARBE[(x.name ? i : 0) % 3], el = document.createElement('figure'); el.className = 'ka'; el.style.setProperty('--i', i);
-  el.innerHTML = '<div class="oben"><div class="fo"><svg class="sh" viewBox="-100 -100 200 200" aria-hidden="true"><defs>' + verlauf('f' + i, c) + '</defs><path fill="url(#f' + i + ')"/></svg><b></b></div><div><h2></h2><small></small></div></div><div class="buehne"><pre class="code" aria-hidden="true"></pre><div class="idee"><p></p><p></p><div class="farb"></div></div><div class="tut" hidden></div></div>';
-  const q = k => el.querySelector(k); q('h2').textContent = x.name; q('.idee p').textContent = x.idea || ''; q('.idee p+p').textContent = x.special || '';
+  el.innerHTML = '<div class="oben"><div class="fo"><svg class="sh" viewBox="-100 -100 200 200" aria-hidden="true"><defs>' + verlauf('f' + i, c) + '</defs><path fill="url(#f' + i + ')"/></svg><b></b></div><div><h2></h2><small></small></div></div><div class="buehne"><pre class="code" aria-hidden="true"></pre><div class="idee"><p></p><p></p><div class="farb"></div></div><div class="tut" hidden></div><button class="auge" type="button" hidden><span>Ausprobieren</span></button></div>';
+  const q = k => el.querySelector(k); q('h2').textContent = x.name; q('.auge').setAttribute('aria-label', x.name + ' ausprobieren'); q('.auge').onclick = () => vorab(rows[i]); q('.idee p').textContent = x.idea || ''; q('.idee p+p').textContent = x.special || '';
   (x.colors || []).forEach((f,j) => { if (!/^#[0-9a-f]{6}$/.test(f)) return; const e = document.createElement('i'); e.style.background = f; e.style.setProperty('--j', j); q('.farb').append(e); });
   $('reihe').append(el); return {el, p:q('path'), b:q('.fo b'), s:q('small'), bu:q('.buehne'), idee:q('.idee'), code:q('.code'), tut:q('.tut'), n:8, a:.075, r:30};
 }
@@ -240,7 +243,12 @@ function wachsen(f, html){
 }
 // claude-opus-5-6-20261101 wird zu Claude Opus 5.6
 const schoen = n => { const t = String(n).replace(/\[.*$/, '').replace(/-\d{8}$/, '').split('-'), z = t.filter(x => /^\d+$/.test(x)); return t.filter(x => !/^\d+$/.test(x)).map(x => x[0].toUpperCase() + x.slice(1)).join(' ') + (z.length ? ' ' + z.join('.') : ''); };
+// Einen fertigen Entwurf schon ausprobieren, während der Rest weiterläuft
+function vorab(x){ const v = $('vorab'), f = document.createElement('iframe'); f.setAttribute('sandbox', 'allow-scripts'); f.title = x.name; v.querySelector('b').textContent = x.name; v.querySelector('.vf').replaceChildren(f); v.querySelector('.vf').className = 'vf ' + device; v.hidden = false; f.srcdoc = themed(x.part); v.querySelector('button').focus(); }
+function vorabZu(){ $('vorab').hidden = true; $('vorab').querySelector('.vf').replaceChildren(); }
+$('vorab').querySelector('button').onclick = vorabZu; $('genug').onclick = () => { $('genug').disabled = true; $('genug').textContent = 'Wird übernommen'; if (lauf) window.bauer.enough(lauf); };
 function renderGen(){
+  $('genug').hidden = !(PRO && !editing && pstep === 4 && window.bauer.enough);
   $('bubble').textContent = ask + (modell ? ' · gebaut von ' + schoen(modell) : '');
   const names = editing ? EDITS : (PRO ? STAGES : ['Planen','Bauen','Feinschliff']), L = $('leiste'); if (L.dataset.n !== names.join()){ L.dataset.n = names.join(); L.textContent = ''; names.forEach(n => { const li = document.createElement('li'); li.textContent = n; L.append(li); }); }
   [...L.children].forEach((li,i) => li.className = i < pstep ? 'done' : i === pstep ? 'act' : '');
@@ -258,6 +266,7 @@ function renderGen(){
     if (x.code && x.code !== f.lc){ f.lc = x.code; f.code.textContent = x.code; }
     if (x.part && x.part !== f.lp && !f.laedt) wachsen(f, x.part);
     if (x.shot && x.shot !== f.ls){ f.ls = x.shot; const m = new Image(); m.className = 'foto ' + (x.shotKind || ''); m.alt = ''; m.src = 'data:image/jpeg;base64,' + x.shot; f.bu.querySelectorAll('.foto').forEach(o => o !== f.foto && o.remove()); f.foto = m; f.bu.insertBefore(m, f.tut); }
+    f.auge = f.auge || f.el.querySelector('.auge'); f.auge.hidden = !(x.part && z !== 'baut' && z !== 'ausgefallen');
     f.tut.hidden = !x.doing || !(z === 'wird geprüft' || (z === 'ausgewählt' && pstep === 4)); if (x.doing && x.doing !== f.td){ f.td = x.doing; f.tut.textContent = x.doing; f.tut.classList.remove('neu'); void f.tut.offsetWidth; f.tut.classList.add('neu'); }
     const w = rows.length > 1 && rows.some(q => q.state === 'ausgewählt'); f.el.classList.toggle('sieg', w && z === 'ausgewählt'); f.el.classList.toggle('raus', w && z !== 'ausgewählt'); if (w) R.style.gridTemplateColumns = rows.map(q => q.state === 'ausgewählt' ? '2.2fr' : '1fr').join(' '); else R.style.gridTemplateColumns = ''; });
   const tt = line || (editing ? ['Wird geändert.','Wird geprüft.','Kleinigkeiten noch.'][pstep] : PRO ? ['Erst mal nachdenken.', rows.length > 1 ? 'Drei Entwürfe entstehen.' : 'Der Entwurf entsteht.','Jeder Knopf wird geklickt.','Welcher ist der beste?','Jetzt der Feinschliff.'][pstep] : ['Erst mal nachdenken.','Wird gebaut.','Fast fertig.'][pstep]); if ($('titel').textContent !== tt){ $('titel').textContent = tt; $('titel').className = ''; void $('titel').offsetWidth; $('titel').className = 'neu'; }
@@ -298,7 +307,7 @@ function onEvent(m){
   if (phase === 'gen') renderGen();
 }
 async function make(kind, opts){
-  const id = Math.random().toString(36).slice(2); busy.signal.addEventListener('abort', () => window.bauer.abort(id));
+  const id = Math.random().toString(36).slice(2); lauf = id; $('genug').disabled = false; $('genug').textContent = 'Reicht mir so'; busy.signal.addEventListener('abort', () => window.bauer.abort(id));
   const r = await window.bauer.make(id, kind, Object.assign({model:D.set.model || ''}, opts), onEvent); if (r.error) throw {message:r.error}; return r;
 }
 function renderSet(){
@@ -363,7 +372,7 @@ async function run(text, change){
     if (phase === 'idle') note = stopped ? ['Abgebrochen', ''] : ['Das hat nicht geklappt', ERR[e && e.code] || (e && e.message) || 'Versuch es noch mal.'];
     else msg(stopped ? 'Abgebrochen.' : (ERR[e && e.code] || (e && e.message) || 'Das hat nicht geklappt. Versuch es noch mal.'), !stopped);
     $('ask').value = text;
-  } finally { busy = null; editing = false; render(); }
+  } finally { busy = null; editing = false; lauf = ''; vorabZu(); render(); }
 }
 $('f').addEventListener('submit', e => { e.preventDefault(); if (busy) busy.abort(); else run($('ask').value.trim(), canEdit()); });
 if (PRO){ LOOKS.forEach(l => { const o = document.createElement('option'); o.value = l[0]; o.textContent = l[1]; $('selStyle').append(o); });
@@ -390,7 +399,7 @@ $('copy').onclick = async () => {
 };
 function setBig(on){ $('frame').classList.toggle('big', on); $('closeBig').hidden = !on; requestAnimationFrame(fit); if (on) $('closeBig').focus(); }
 $('big').onclick = () => setBig(true); $('closeBig').onclick = () => setBig(false);
-addEventListener('keydown', e => { if (e.key === 'Escape' && $('frame').classList.contains('big')) setBig(false); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('vorab').hidden) return vorabZu(); if (e.key === 'Escape' && $('frame').classList.contains('big')) setBig(false); });
 let wipeT = 0;
 $('wipe').onclick = () => {
   if (!wipeT){ $('wipe').textContent = 'Wirklich alles löschen?'; wipeT = setTimeout(() => { wipeT = 0; $('wipe').textContent = 'Alles löschen'; }, 4000); return; }
