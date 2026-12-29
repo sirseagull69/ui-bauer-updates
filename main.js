@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, shell, dialog, Notification, Menu, safeStorage, screen } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, dialog, Notification, Menu, safeStorage, screen, nativeTheme } = require('electron');
 const path = require('path'), fs = require('fs');
 const { runClaude } = require('./runner');
 const { createEngine, SYSTEM } = require('./engine');
@@ -13,7 +13,9 @@ if (selbsttest) app.setPath('userData', fs.mkdtempSync(path.join(require('os').t
 
 if (!app.requestSingleInstanceLock()) app.quit();
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } });
-if (process.platform === 'win32') app.setAppUserModelId('de.sirseagull.uibauer');
+// Testfassungen über electron.exe bekommen eine eigene Kennung. Für Meldungen legt Electron eine Verknüpfung im Startmenü an:
+// Mit derselben Kennung nahm Windows deren Electron-Logo auch für die installierte App.
+if (process.platform === 'win32') app.setAppUserModelId(app.isPackaged ? 'de.sirseagull.uibauer' : 'de.sirseagull.uibauer.test');
 
 const send = (ch, m) => { if (win && !win.isDestroyed()) win.webContents.send(ch, m); };
 
@@ -132,6 +134,8 @@ app.whenReady().then(() => {
     catch (x) { if (!ac.signal.aborted) melden('Das hat nicht geklappt', (x && x.message) || ''); return { error: (x && x.message) || 'Das hat nicht geklappt.', aborted: ac.signal.aborted }; }
     finally { ac.abort(); runs.delete(id); balken(-1); }
   });
+  // Titelleiste und Fenstergrund gehen mit der Oberfläche mit
+  hoeren('bauer:aussehen', (e, x) => { const q = x && x.quelle === 'dark' ? 'dark' : 'system'; if (nativeTheme.themeSource !== q) nativeTheme.themeSource = q; if (win && !win.isDestroyed()) win.setBackgroundColor(x && x.dunkel ? '#17100d' : '#fff6f0'); });
   hoeren('bauer:enough', (e, id) => { const r = runs.get(id); if (r && r.enough) r.enough(); }); // Nachbessern überspringen, bisher Bester gilt
   hoeren('bauer:abort', (e, id) => { const r = runs.get(id); if (r) r.kill(); });
   annehmen('bauer:schriften', () => schriftDaten()); // mitgelieferte Schriften für Vorschau, Speichern und Online-Stellen

@@ -18,6 +18,7 @@ contextBridge.exposeInMainWorld('bauer', {
   },
   turbo: { status: () => ipcRenderer.invoke('bauer:turbo:status'), verbinden: key => ipcRenderer.invoke('bauer:turbo:verbinden', String(key)), trennen: () => ipcRenderer.invoke('bauer:turbo:trennen'), grenze: n => ipcRenderer.invoke('bauer:turbo:grenze', Number(n)) },
   schriften: () => ipcRenderer.invoke('bauer:schriften'),
+  aussehen: (quelle, dunkel) => ipcRenderer.send('bauer:aussehen', { quelle: String(quelle), dunkel: !!dunkel }),
   info: () => ipcRenderer.invoke('bauer:info'),
   checkUpdate: () => ipcRenderer.send('bauer:checkUpdate'),
   installUpdate: () => ipcRenderer.send('bauer:installUpdate'),
