@@ -25,7 +25,9 @@ Voraussetzung: Claude Code ist installiert und angemeldet (`claude -p "Sag Hallo
 
 **Zusehen:** Beim Planen steht groß da, wie der Auftrag verstanden wurde. Danach wächst jeder Entwurf live in seinem Fenster, ohne Skripte und ohne Netz. Ist er fertig geschrieben, läuft er echt.
 
-**Eigenständig statt Baukasten:** Es gibt keinen festen Aufbau. Die Planung leitet Aufbau, Dichte, Textmenge und Schrift aus dem Thema ab und entscheidet, ob es eine Website, eine App, ein Spiel oder ein Design (ein einzelnes Blatt wie ein Plakat) wird. Der erste Bildschirm muss das Thema zeigen, ohne dass man liest: ein echtes Foto oder ein einziges Zeichen aus dem Fach.
+**Erst das Erwartete:** Die Planung nimmt die naheliegendste Bedeutung und hält fest, was man bei so einem Auftrag sehen und tun können will. Das gilt beim Bauen, Bewerten und Nachbessern. „Wie X“ heißt: Aufbau und Bedienung wie bei X, unter eigenem Namen, ohne fremdes Logo. Was ohne Netz nicht echt sein kann (etwa Antworten einer KI), steht neben dem Ergebnis unter „Nur vorgeführt“.
+
+**Eigenständig in der Gestaltung:** Es gibt keinen festen Aufbau. Die Planung leitet Aufbau, Dichte, Textmenge und Schrift aus dem Thema ab und entscheidet, ob es eine Website, eine App, ein Spiel oder ein Design (ein einzelnes Blatt wie ein Plakat) wird. Der erste Bildschirm muss das Thema zeigen, ohne dass man liest: ein echtes Foto oder ein einziges Zeichen aus dem Fach.
 
 **Schriften:** Acht freie Schriften liegen bei (`schriften/`, alle SIL Open Font License). Im Code einer Seite steht nur der Name, die Datei kommt beim Prüfen, Anzeigen, Speichern und Online-Stellen hinein.
 
