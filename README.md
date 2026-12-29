@@ -39,7 +39,7 @@ Voraussetzung: Claude Code ist installiert und angemeldet (`claude -p "Sag Hallo
 
 **Haken beim Nachbessern:** Ein Ring heißt „bearbeitet“. Den Haken gibt es erst, wenn die Messung oder bei „Stark“ der zweite Blick auf die Fotos es bestätigt. Was offen bleibt, steht im Ergebnis.
 
-**Gezeichnetes auf den Prüffotos:** Bilder werden in voller Größe aufgenommen und erst danach verkleinert. Verkleinert Chromium schon beim Aufnehmen, fehlen mit Grafikkarte alle stillstehenden Zeichenflächen (canvas), und Claude bessert Dinge nach, die da sind. Füllt eine Zeichenfläche den Bildschirm, wartet die Prüfung, bis darauf etwas zu sehen ist.
+**Gezeichnetes auf den Prüffotos:** Das Prüffenster bekommt genau die Größe des Fotos, verkleinert wird erst danach. Zeichnet Chromium das Foto in anderer Größe als das Fenster, fehlen mit Grafikkarte alle stillstehenden Zeichenflächen (canvas), und Claude bessert Dinge nach, die da sind. Füllt eine Zeichenfläche den Bildschirm, wartet die Prüfung, bis darauf etwas zu sehen ist.
 
 **Kontaktformulare** bauen Websites nach einer festen Regel (`data-kontakt`, `gnistaSenden`). Verschickt wird nur über den Kundenserver in `server/`, sonst sagt die Seite, dass es eine Vorschau ist.
 

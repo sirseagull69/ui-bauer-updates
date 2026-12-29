@@ -239,6 +239,7 @@ async function run(html, signal, on = () => {}) {
     await cdp('Runtime.enable'); await cdp('Network.enable'); await cdp('Page.enable');
     const js = (f, arg, ms) => limit(c.executeJavaScript('(' + f + ')(' + JSON.stringify(arg === undefined ? null : arg) + ')', true), ms || 8000);
     const open = async (W, H, mobile, dark, inhalt) => {
+      w.setContentSize(W, H); // Fenster und Foto müssen gleich groß sein, siehe nimm
       await cdp('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile });
       first = true; await limit(c.loadURL(page(dark, inhalt)), 12000); first = false;
       await js('async()=>{const h=document.documentElement.scrollHeight;for(let y=0;y<h&&y<8000;y+=500){scrollTo(0,y);await new Promise(r=>setTimeout(r,16))}scrollTo(0,0);await new Promise(r=>setTimeout(r,250))}'); await js(ausklingen);
@@ -246,8 +247,9 @@ async function run(html, signal, on = () => {}) {
     };
     // Ein Foto je Bildschirm. Ein einziges hohes Foto würde feste Leisten mitten in den Inhalt zeichnen.
     const shot = async (kind, label, W, H) => {
-      // Immer in voller Größe aufnehmen und erst danach verkleinern: Lässt man Chromium beim Aufnehmen verkleinern, fehlen mit Grafikkarte alle Zeichenflächen (canvas), die gerade stillstehen
-      const nimm = async () => nativeImage.createFromBuffer(Buffer.from((await cdp('Page.captureScreenshot', { format: 'png', optimizeForSpeed: true, clip: { x: 0, y: await js('()=>scrollY'), width: W, height: H, scale: 1 } })).data, 'base64'));
+      // Genau das Fenster aufnehmen, ohne Ausschnitt und ohne Skala, und erst danach verkleinern. Muss Chromium für das Foto eine andere Größe zeichnen als das Fenster hat,
+      // fehlen mit Grafikkarte alle Zeichenflächen (canvas), die gerade stillstehen. Ohne Grafikkarte, also auch auf GitHub, fällt das nicht auf
+      const nimm = async () => nativeImage.createFromBuffer(Buffer.from((await cdp('Page.captureScreenshot', { format: 'png', optimizeForSpeed: true })).data, 'base64'));
       const foto = async (name, klein) => {
         let bild = await nimm();
         // Gezeichnetes darf sich Zeit lassen (Bilder berechnen, Modelle aufbauen): warten, bis etwas zu sehen ist und stillsteht. Bewegt es sich dauernd, reicht ein kurzer Moment
