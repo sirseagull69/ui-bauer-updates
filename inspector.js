@@ -248,7 +248,7 @@ async function run(html, signal, on = () => {}) {
     // Ein Foto je Bildschirm. Ein einziges hohes Foto würde feste Leisten mitten in den Inhalt zeichnen.
     const shot = async (kind, label, W, H) => {
       // Genau das Fenster aufnehmen, ohne Ausschnitt und ohne Skala, und erst danach verkleinern. Muss Chromium für das Foto eine andere Größe zeichnen als das Fenster hat,
-      // fehlen mit Grafikkarte alle Zeichenflächen (canvas), die gerade stillstehen. Ohne Grafikkarte, also auch auf GitHub, fällt das nicht auf
+      // fehlen mit Grafikkarte alle Zeichenflächen (canvas), die gerade stillstehen. Unter Linux ohne Grafikkarte fällt das nicht auf, unter Windows auf GitHub schon (Seite „gemalt“ in test/pruefer.js)
       const nimm = async () => nativeImage.createFromBuffer(Buffer.from((await cdp('Page.captureScreenshot', { format: 'png', optimizeForSpeed: true })).data, 'base64'));
       const foto = async (name, klein) => {
         let bild = await nimm();
