@@ -1,5 +1,5 @@
 // Ein Server für alles: Kundenseiten nach Adresse, Kontaktformulare, Verwaltung. Steht hinter Caddy oder einem Tunnel, der HTTPS macht.
-const http = require('http'), fs = require('fs'), path = require('path'), { createHash, createHmac, randomBytes } = require('crypto');
+const http = require('http'), zlib = require('zlib'), fs = require('fs'), path = require('path'), { createHash, createHmac, randomBytes } = require('crypto');
 const { createAblage, schreibe, klar } = require('./ablage'), { createPost } = require('./post'), { createKontakt, zaehler, gleich, STUNDE } = require('./kontakt');
 const { pruefe, hatFormular, MAX } = require('./pruefung'), RECHT = require('./recht');
 const WEB = f => fs.readFileSync(path.join(__dirname, 'web', f), 'utf8');
@@ -18,7 +18,7 @@ function createServer({ ordner, basis, schluessel, transport, absender, ipKopf =
   const VERWALTUNG = 'verwaltung.' + basis, falsch = zaehler(STUNDE, jetzt), web = { '/': ['text/html', WEB('verwaltung.html')], '/verwaltung.js': ['text/javascript', WEB('verwaltung.js')], '/verwaltung.css': ['text/css', WEB('verwaltung.css')], '/gsf.woff2': ['font/woff2', fs.readFileSync(path.join(__dirname, 'web', 'gsf.woff2'))] }, skript = WEB('kontakt.js');
   const vorschau = n => createHmac('sha256', geheim).update('vorschau|' + n).digest('base64url').slice(0, 32);
 
-  const raus = (res, status, art, inhalt, kopf) => { const b = Buffer.from(inhalt); res.writeHead(status, { 'Content-Type': art + '; charset=utf-8', 'Content-Length': b.length, 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Cache-Control': 'no-store', ...kopf }); res.end(res.req.method === 'HEAD' ? undefined : b); };
+  const raus = (res, status, art, inhalt, kopf) => { const b = Buffer.from(inhalt); res.writeHead(status, { 'Content-Type': art + '; charset=utf-8', 'Content-Length': b.length, 'X-Content-Type-Options': 'nosniff', 'Strict-Transport-Security': 'max-age=15552000', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Cache-Control': 'no-store, no-transform', ...kopf }); res.end(res.req.method === 'HEAD' ? undefined : b); };
   const json = (res, status, d) => raus(res, status, 'application/json', JSON.stringify(d));
   const nichts = res => raus(res, 404, 'text/html', RECHT.blatt('Hier ist nichts', '<p>Unter dieser Adresse gibt es keine Seite.</p>', false), { 'Content-Security-Policy': CSP, 'X-Robots-Tag': 'noindex' });
   const lies = (req, max) => new Promise((ok, nein) => {
@@ -39,7 +39,7 @@ function createServer({ ordner, basis, schluessel, transport, absender, ipKopf =
     if (formular) html = html.replace(/<head\b[^>]*>/i, m => m + '<script src="/_gnista/kontakt.js"></script>');
     const links = RECHTLICH.map(x => x.slice(1)).filter(([p]) => !new RegExp('href\\s*=\\s*["\']?/' + p + '\\b', 'i').test(html)).map(([p, t]) => `<a href="/${p}" style="color:inherit;display:inline-block;padding:12px 10px">${t}</a>`).join('');
     if (links) { const i = html.toLowerCase().lastIndexOf('</body>'), n = `<nav aria-label="Rechtliches" style="flex:none;grid-column:1/-1;width:100%;box-sizing:border-box;padding:10px 16px 18px;text-align:center;font-size:15px">${links}</nav>`; html = i < 0 ? html + n : html.slice(0, i) + n + html.slice(i); }
-    const x = { stand: s.geaendert, html, formular, speicher: /\blocalStorage\b/.test(roh), etag: '"' + createHash('sha256').update(html).digest('base64url').slice(0, 24) + '"' };
+    const x = { stand: s.geaendert, html, gz: zlib.gzipSync(html), formular, speicher: /\blocalStorage\b/.test(roh), etag: '"' + createHash('sha256').update(html).digest('base64url').slice(0, 24) + '"' };
     fertig.set(s.name, x); return x;
   }
 
@@ -63,14 +63,16 @@ function createServer({ ordner, basis, schluessel, transport, absender, ipKopf =
       const a = kontakt.sende(s, ipVon(req), await liesJson(req, 64 * 1024)); return json(res, a.status, a.body);
     }
     if (req.method !== 'GET' && req.method !== 'HEAD') return json(res, 405, { ok: false });
-    if (pfad === '/_gnista/kontakt.js') return raus(res, 200, 'text/javascript', skript, { 'Cache-Control': 'public, max-age=600' });
+    if (pfad === '/_gnista/kontakt.js') return raus(res, 200, 'text/javascript', skript, { 'Cache-Control': 'public, max-age=600, no-transform' });
     if (pfad === '/robots.txt') return raus(res, 200, 'text/plain', s.online ? 'User-agent: *\nAllow: /\n' : 'User-agent: *\nDisallow: /\n');
     if (pfad === '/impressum') return raus(res, 200, 'text/html', RECHT.impressum(s.angaben, s.texte.impressum, MELDEN), kopf);
     if (pfad === '/datenschutz') return raus(res, 200, 'text/html', RECHT.datenschutz(s.angaben, { ...seiteFertig(s), hosting, dienste, text: s.texte.datenschutz }), kopf);
     if (pfad !== '/' && pfad !== '/index.html') return nichts(res);
-    const f = seiteFertig(s); Object.assign(kopf, { ETag: f.etag, 'Cache-Control': s.online ? 'no-cache' : 'no-store' });
+    const f = seiteFertig(s); Object.assign(kopf, { ETag: f.etag, 'Cache-Control': s.online ? 'public, no-cache, no-transform' : 'no-store, no-transform', Vary: 'Accept-Encoding' });
     if (req.headers['if-none-match'] === f.etag) { res.writeHead(304, kopf); return res.end(); }
-    raus(res, 200, 'text/html', f.html, kopf);
+    // no-transform: Dazwischen (Cloudflare) darf niemand etwas in Kundenseiten einsetzen, deshalb wird hier selbst komprimiert
+    const packen = /\bgzip\b/.test(req.headers['accept-encoding'] || ''); if (packen) kopf['Content-Encoding'] = 'gzip';
+    raus(res, 200, 'text/html', packen ? f.gz : f.html, kopf);
   }
 
   const zeige = s => { const html = ablage.html(s.name), p = pruefe(s, html), o = post.offen(s.name); return { ...s, adresse: 'https://' + (s.domains[0] || s.name + '.' + basis), unteradresse: s.name + '.' + basis, vorschau: 'https://' + s.name + '.' + basis + '/?vorschau=' + vorschau(s.name), formular: p.formular, punkte: p.punkte, bereit: p.bereit, wartet: o.anzahl, fehler: o.fehler, alte: ablage.alte(s.name).length }; };
@@ -109,6 +111,8 @@ function createServer({ ordner, basis, schluessel, transport, absender, ipKopf =
       if (url.pathname === '/_gnista/darf') { const d = String(url.searchParams.get('domain') || '').toLowerCase(); return json(res, d === VERWALTUNG || (MELDEN && d === basis) || ablage.zuHost(d) ? 200 : 404, {}); }
       if (url.pathname === '/_gnista/gesund') { const o = post.offen(); return json(res, 200, { ok: true, wartet: o.anzahl, haengt: !!o.anzahl && jetzt() - o.aelteste > STUNDE }); }
     }
+    // Beim Tunnel kommen auch unverschlüsselte Aufrufe an, Caddy leitet sie schon selbst um
+    if (/^http$/i.test(req.headers['x-forwarded-proto'] || '') && /^[a-z0-9.-]+$/.test(host)) { res.writeHead(308, { Location: 'https://' + host + url.pathname + url.search }); return res.end(); }
     if (host === VERWALTUNG) return verwaltung(req, res, url);
     if (host === basis && MELDEN && (url.pathname === '/melden' || (url.pathname === '/' && !ablage.zuHost(basis)))) return raus(res, 200, 'text/html', RECHT.meldeseite(hosting, betreiberMail), { 'Content-Security-Policy': CSP });
     const t = ablage.zuHost(host); return t ? kunde(req, res, host, url, t) : nichts(res);

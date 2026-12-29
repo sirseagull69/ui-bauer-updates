@@ -1,9 +1,8 @@
-# Gemieteter Server oder zu Hause mit Portfreigabe:  docker compose --profile direkt up -d --build
-# Zu Hause ohne Portfreigabe (Cloudflare Tunnel):    docker compose --profile tunnel up -d --build
-# Nie beide zugleich. Beim Tunnel gehört IP_KOPF=cf-connecting-ip in die .env.
+# Bedient wird das alles mit ./gnista.sh, siehe README.md
 services:
   app:
     build: .
+    image: gnista-app
     restart: unless-stopped
     env_file: .env
     volumes: [daten:/daten]
@@ -13,6 +12,17 @@ services:
     security_opt: ["no-new-privileges:true"]
     # Protokolle bleiben klein. Darin stehen weder Besucher noch Inhalte von Anfragen.
     logging: &protokoll { driver: json-file, options: { max-size: 5m, max-file: "2" } }
+  # Zu Hause: Der Server baut die Verbindung nach außen selbst auf, am Router bleibt alles zu
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    profiles: [tunnel]
+    restart: unless-stopped
+    user: "${BENUTZER:-1000}"
+    command: tunnel --no-autoupdate --config /tunnel/config.yml run
+    volumes: ["./tunnel:/tunnel:ro"]
+    depends_on: [app]
+    logging: *protokoll
+  # Gemieteter Server mit fester Adresse
   caddy:
     image: caddy:2-alpine
     profiles: [direkt]
@@ -20,14 +30,6 @@ services:
     ports: ["80:80", "443:443", "443:443/udp"]
     environment: ["ACME_EMAIL=${BETREIBER_MAIL}"]
     volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro", "zertifikate:/data"]
-    depends_on: [app]
-    logging: *protokoll
-  tunnel:
-    image: cloudflare/cloudflared:latest
-    profiles: [tunnel]
-    restart: unless-stopped
-    command: tunnel --no-autoupdate run
-    environment: ["TUNNEL_TOKEN=${TUNNEL_TOKEN:-}"]
     depends_on: [app]
     logging: *protokoll
 volumes:
