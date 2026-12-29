@@ -1,7 +1,7 @@
 {
   "name": "ui-bauer",
   "productName": "UI-Bauer",
-  "version": "2.13.0",
+  "version": "2.14.0",
   "description": "Baut aus einer Beschreibung eine Oberfläche. Nutzt das installierte Claude Code.",
   "author": "sirseagull69",
   "repository": {
