@@ -51,12 +51,12 @@ Voraussetzung: Claude Code ist installiert und angemeldet (`claude -p "Sag Hallo
 
 **Turbo:** Mit eigenem API-Schlüssel (Einstellungen, Turbo) schreibt Opus 5.5 im schnellen Modus der Claude-API, bezahlt mit API-Guthaben. Opus 5.6 hat dort noch keinen schnellen Modus. Die App zeigt die Kosten je Bau, hält bei der gewählten Grenze an und nimmt für jeden Schritt, der nicht schnell geht, das normale Claude Code. Den Schlüssel verschlüsselt Windows, die Oberfläche bekommt ihn nach dem Eintragen nie zurück.
 
-**Stelle anklicken:** Element in der Vorschau wählen, dann betrifft der nächste Wunsch genau diese Stelle.
+**Stelle anklicken:** In die Vorschau klicken, dann betrifft der nächste Wunsch genau diese Stelle. Ein weiterer Klick wählt neu, Esc beendet. Gewählt wird, was man dort sieht, auch wenn eine durchsichtige Fläche davor liegt. Auf Zeichnungen (Canvas) und großen Flächen gilt der Punkt im Kreis. Claude bekommt dazu ein Foto der Vorschau mit der Marke.
 
 Claude Code läuft dabei ohne persönliche Notizen (CLAUDE.md, Gedächtnis), Erweiterungen und Werkzeuge. Meldet es beim Start doch Werkzeuge, bricht die App ab. Gebaute Seiten kommen weder in der Prüfung noch in der Vorschau ins Netz.
 
 ## Tests
-`npm test` prüft Ablauf (mit Testantworten statt Claude) und Prüfmaschine.
+`npm test` prüft Ablauf (mit Testantworten statt Claude), Prüfmaschine und das Anklicken von Stellen in der echten Oberfläche.
 
 ## Aufbau
 - `engine.js` Ablauf und Aufträge an Claude
