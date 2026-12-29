@@ -92,6 +92,7 @@ form{position:sticky;bottom:14px;z-index:6;padding:12px;border-radius:40px;backg
 @media(max-width:620px){.lo{font-size:0;gap:0}header .kn{padding:0 14px;font-size:15px}#leiste li:not(.act){flex:none;justify-content:center;width:36px;padding:0;font-size:0}#leiste .done::after{margin:-4px 0 0}#leiste li:not(.act,.done)::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--feld-rand)}.kopfz h1{white-space:normal}#ask{font-size:17px;padding:18px 18px}#bubble,#bubble span{display:block}#bubble b{display:block}form>.opts{gap:5px}h1{font-size:40px}}
 @media(prefers-reduced-motion:reduce){*,*::before{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 @media(max-width:760px){.scol{display:block}.scol nav{position:static}.scol:not(.offen)>.secs,.scol.offen>nav{display:none}.sec{gap:14px}.sec .zur{display:inline-flex;margin-bottom:4px}#sNav [aria-current=true]{background:var(--flaeche)!important}#sNav li:not(:first-child):not(:last-child) [aria-current=true]{border-radius:18px!important}#sNav [aria-current=true] small{color:var(--mu)}.karte{padding:8px 20px 10px;border-radius:28px}.wahl .kn{width:100%}form>.opts{gap:6px}}
+  #facts .kiz + .kn{display:flex;width:fit-content;margin-top:12px}
 </style>
 </head>
 <body>
@@ -272,10 +273,24 @@ function fit(){
   const f = $('frame'), W = device === 'phone' ? 390 : Math.max(f.clientWidth, f.classList.contains('big') ? 1100 : 1280), s = f.clientWidth / W; if (!s) return;
   const p = $('pv'); p.style.width = W + 'px'; p.style.height = (f.clientHeight / s) + 'px'; p.style.transform = 'scale(' + s + ')';
 }
+// Echte KI-Antworten in der Vorschau: Die Seite fragt über diese Brücke, der Builder reicht nur Text an Claude weiter. Nur nach dem Einschalten, nur für die offene Seite
+const kannFragen = b => !!(PRO && window.bauer.antworten && b && b.art === 'app' && /\bgnistaFragen\b/.test(b.html));
+const FRAGER = '<script>(' + (() => { const offen = new Map(); let nr = 0;
+  addEventListener('message', e => { const a = e.source === parent && e.data && e.data.gnistaAntwort, f = a && offen.get(a.nr); if (!f) return; e.stopImmediatePropagation(); offen.delete(a.nr); f({ok:a.ok === true, text:String(a.text || '')}); });
+  Object.defineProperty(window, 'gnistaFragen', {value: x => new Promise(f => { const n = ++nr; offen.set(n, f); const v = x && Array.isArray(x.verlauf) ? x.verlauf : []; parent.postMessage({gnistaFrage:{nr:n, anweisung:String(x && x.anweisung || ''), verlauf:v.slice(-40).map(m => ({von:m && m.von === 'ki' ? 'ki' : 'mensch', text:String(m && m.text || '').slice(0, 6000)}))}}, '*'); })});
+}).toString() + ')()<\/script>';
+let echteKi = ''; // nur bis zum Schließen: welche Seite gerade echte Antworten bekommt
+addEventListener('message', async e => { const w = $('pv').contentWindow, q = e.source === w && e.data && e.data.gnistaFrage; if (!q || typeof q !== 'object') return;
+  const b = build(), a = kannFragen(b) && echteKi === b.id && phase === 'done' ? await window.bauer.antworten.fragen({anweisung:q.anweisung, verlauf:q.verlauf}).catch(() => ({ok:false, text:'Das hat nicht geklappt. Frag noch mal.'})) : {ok:false, text:'Echte Antworten sind ausgeschaltet.'};
+  if ($('pv').contentWindow === w) w.postMessage({gnistaAntwort:{nr:q.nr, ok:a.ok, text:a.text}}, '*'); kiStand(); });
+async function kiStand(){ const z = document.querySelector('#facts .kiz'); if (!z) return; const s = await window.bauer.antworten.stand().catch(() => null); if (s && z.isConnected) z.textContent = ' Heute ' + s.heute + ' von ' + s.tag + '.'; }
+function kiZeile(b){ const an = echteKi === b.id, li = document.createElement('li'), z = document.createElement('span'), k = document.createElement('button'); li.className = 'leer'; z.className = 'kiz'; k.type = 'button'; k.className = 'kn';
+  li.append(an ? 'Claude antwortet hier echt. Das zählt auf dein Claude-Kontingent.' : 'Nur vorgeführt, nicht echt: Antworten der KI.', z); k.textContent = an ? 'Wieder Beispiele zeigen' : 'Echt antworten lassen'; li.title = 'Nur hier im Builder. Gespeicherte und veröffentlichte Seiten zeigen weiter Beispiele.';
+  k.onclick = () => { echteKi = an ? '' : b.id; window.bauer.antworten.halt(); render(true); }; li.append(k); return li; }
 // Jedes Mal ein frischer Rahmen: ein wiederverwendeter blieb nach dem Bauen manchmal weiß
 function show(html){
   const n = document.createElement('iframe'); n.id = 'pv'; n.setAttribute('aria-label', 'Vorschau der gebauten Oberfläche'); n.setAttribute('sandbox', 'allow-scripts allow-forms');
-  n.onload = () => { if (n.animate) n.animate([{opacity:.01},{opacity:1}], 500); }; $('pv').replaceWith(n); fit(); n.srcdoc = PRO ? themed(html).replace(/<head(\s[^>]*)?>/i, m => m + ZEIGER) : themed(html); if (stelle || zeigt) stelleWeg();
+  n.onload = () => { if (n.animate) n.animate([{opacity:.01},{opacity:1}], 500); }; $('pv').replaceWith(n); fit(); n.srcdoc = PRO ? themed(html).replace(/<head(\s[^>]*)?>/i, m => m + (phase === 'done' && kannFragen(build()) && echteKi === build().id ? FRAGER : '') + ZEIGER) : themed(html); if (stelle || zeigt) stelleWeg();
 }
 function msg(t, bad){ $('msg').textContent = t || ''; $('msg').className = bad ? 'bad' : ''; }
 // Die Kennung eines Baus ist sein Zeitpunkt
@@ -554,7 +569,8 @@ function renderDone(b){
   if (b.checks){ const add = (t, bad) => { const li = document.createElement('li'); li.textContent = t; if (bad) li.className = 'bad'; F.append(li); }, n = b.issues || [];
     add(n.length ? 'Geprüft auf Desktop und Handy.' : 'Technisch geprüft, keine Fehler.'); F.firstChild.title = b.checks.klicks + (b.checks.klicks === 1 ? ' Klick' : ' Klicks') + ', Desktop, Handy und Dunkel geprüft'; if (n.length){ add(n.length === 1 ? 'Noch offen: ' + klar(n[0]) : 'Noch ' + n.length + ' Mängel offen: ' + n.slice(0,2).map(klar).join('. '), true); const li = F.lastChild, k = document.createElement('button'); li.title = n.map(klar).join('\n'); if (PRO){ k.type = 'button'; k.className = 'kn'; k.textContent = 'Beheben lassen'; k.onclick = () => run('Behebe diese Mängel, ohne sonst etwas zu ändern:\n' + n.map(x => '- ' + x).join('\n'), true, n.length === 1 ? 'Der Mangel wird behoben' : n.length + ' Mängel werden behoben'); li.append(k); } } }
   const leer = offeneAngaben(b); if (leer.length && b.checks){ const li = document.createElement('li'); li.className = 'leer'; li.textContent = 'Noch einzutragen: ' + leer.slice(0, 7).join(', ') + (leer.length > 7 ? ' und mehr' : '') + '.'; li.title = 'Diese Angaben standen nicht im Auftrag. Schreib sie einfach als Änderung, zum Beispiel: ' + leer[0] + ' ist …'; F.append(li); }
-  if (b.vorgefuehrt && b.checks){ const li = document.createElement('li'); li.className = 'leer'; li.textContent = 'Nur vorgeführt, nicht echt: ' + b.vorgefuehrt.replace(/[.\s]+$/, '') + '.'; li.title = 'Gebaute Seiten laufen ohne Internet und ohne Server. Dieser Teil zeigt Beispiele.'; F.append(li); }
+  if (kannFragen(b) && b.checks){ F.append(kiZeile(b)); if (echteKi === b.id) kiStand(); }
+  else if (b.vorgefuehrt && b.checks){ const li = document.createElement('li'); li.className = 'leer'; li.textContent = 'Nur vorgeführt, nicht echt: ' + b.vorgefuehrt.replace(/[.\s]+$/, '') + '.'; li.title = 'Gebaute Seiten laufen ohne Internet und ohne Server. Dieser Teil zeigt Beispiele.'; F.append(li); }
   if (b.turbo && b.checks) F.firstChild.textContent += ' Turbo: ' + dollar(b.turbo) + '.';
   if (onLauf !== b) onlineZu(); onlineZeigen(b);
   const Q = bilderVon(b).map((id,k) => [BILD.get(id), k + 1]).filter(([x,k]) => x && x.quelle && new RegExp('\\bbild-' + k + '\\.webp').test(b.html)); if (Q.length && b.checks){ const li = F.firstChild; li.textContent += Q.length === 1 ? ' Foto gemeinfrei von Wikimedia Commons.' : ' Fotos gemeinfrei von Wikimedia Commons.'; li.title += '\n' + Q.map(([x]) => [x.name, x.quelle.von, x.quelle.lizenz, x.quelle.seite].filter(Boolean).join(', ')).join('\n'); }

@@ -1,3 +1,4 @@
+const { createAntworten, SYSTEM: ANTWORT_SYSTEM } = require('./antworten');
 const { app, BrowserWindow, ipcMain, shell, dialog, Notification, Menu, safeStorage, screen, nativeTheme } = require('electron');
 const path = require('path'), fs = require('fs');
 const { runClaude } = require('./runner');
@@ -145,6 +146,10 @@ app.whenReady().then(() => {
     if (r.canceled || !r.filePath) return {};
     try { await fs.promises.writeFile(r.filePath, String(html), 'utf8'); return { file: path.basename(r.filePath) }; } catch (x) { return { error: 'Speichern hat nicht geklappt: ' + (x.code || x.message) }; }
   });
+  // Echte Antworten für gebaute Chat-Apps in der Vorschau: eigener Auftrag, kein Turbo, kein Guthaben
+  const frageSys = path.join(dir, 'antwort-prompt.txt'), zaehler = path.join(dir, 'antworten.json'); fs.writeFileSync(frageSys, ANTWORT_SYSTEM, 'utf8');
+  const antworten = createAntworten({ ask: o => runClaude(Object.assign({ sysFile: frageSys, cwd: workDir }, o)), laden: () => JSON.parse(fs.readFileSync(zaehler, 'utf8')), sichern: l => fs.writeFileSync(zaehler, JSON.stringify(l), 'utf8') });
+  annehmen('bauer:antworten:fragen', (e, x) => antworten.fragen(x)); annehmen('bauer:antworten:stand', () => antworten.stand()); hoeren('bauer:antworten:halt', () => antworten.halt()); app.on('before-quit', () => antworten.halt());
   const online = createOnline(Object.assign({ fetch }, ablage(path.join(dir, 'vercel.bin'))));
   for (const k of ['status', 'verbinden', 'trennen', 'hoch', 'weg']) annehmen('bauer:online:' + k, (e, x) => online[k](x));
   for (const k of ['status', 'verbinden', 'trennen', 'grenze']) annehmen('bauer:turbo:' + k, (e, x) => turbo[k](x));
