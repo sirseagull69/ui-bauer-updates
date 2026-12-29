@@ -113,7 +113,8 @@ async function clicker(leeren) {
   await wait(1200); seen(mo.takeRecords()); // Was sich von allein bewegt (Uhr, Animation), zählt später nicht
   const vis = e => e.isConnected && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden';
   const state = () => { const f = document.activeElement; let h = (window.__tat || 0) + ',' + scrollX + ',' + scrollY + ',' + location.hash + (f ? f.tagName + f.id + f.name : ''); document.querySelectorAll('input,select,textarea').forEach(e => h += '|' + e.value + e.checked); document.querySelectorAll('dialog,details').forEach(e => h += e.open); document.querySelectorAll('canvas').forEach(c => { try { h += c.width * c.height < 4e6 ? c.toDataURL().length : ''; } catch (e) {} }); return h; };
-  const name = e => String(e.getAttribute('aria-label') || e.innerText || e.getAttribute('title') || e.tagName).trim().replace(/\s+/g, ' ').slice(0, 40), dead = [], done = new Set(); let n = 0;
+  const name = e => String(e.getAttribute('aria-label') || e.innerText || e.getAttribute('title') || e.tagName).trim().replace(/\s+/g, ' ').slice(0, 40), dead = [], done = new Set(); let n = 0, formular = '';
+  const zeilen = () => new Set(document.body.innerText.split('\n').map(t => t.trim()).filter(Boolean));
   // Leere Felder mit Testwerten füllen, damit auch das Absenden wirklich ausprobiert wird
   const fuell = f => { if (f.disabled || f.readOnly || !vis(f)) return; const y = f.type;
     if (y === 'checkbox') { if (f.required && !f.checked) f.click(); return; }
@@ -134,7 +135,10 @@ async function clicker(leeren) {
       const form = e.form; if (form && e.type === 'submit') { fuellt = true; [...form.elements].forEach(fuell); await wait(60); fuellt = false; // Hinweise, die beim Tippen mitlaufen, sind kein Eigenleben der Seite
         if (!e.isConnected || !form.noValidate && !form.checkValidity()) continue; }
       const label = name(e), a = state(), kr = e.getBoundingClientRect(); console.debug('__klick ' + label, (kr.left + kr.width / 2) / innerWidth, (kr.top + kr.height / 2 + scrollY) / innerHeight); mo.takeRecords(); hit = 0; on = true;
+      // Nachricht an den Betrieb: Hier ist nichts angeschlossen, also darf danach nirgends „gesendet“ oder „Danke“ stehen
+      const post = form && e.type === 'submit' && !formular && (form.matches('[data-kontakt]') || form.querySelector('textarea,input[type=email]')), vorText = post && zeilen();
       try { e.click(); } catch (x) {}
+      if (post) for (let i = 0; i < 9 && !formular; i++) { await wait(200); formular = [...zeilen()].find(t => !vorText.has(t) && /gesendet|verschickt|abgeschickt|angekommen|eingegangen|erhalten|übermittelt|(vielen )?dank|melden uns/i.test(t) && !/nicht|kein|vorschau|fehl/i.test(t)) || ''; if (!i && [...zeilen()].some(t => !vorText.has(t) && /nichts|nicht|vorschau/i.test(t))) break; }
       await wait(130); seen(mo.takeRecords()); if (!hit && state() === a) { await wait(350); seen(mo.takeRecords()); }
       let tot = !hit && state() === a && !active && !(e.target === '_blank' && /^https?:/i.test(href)); // neue Tabs sind hier gesperrt
       // Ein Sprung zu einer Stelle, die schon im Bild ist, sieht wie nichts aus: einmal von oben und ohne Fokus wiederholen
@@ -150,7 +154,7 @@ async function clicker(leeren) {
     console.debug('__klick ' + (name(e) || 'Fläche'), o.clientX / innerWidth, (o.clientY + scrollY) / innerHeight);
     for (const [K, t] of [[PointerEvent, 'pointerdown'], [MouseEvent, 'mousedown'], [PointerEvent, 'pointerup'], [MouseEvent, 'mouseup'], [MouseEvent, 'click']]) e.dispatchEvent(new K(t, o));
     await wait(90); }
-  mo.disconnect(); return { n, dead };
+  mo.disconnect(); return { n, dead, formular: formular.slice(0, 80) };
 }
 
 // Speicher der geprüften Seite. Ohne Inhalt ist er gesperrt wie in der Vorschau, merkt sich aber, was die Seite sichern wollte. Mit Inhalt verhält er sich wie auf dem Gerät des Nutzers.
@@ -269,7 +273,7 @@ async function run(html, signal, on = () => {}) {
     else if (dunkel.f === hell.f) add({ k: 'thema', hard: true, text: 'Die dunkle Fassung sieht genauso aus wie die helle' });
     (await js(audit, false)).filter(i => i.k === 'kontrast').forEach(i => add(Object.assign(i, { text: 'Dunkel: ' + i.text }))); await shot('dark', 'Desktop dunkel', 1280, 800);
     await open(360, 740, true, false); (await js(audit, true)).filter(i => i.k === 'breit').forEach(add);
-    await open(1280, 800, false, false, null); const r = await js(clicker, LEEREN.source, 30000); checks.klicks = r.n;
+    await open(1280, 800, false, false, null); const r = await js(clicker, LEEREN.source, 30000); checks.klicks = r.n; if (r.formular) checks.formular = r.formular;
     if (r.dead.length) add({ k: 'tot', hard: r.dead.length > 2, text: r.dead.length + ' Bedienelemente tun beim Klick nichts: ' + r.dead.slice(0, 8).map(x => '„' + x + '“').join(', ') });
     const dlg = await js('()=>window.__dlg||[]'); if (dlg.length) add({ k: 'dialog', text: 'Benutzt Browser-Dialoge (' + [...new Set(dlg)].join(', ') + ')' });
     await gespeichert();
