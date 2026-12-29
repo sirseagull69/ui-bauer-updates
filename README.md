@@ -43,6 +43,8 @@ Voraussetzung: Claude Code ist installiert und angemeldet (`claude -p "Sag Hallo
 
 **Bilder dazu:** Fotos und Logo über den Knopf, per Ziehen oder Einfügen (höchstens 8). Im Code stehen sie als `bild-1.webp`, die Daten liegen auf dem Gerät und kommen beim Anzeigen, Kopieren und Speichern hinein. Der Name muss ausgeschrieben im Code stehen: Ein zusammengesetzter Name (`bild-${n}.webp`) bliebe leer, die Prüfung meldet das als Fehler.
 
+**Echte KI-Antworten in der Vorschau:** Baut man eine Chat-App, zeigt sie zuerst Beispielantworten. Der Knopf „Echt antworten lassen“ neben dem Ergebnis verbindet sie über `antworten.js` mit dem Claude Code auf diesem PC. Die Seite kann nur Text fragen (`window.gnistaFragen`) und bekommt nur Text zurück: keine Werkzeuge, keine Dateien, kein Netz, kein Schlüssel. Grenze: 30 Antworten je Stunde, 100 in 24 Stunden, immer nur eine gleichzeitig. Gespeicherte und online gestellte Seiten zeigen weiter Beispiele.
+
 **Online stellen:** Lädt die fertige Seite zu Vercel hoch. Öffnen kann sie nur, wer bei Vercel mit deinem Konto angemeldet ist (Vercel Authentication, All Deployments). Ohne bestätigten Schutz geht nichts hoch. Den Schlüssel gibst du einmal ein, Windows verschlüsselt ihn.
 
 **Turbo:** Mit eigenem API-Schlüssel (Einstellungen, Turbo) schreibt Opus 5.5 im schnellen Modus der Claude-API, bezahlt mit API-Guthaben. Opus 5.6 hat dort noch keinen schnellen Modus. Die App zeigt die Kosten je Bau, hält bei der gewählten Grenze an und nimmt für jeden Schritt, der nicht schnell geht, das normale Claude Code. Den Schlüssel verschlüsselt Windows, die Oberfläche bekommt ihn nach dem Eintragen nie zurück.
