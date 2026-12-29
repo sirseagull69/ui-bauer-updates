@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gnista Kundenseiten</title>
+<link rel="stylesheet" href="/verwaltung.css">
+</head>
+<body>
+<main>
+  <section id="anmelden" hidden>
+    <h1><b>Kundenseiten</b></h1>
+    <form id="login">
+      <label for="key">Schlüssel für die Verwaltung</label>
+      <input id="key" type="password" autocomplete="current-password" required>
+      <button class="kn or">Anmelden</button>
+    </form>
+  </section>
+  <section id="liste" hidden>
+    <div class="kopf"><h1><b>Kundenseiten</b></h1><button class="kn or" id="neu">Neue Seite</button></div>
+    <ul id="seiten"></ul>
+    <p id="leer" hidden>Noch keine Seite. Speichere eine Website im Builder und lade die Datei hier hoch.</p>
+  </section>
+  <section id="hoch" hidden>
+    <button class="kn weg" data-zurueck>Zurück</button>
+    <h1>Neue <b>Seite</b></h1>
+    <form id="neuForm">
+      <label for="name">Kurzer Name</label>
+      <div class="adr"><input id="name" required maxlength="40" pattern="[a-z0-9]([a-z0-9\-]*[a-z0-9])?" autocapitalize="off" spellcheck="false" autocomplete="off"><span id="basis"></span></div>
+      <label for="datei">HTML-Datei aus dem Builder</label>
+      <input id="datei" type="file" accept=".html,.htm,text/html" required>
+      <button class="kn or">Hochladen</button>
+      <p class="neben">Öffentlich wird die Seite erst, wenn du sie freischaltest.</p>
+    </form>
+  </section>
+  <section id="seite" hidden>
+    <button class="kn weg" data-zurueck>Alle Seiten</button>
+    <h1><b id="sName"></b></h1>
+    <p id="sStand"></p>
+    <ul id="sPunkte"></ul>
+    <div class="reihe"><button class="kn or" id="schalten"></button><a class="kn hell" id="ansehen" target="_blank" rel="noopener">Ansehen</a></div>
+    <form id="daten">
+      <fieldset><legend>Erreichbar</legend>
+        <label for="empfaenger">Anfragen gehen an</label><input id="empfaenger" type="email" autocomplete="off">
+        <label for="domains">Eigene Domain, wenn vorhanden</label><input id="domains" autocapitalize="off" spellcheck="false" autocomplete="off" placeholder="baeckerei-beispiel.de">
+      </fieldset>
+      <fieldset id="angaben"><legend>Impressum und Datenschutz</legend></fieldset>
+      <details><summary>Eigene Texte statt der Vorlage</summary>
+        <label for="tImpressum">Impressum</label><textarea id="tImpressum" rows="6"></textarea>
+        <label for="tDatenschutz">Datenschutz</label><textarea id="tDatenschutz" rows="10"></textarea>
+      </details>
+      <button class="kn">Speichern</button>
+    </form>
+    <h2>Fassungen</h2>
+    <div class="reihe"><label class="kn hell" for="neueDatei">Neue Fassung hochladen</label><input id="neueDatei" class="weit" type="file" accept=".html,.htm,text/html"><button class="kn hell" id="alteFassung">Vorige Fassung zurückholen</button><button class="kn rot" id="loeschen">Seite löschen</button></div>
+  </section>
+</main>
+<p id="meldung" role="status"></p>
+<script src="/verwaltung.js"></script>
+</body>
+</html>

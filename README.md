@@ -37,6 +37,8 @@ Voraussetzung: Claude Code ist installiert und angemeldet (`claude -p "Sag Hallo
 
 **Haken beim Nachbessern:** Ein Ring heißt „bearbeitet“. Den Haken gibt es erst, wenn die Messung oder bei „Stark“ der zweite Blick auf die Fotos es bestätigt. Was offen bleibt, steht im Ergebnis.
 
+**Kontaktformulare** bauen Websites nach einer festen Regel (`data-kontakt`, `gnistaSenden`). Verschickt wird nur über den Kundenserver in `server/`, sonst sagt die Seite, dass es eine Vorschau ist.
+
 **Bilder dazu:** Fotos und Logo über den Knopf, per Ziehen oder Einfügen (höchstens 8). Im Code stehen sie als `bild-1.webp`, die Daten liegen auf dem Gerät und kommen beim Anzeigen, Kopieren und Speichern hinein.
 
 **Online stellen:** Lädt die fertige Seite zu Vercel hoch. Öffnen kann sie nur, wer bei Vercel mit deinem Konto angemeldet ist (Vercel Authentication, All Deployments). Ohne bestätigten Schutz geht nichts hoch. Den Schlüssel gibst du einmal ein, Windows verschlüsselt ihn.
@@ -64,3 +66,4 @@ Claude Code läuft dabei ohne persönliche Notizen (CLAUDE.md, Gedächtnis), Erw
 - `main.js` Fenster, Auto-Update
 - `runner.js` ruft Claude Code auf und liest die Antwort als Stream
 - `preload.js` Brücke zwischen Oberfläche und App
+- `server/` eigener Server für öffentliche Kundenseiten mit Kontaktformular, nicht Teil der App (siehe `server/README.md`)
