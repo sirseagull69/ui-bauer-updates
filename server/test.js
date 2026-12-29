@@ -30,6 +30,8 @@ const bis = async f => { for (let i = 0; i < 100; i++) { if (f()) return; await 
   assert.equal((await vw('PATCH', 'seiten/baecker', { online: true })).json.online, true);
   // Ausliefern
   r = await hol(A, '/'); assert.equal(r.status, 200); assert.match(r.text, /<head><script src="\/_gnista\/kontakt\.js">/); assert.match(r.text, /href="\/impressum"/); assert.match(r.kopf['content-security-policy'], /default-src 'none'/); assert.equal(r.kopf['set-cookie'], undefined);
+  assert.match(r.kopf['cache-control'], /no-transform/); assert.equal((await hol(A, '/', { kopf: { 'Accept-Encoding': 'gzip, br' } })).kopf['content-encoding'], 'gzip');
+  { const h = await hol(A, '/impressum?a=1', { kopf: { 'X-Forwarded-Proto': 'http' } }); assert.equal(h.status, 308); assert.equal(h.kopf.location, 'https://' + A + '/impressum?a=1'); assert.equal((await hol(A, '/', { kopf: { 'X-Forwarded-Proto': 'https' } })).status, 200); }
   assert.equal((await hol(A, '/', { kopf: { 'If-None-Match': r.kopf.etag } })).status, 304);
   assert.equal((await hol('muster-brot.de:443', '/')).status, 200); r = await hol('www.muster-brot.de', '/x?y=1'); assert.equal(r.status, 301); assert.equal(r.kopf.location, 'https://muster-brot.de/x?y=1');
   assert.equal((await hol('fremd.de', '/')).status, 404); assert.equal((await hol(A, '/../../geheim')).status, 404); assert.equal((await hol(A, '/api/seiten')).status, 404);
