@@ -1,0 +1,26 @@
+/* Farben und Formen aus dem Gnista Look, gleiche Namen wie in index.html des Builders */
+@font-face{font-family:"Google Sans Flex";src:url(/gsf.woff2) format("woff2");font-weight:1 1000;font-display:swap}
+:root{color-scheme:light;--text:#231512;--text-leise:#6e4a3d;--glut:#c64000;--glut-dunkel:#a93600;--grund:#fff6f0;--flaeche:#fff;--creme:#ffe8dd;--feld:#ffece4;--feld-rand:#a5705c;--gut-hell:#e0f3e8;--gut-text:#0d3b25;--pfirsich-hell:#ffe0d3;--warn-text:#6b1f00;--gefahr:#b3261e}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--grund:#17100d;--flaeche:#2c1f1a;--text:#ffeee6;--text-leise:#d6b0a0;--glut:#c94605;--glut-dunkel:#b03a00;--creme:#412f27;--feld:#3a2923;--feld-rand:#b5826e;--gut-hell:#183c2b;--gut-text:#c8eed9;--pfirsich-hell:#4c2c21;--warn-text:#ffc9b0;--gefahr:#ffa096}}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--grund);color:var(--text);font:17px/1.45 "Google Sans Flex",system-ui,sans-serif;font-variation-settings:"ROND" 100;overflow-wrap:anywhere}
+main{max-width:860px;margin:0 auto;padding:clamp(24px,6vw,72px) max(20px,3vw) 120px}
+h1{margin:14px 0 24px;font-size:clamp(40px,7vw,76px);font-weight:250;line-height:1;letter-spacing:-.05em}h1 b{font-weight:750}
+h2,legend{margin:0 0 6px;padding:0;font-size:24px;font-weight:650;letter-spacing:-.02em}h2{margin-top:44px;margin-bottom:14px}p{margin:0 0 14px}
+ul{list-style:none;margin:0;padding:0}
+button,input,textarea{font:inherit;font-variation-settings:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--text);outline-offset:3px}
+.kn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border:0;border-radius:24px;background:var(--text);color:var(--flaeche);font-size:16px;font-weight:600;text-decoration:none;cursor:pointer}
+.kn.or{background:var(--glut);color:#fff}.kn.or:hover{background:var(--glut-dunkel)}.kn.hell{background:var(--flaeche);color:var(--text)}.kn.hell:hover,.kn.weg:hover{background:var(--creme)}.kn.weg{margin-left:-18px;padding:0 18px;background:none;color:var(--text)}.kn.rot{background:none;color:var(--gefahr)}.kn.rot.sicher{background:#b3261e;color:#fff}.kn:disabled{opacity:.45;cursor:not-allowed}
+.kopf,.reihe{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.kopf{margin-bottom:24px}.kopf h1{margin:14px auto 14px 0}
+#seiten{display:grid;gap:6px}#seiten button{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 16px;width:100%;min-height:76px;padding:12px 24px;border:0;border-radius:18px;background:var(--flaeche);text-align:left;cursor:pointer}#seiten button:hover{background:var(--creme)}
+#seiten li:first-child button{border-radius:28px 28px 18px 18px}#seiten li:last-child button{border-radius:18px 18px 28px 28px}#seiten li:only-child button{border-radius:28px}
+#seiten b{display:block;font-size:20px;font-weight:620}#seiten small,.neben{color:var(--text-leise);font-size:16px}#seiten em{font-style:normal;font-weight:600;font-size:16px}#seiten em.an{color:var(--gut-text)}
+form{display:grid;gap:8px}label{margin-top:12px;font-weight:560}
+input:not([type=file]),textarea{width:100%;min-height:56px;padding:12px 20px;border:1.5px solid var(--feld-rand);border-radius:20px;background:var(--feld)}textarea{resize:vertical}
+form>.kn{justify-self:start;margin-top:16px}input[type=file]{padding:12px 0}.weit{position:absolute;opacity:0;width:1px;height:1px}.weit:focus-visible+*{outline:3px solid var(--text)}
+.adr{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.adr input{flex:1 1 200px}.adr span{font-weight:560;color:var(--text-leise)}
+#sStand{font-size:19px;color:var(--text-leise)}#sPunkte{display:grid;gap:6px;margin:0 0 20px}#sPunkte li{padding:14px 20px;border-radius:18px;background:var(--creme)}#sPunkte li.hart{background:var(--pfirsich-hell);color:var(--warn-text);font-weight:560}
+#daten{margin-top:44px;gap:28px}fieldset{display:grid;gap:8px;margin:0;padding:0;border:0}#daten>.kn{margin:0}summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:560;text-decoration:underline;text-underline-offset:4px}details label{display:block;margin-bottom:8px}
+#angaben .zwei{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px}#angaben .zwei div{display:grid;gap:8px;align-content:end}@media (max-width:620px){#angaben .zwei{grid-template-columns:1fr}}
+#meldung{position:fixed;left:50%;bottom:20px;translate:-50% 0;margin:0;width:max-content;max-width:calc(100% - 32px);padding:16px 24px;border-radius:24px;background:var(--text);color:var(--flaeche);font-weight:560}#meldung:empty{display:none}

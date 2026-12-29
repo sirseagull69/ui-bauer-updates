@@ -167,6 +167,10 @@ for (const k of ['website', 'app', 'spiel', 'design']) FREI[k] += ERKENNBAR;
 const ECHT = `
 - Name, Anschrift, Telefon, E-Mail, Inhaber, Gründungsjahr und Rechtsform stehen nur da, wenn der Auftrag sie nennt. Nennt er keinen Namen, erfinde keinen, auch nicht als Schriftzug, im Seitentitel, in der Fußzeile oder in einer Adresse mit @. Oben steht dann schlicht, was es ist und wo („Bäckerei in Ehrenfeld“). Nur wo ein Name oder eine Angabe unverzichtbar ist, etwa bei Kontakt und Impressum, steht je einmal ein Platzhalter wie [NAME], [STRASSE], [TELEFON]. Der erste Bildschirm kommt ohne Platzhalter aus.`;
 FREI.website += ECHT; ART.website += ECHT;
+// Der Kundenserver (server/) erkennt Kontaktformulare daran und verschickt sie. Ohne ihn darf keine Seite so tun, als wäre etwas gesendet.
+const FORMULAR = `
+- Ein Kontakt- oder Anfrageformular ist immer <form data-kontakt>: jedes Feld mit name und sichtbarem <label>, ein Feld type="email" für die Antwort, ein Knopf type="submit", keine Dateifelder. Höchstens vier Felder. Genau so absenden, nichts anderes erfinden: im submit-Ereignis preventDefault, Eingaben prüfen, Knopf sperren, dann const a = window.gnistaSenden ? await window.gnistaSenden(form) : { ok: false, vorschau: true }; und den Knopf wieder freigeben. Bei a.ok steht da ein kurzer Dank und das Formular wird geleert. Bei a.vorschau steht da „Das ist die Vorschau. Hier wird nichts verschickt.“ Sonst steht a.text da. Die Eingaben bleiben in beiden Fällen stehen. Die Meldung steht direkt beim Knopf in einem Element mit role="status". gnistaSenden kommt vom Server, schreib es nicht selbst. Die Seite sagt nie „gesendet“, wenn a.ok fehlt.`;
+FREI.website += FORMULAR; ART.website += FORMULAR;
 const SCHRIFTREGEL = () => `Schriften: Diese Schriften sind mitgeliefert und dürfen ohne @font-face und ohne Einbinden einfach beim Namen genannt werden, immer mit dem Ersatz dahinter:
 - ${SCHRIFT.liste()}
 Höchstens zwei davon je Seite. Die Wahl kommt aus dem Thema, nicht aus Gewohnheit. Andere Schriften nur aus Systemschrift-Stapeln.`;
