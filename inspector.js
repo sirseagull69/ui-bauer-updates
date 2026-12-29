@@ -59,10 +59,10 @@ function overlap(phone) {
   for (let n; T.length < 900 && (n = w.nextNode());) {
     const el = n.parentElement; if (!n.data.trim() || el.closest('script,style,noscript,option,textarea,select,[aria-hidden="true"]') || !vis(el) || fest(el)) continue;
     const g = document.createRange(); g.selectNodeContents(n); const size = parseFloat(getComputedStyle(el).fontSize);
-    for (const r of [...g.getClientRects()].slice(0, 6)) {
+    for (const r of [...g.getClientRects()].slice(0, 6)) { let rolle = null;
       const d = Math.max(0, (r.height - size * .72) / 2), b = { l: r.left, r: r.right, t: r.top + d, b: r.bottom - d }; // nur die Buchstaben, nicht der Zeilenabstand
-      for (let p = el; p && p !== document.body; p = p.parentElement) { const s = getComputedStyle(p); if (s.overflow !== 'visible' && s.display !== 'inline') { const q = p.getBoundingClientRect(); b.l = Math.max(b.l, q.left); b.r = Math.min(b.r, q.right); b.t = Math.max(b.t, q.top); b.b = Math.min(b.b, q.bottom); } }
-      if (b.r - b.l > 6 && b.b - b.t > 4) T.push({ el, n, b });
+      for (let p = el; p && p !== document.body; p = p.parentElement) { const s = getComputedStyle(p); if (s.overflow !== 'visible' && s.display !== 'inline') { const q = p.getBoundingClientRect(); if (/auto|scroll/.test(s.overflowY) && p.scrollHeight > p.clientHeight + 1 && (b.t < q.top || b.b > q.bottom)) rolle = p; b.l = Math.max(b.l, q.left); b.r = Math.min(b.r, q.right); b.t = Math.max(b.t, q.top); b.b = Math.min(b.b, q.bottom); } }
+      if (b.r - b.l > 6 && b.b - b.t > 4) T.push({ el, n, b, rolle });
     }
   }
   const out = new Set(), fremd = (a, b) => a !== b && !a.contains(b) && !b.contains(a);
@@ -85,7 +85,8 @@ function overlap(phone) {
   const H = innerHeight, hoch = Math.min(document.documentElement.scrollHeight, H * 6);
   for (let y = 0; y < hoch; y += H * .8) { scrollTo({ top: y, behavior: 'instant' }); const dy = scrollY - y0;
     for (const t of T) { const a = t.b.t - dy, b = t.b.b - dy; if (t.fertig || a < 2 || b > H - 2) continue; t.fertig = true; let zu = 0, alle = 0, wer = null;
-      for (const fy of [.05, .5, .95]) for (const fx of [.03, .25, .5, .75, .97]) { const e = document.elementFromPoint(t.b.l + (t.b.r - t.b.l) * fx, a + (b - a) * fy); alle++; if (!e || !fremd(e, t.el) || e.closest('svg') || fest(e)) continue;
+      for (const fy of [.05, .5, .95]) for (const fx of [.03, .25, .5, .75, .97]) { const e = document.elementFromPoint(t.b.l + (t.b.r - t.b.l) * fx, a + (b - a) * fy); alle++; if (!e || !fremd(e, t.el) || e.closest('svg') || fest(e) || t.rolle && !t.rolle.contains(e)) continue; // am Rand einer rollenden Liste angeschnitten: man rollt weiter, die Leiste daneben verdeckt nichts
+       
         for (let p = e; p && !p.contains(t.el); p = p.parentElement) { const s = getComputedStyle(p); if (Number(s.opacity) > .6 && (deckt(s.backgroundColor) || /url|gradient/.test(s.backgroundImage))) { zu++; wer = e; break; } } }
       const doppelt = zu > 1 && (wer.textContent || '').replace(/\s+/g, ' ').includes(t.n.data.trim().replace(/\s+/g, ' ')); // dieselben Wörter noch einmal deckungsgleich darüber: gewollter Farbwechsel, kein Versehen
       if (zu > 1 && zu < alle && !doppelt) out.add(kurz(t.n.data) + ' halb verdeckt' + ((wer.innerText || '').trim() ? ' von ' + kurz(wer.innerText) : '')); } }
