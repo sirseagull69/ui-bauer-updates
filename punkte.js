@@ -5,9 +5,9 @@ const WORTE = {
   treppe: 'Zeilen sind schief eingerückt', halbleer: 'Rechts bleibt zu viel leer', weg: 'Ein Link führt aus der Seite heraus', thema: 'Die dunkle Fassung stimmt noch nicht', tot: 'Ein Klick bewirkt nichts', dialog: 'Ein Browser-Fenster springt auf',
   haengt: 'Die Seite bleibt hängen', js: 'Ein Fehler im Programm der Seite', netz: 'Die Seite lädt etwas aus dem Internet', funk: 'Die Seite will ins Internet', voll: 'Der erste Bildschirm ist zu voll', rang: 'Die Hauptüberschrift ist zu klein',
   groessen: 'Zu viele verschiedene Schriftgrößen', bild: 'Dein Bild fehlt noch',
-  foto: 'Es ist kein Foto zu sehen', speicher: 'Gespeicherte Daten stören den Start', beispiele: 'Beispiele lassen sich nicht auf einmal entfernen', erfunden: 'Erfundene Angaben stehen auf der Seite'
+  foto: 'Es ist kein Foto zu sehen', angebot: 'Ausgedachtes steht auf der Seite', luecke: 'Hier fehlt ein Bild', formular: 'Das Formular tut so, als wäre etwas gesendet', neustart: 'Es fehlt ein Knopf für „Noch mal“', speicher: 'Gespeicherte Daten stören den Start', beispiele: 'Beispiele lassen sich nicht auf einmal entfernen', erfunden: 'Erfundene Angaben stehen auf der Seite'
 };
-const MIT_TEXT = /^(kontrast|klein|schnitt|tippen|ueberlappt|raus|tot|treppe)$/;
+const MIT_TEXT = /^(kontrast|klein|schnitt|tippen|ueberlappt|raus|tot|treppe|angebot|erfunden)$/;
 const knapp = (s, n) => { s = String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); return s.length <= n ? s : s.slice(0, n).replace(/\s+\S*$/, '').replace(/[,;:.]$/, '') + ' …'; };
 const zitate = t => [...String(t).matchAll(/„([^“]+)“/g)].map(m => m[1].replace(/\s*…$/, '').trim()).filter(x => x.length > 1);
 const vorn = t => (/^(Handy|Dunkel): /.exec(t) || [])[1] || '';
@@ -50,12 +50,14 @@ function mitlesen(t, html, liste) {
     const n = nr(rest.join('')); if (n || i < teile.length - 1) { const alt = dran; dran = n || []; alt.forEach(x => dran.includes(x) || gesehen.add(x)); }
   }
   if (marke && dran.length) { const o = liste[dran[0]].ort; marke = { sel: marke.sel.concat(o.sel), text: marke.text.concat(o.text) }; }
-  return { fertig, marke, neu, punkte: liste.map((p, i) => Object.assign({}, p, { z: gesehen.has(i) ? 'fertig' : dran.includes(i) ? 'dran' : 'offen' })) };
+  return { fertig, marke, neu, punkte: liste.map((p, i) => Object.assign({}, p, { z: gesehen.has(i) ? 'bearbeitet' : dran.includes(i) ? 'dran' : 'offen' })) };
 }
 // Steht die neue Fassung im Fenster, zeigt der Rundgang, was sich geändert hat
-const geaendert = (liste, neu, html) => liste.map((p, i) => { const l = ((neu || [])[i] || []).map(x => ort(html, x)); return Object.assign({}, p, { z: p.z === 'dran' ? 'fertig' : p.z, ort: { sel: [].concat(...l.map(o => o.sel)).slice(0, 4), text: [].concat(...l.map(o => o.text)).slice(0, 2) } }); });
-// Nach der neuen Prüfung zählt die Messung, nicht was Claude behauptet
-const nachgemessen = (liste, issues) => liste.map(p => Object.assign({}, p, { z: p.k ? (issues.some(i => i.k === p.k && vorn(i.text) === p.v) ? 'offen' : 'fertig') : p.z === 'offen' ? 'offen' : 'fertig' }));
+const geaendert = (liste, neu, html) => liste.map((p, i) => { const l = ((neu || [])[i] || []).map(x => ort(html, x)); return Object.assign({}, p, { z: p.z === 'dran' ? 'bearbeitet' : p.z, ort: { sel: [].concat(...l.map(o => o.sel)).slice(0, 4), text: [].concat(...l.map(o => o.text)).slice(0, 2) } }); });
+// Beim Schreiben heißt es nur „bearbeitet“. Nach der neuen Prüfung zählt die Messung, nicht was Claude behauptet
+const nachgemessen = (liste, issues) => liste.map(p => Object.assign({}, p, { z: p.k ? (issues.some(i => i.k === p.k && vorn(i.text) === p.v) ? 'offen' : 'fertig') : p.z === 'dran' ? 'bearbeitet' : p.z }));
+// Punkte ohne Messwert (k ist leer) entscheidet der zweite Blick auf die Fotos. offen: Nummern, die noch zu sehen sind
+const nachgesehen = (liste, offen) => liste.map((p, i) => (p.k ? p : Object.assign({}, p, { z: offen.includes(i) ? 'offen' : 'fertig' })));
 
 const REGEL = 'Schreib direkt vor jeden Änderungsblock eine eigene Zeile „PUNKT n“ mit der Nummer des Punkts, den er behebt, bei mehreren „PUNKT 2, 5“. Alle Blöcke zu einem Punkt stehen direkt nacheinander.';
-module.exports = { punkteVon, anzeige, mitlesen, geaendert, nachgemessen, ort, einfach, REGEL };
+module.exports = { punkteVon, anzeige, mitlesen, geaendert, nachgemessen, nachgesehen, ort, einfach, REGEL };

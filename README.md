@@ -33,7 +33,11 @@ Voraussetzung: Claude Code ist installiert und angemeldet (`claude -p "Sag Hallo
 
 **Eigene Daten in Apps:** Die Prüfung liest mit, was eine App sichern will, und startet sie damit neu: mit heilen, mit einzelnen kaputten und mit unlesbaren Daten. Startet eine App mit Beispielen, muss man sie mit einem Tipp entfernen können, und sie dürfen nicht zurückkommen.
 
-**Nichts Erfundenes auf Websites:** Name, Anschrift, Telefon und E-Mail stehen nur da, wenn der Auftrag sie nennt, sonst ein Platzhalter wie [TELEFON]. Erfundene Kontaktdaten findet die Prüfung selbst, Firmennamen nur die Bewertung bei „Stark“.
+**Nichts Erfundenes auf Websites:** Name, Anschrift, Telefon und E-Mail stehen nur da, wenn der Auftrag sie nennt, sonst ein Platzhalter wie [TELEFON]. Erfundene Kontaktdaten findet die Prüfung selbst, Firmennamen nur die Bewertung bei „Stark“. Auch das Angebot denkt sich die App nicht aus (Sorten, Gerichte, Preise, Öffnungszeiten, Zusagen): Während der Browser misst, liest Claude den Text der Seite gegen den Auftrag. Was dabei auffällt, wird nachgebessert oder steht danach unter „Noch offen“. Platzhalter, die noch echte Angaben brauchen, stehen neben der fertigen Seite.
+
+**Haken beim Nachbessern:** Ein Ring heißt „bearbeitet“. Den Haken gibt es erst, wenn die Messung oder bei „Stark“ der zweite Blick auf die Fotos es bestätigt. Was offen bleibt, steht im Ergebnis.
+
+**Kontaktformulare** bauen Websites nach einer festen Regel (`data-kontakt`, `gnistaSenden`). Verschickt wird nur über den Kundenserver in `server/`, sonst sagt die Seite, dass es eine Vorschau ist.
 
 **Bilder dazu:** Fotos und Logo über den Knopf, per Ziehen oder Einfügen (höchstens 8). Im Code stehen sie als `bild-1.webp`, die Daten liegen auf dem Gerät und kommen beim Anzeigen, Kopieren und Speichern hinein.
 
@@ -62,3 +66,4 @@ Claude Code läuft dabei ohne persönliche Notizen (CLAUDE.md, Gedächtnis), Erw
 - `main.js` Fenster, Auto-Update
 - `runner.js` ruft Claude Code auf und liest die Antwort als Stream
 - `preload.js` Brücke zwischen Oberfläche und App
+- `server/` eigener Server für öffentliche Kundenseiten mit Kontaktformular, nicht Teil der App (siehe `server/README.md`)

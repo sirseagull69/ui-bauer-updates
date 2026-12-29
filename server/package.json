@@ -1,0 +1,10 @@
+{
+  "name": "gnista-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Zeigt Kundenseiten und verschickt ihre Kontaktformulare.",
+  "main": "server.js",
+  "scripts": { "start": "node start.js", "test": "node test.js" },
+  "engines": { "node": ">=22" },
+  "dependencies": { "nodemailer": "^11.4.1" }
+}

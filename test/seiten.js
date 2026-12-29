@@ -49,3 +49,8 @@ exports.schmuckbreit = doc('.s{position:relative}.s::after{content:"";position:a
 exports.feldbreit = doc('body{padding:0}label{position:relative;display:block;text-align:center;min-height:44px}label input{position:absolute;opacity:0;width:100%;height:100%;margin:0}', '<h1>Wandton wählen</h1><label><input type="radio" name="w">Weiß</label><p>Wir streichen Wohnungen in der ganzen Stadt.</p>');
 // Farbwechsel mitten durch die Schrift: dieselben Wörter liegen deckungsgleich noch einmal darüber
 exports.farbwechsel = doc('.w{position:relative;font-size:32px}.w div{position:absolute;inset:0 50% 0 0;overflow:hidden;background:#1a3a8a;color:#fff;white-space:nowrap}', '<h1>Malerbetrieb in der Stadt</h1><div class="w"><span>Wir streichen Bremen</span><div aria-hidden="true">Wir streichen Bremen</div></div>');
+
+// Kontaktformular: Das eine dankt nach einer Sekunde, obwohl nichts verschickt wurde, das andere sagt ehrlich, dass es die Vorschau ist
+const kontakt = js => doc('label{display:block}input,textarea{font-size:16px;min-height:44px}', '<h1>Malerbetrieb in Bremen</h1><form id="f" data-kontakt><label>E-Mail <input name="mail" type="email" required></label><label>Nachricht <textarea name="text" required></textarea></label><button type="submit">Anfrage schicken</button><p id="s" role="status"></p></form>', 'f.onsubmit=async e=>{e.preventDefault();' + js + '}');
+exports.dankt = kontakt('setTimeout(()=>s.textContent="Danke, deine Anfrage ist angekommen.",900)');
+exports.ehrlich = kontakt('const a=window.gnistaSenden?await window.gnistaSenden(f):{vorschau:true};s.textContent=a.ok?"Danke!":"Das ist die Vorschau. Hier wird nichts verschickt."');
