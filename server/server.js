@@ -6,6 +6,7 @@ const WEB = f => fs.readFileSync(path.join(__dirname, 'web', f), 'utf8');
 // Seiten dürfen eigenes CSS und JavaScript, aber nichts nachladen und nur mit dem eigenen Server reden
 const CSP = "default-src 'none'; script-src 'self' 'unsafe-inline' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src data:; media-src data: blob:; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'";
 const CSP_VERWALTUNG = "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'";
+const RECHTLICH = [['IMPRESSUM', 'impressum', 'Impressum'], ['DATENSCHUTZ', 'datenschutz', 'Datenschutz']];
 
 function createServer({ ordner, basis, schluessel, transport, absender, ipKopf = 'x-forwarded-for', hosting = '', betreiberMail = '', dienste = '', jetzt = Date.now, grenzen = {} }) {
   if (!schluessel || schluessel.length < 32) throw new Error('VERWALTUNG_SCHLUESSEL fehlt oder ist kürzer als 32 Zeichen.');
@@ -33,8 +34,10 @@ function createServer({ ordner, basis, schluessel, transport, absender, ipKopf =
   function seiteFertig(s) {
     const da = fertig.get(s.name); if (da && da.stand === s.geaendert) return da;
     const roh = ablage.html(s.name), formular = hatFormular(roh); let html = roh;
+    // [IMPRESSUM] und [DATENSCHUTZ] im Fuß der Seite werden zu den echten Links
+    for (const [w, pf, t] of RECHTLICH) html = html.replace(new RegExp('(<!--[\\s\\S]*?-->|<(?:script|style|title)\\b[\\s\\S]*?</(?:script|style|title)\\s*>)|<a\\b[^>]*>\\s*\\[' + w + '\\]\\s*</a>|\\[' + w + '\\]', 'gi'), (m, lassen) => lassen || `<a href="/${pf}" style="color:inherit">${t}</a>`);
     if (formular) html = html.replace(/<head\b[^>]*>/i, m => m + '<script src="/_gnista/kontakt.js"></script>');
-    const links = [['impressum', 'Impressum'], ['datenschutz', 'Datenschutz']].filter(([p]) => !new RegExp('href\\s*=\\s*["\']?/' + p + '\\b', 'i').test(roh)).map(([p, t]) => `<a href="/${p}" style="color:inherit;display:inline-block;padding:12px 10px">${t}</a>`).join('');
+    const links = RECHTLICH.map(x => x.slice(1)).filter(([p]) => !new RegExp('href\\s*=\\s*["\']?/' + p + '\\b', 'i').test(html)).map(([p, t]) => `<a href="/${p}" style="color:inherit;display:inline-block;padding:12px 10px">${t}</a>`).join('');
     if (links) { const i = html.toLowerCase().lastIndexOf('</body>'), n = `<nav aria-label="Rechtliches" style="flex:none;grid-column:1/-1;width:100%;box-sizing:border-box;padding:10px 16px 18px;text-align:center;font-size:15px">${links}</nav>`; html = i < 0 ? html + n : html.slice(0, i) + n + html.slice(i); }
     const x = { stand: s.geaendert, html, formular, speicher: /\blocalStorage\b/.test(roh), etag: '"' + createHash('sha256').update(html).digest('base64url').slice(0, 24) + '"' };
     fertig.set(s.name, x); return x;

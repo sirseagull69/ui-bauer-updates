@@ -6,7 +6,7 @@ const hatSenden = h => /\bgnistaSenden\b/.test(h);
 
 function pruefeHtml(html) {
   const p = [], sichtbar = ohneCode(html), text = sichtbar.replace(/<[^>]+>/g, ' '), add = (hart, t) => p.push({ hart, text: t });
-  const platz = [...new Set((text.match(/\[[A-ZÄÖÜ][A-ZÄÖÜ0-9 .,\/-]+\]/g) || []))];
+  const platz = [...new Set((text.match(/\[[A-ZÄÖÜ][A-ZÄÖÜ0-9 .,\/-]+\]/g) || []).filter(x => !/^\[(IMPRESSUM|DATENSCHUTZ)\]$/.test(x)))];
   if (platz.length) add(true, 'Auf der Seite stehen noch Platzhalter: ' + platz.slice(0, 6).join(', ') + '. Trag die echten Angaben im Builder ein.');
   // Der Server lässt nichts von außen zu, solche Teile blieben leer
   const fremd = [...new Set([...sichtbar.matchAll(/<(?:script|img|iframe|video|audio|source|link)\b[^>]*?\s(?:src|href)\s*=\s*["']?\s*((?:https?:)?\/\/[^"'\s>]+)/gi)].map(m => m[1].replace(/^(?:https?:)?\/\//, '').split('/')[0]))];

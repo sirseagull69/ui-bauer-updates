@@ -66,6 +66,7 @@ const bis = async f => { for (let i = 0; i < 100; i++) { if (f()) return; await 
   assert.match((await vw('PUT', 'seiten/tot', SEITE().replace(/gnistaSenden/g, 'x'))).json.punkte.map(p => p.text).join(), /nicht mit dem Versand verbunden/);
   assert.equal((await vw('PATCH', 'seiten/tot', { domains: ['muster-brot.de'] })).status, 400, 'eine Domain gehört nur zu einer Seite');
   await vw('PATCH', 'seiten/baecker', { texte: { impressum: 'Eigener <b>Text</b>\n\nAbsatz' } }); assert.match((await hol(A, '/impressum')).text, /<p>Eigener &lt;b&gt;Text&lt;\/b&gt;<\/p><p>Absatz/);
+  r = await vw('PUT', 'seiten/baecker', SEITE('<footer>[IMPRESSUM] <a href="#">[DATENSCHUTZ]</a></footer><script>var x="[IMPRESSUM]"</script>')); assert.equal(r.status, 200); r = (await hol(A, '/')).text; assert.match(r, /<footer><a href="\/impressum"[^>]*>Impressum<\/a> <a href="\/datenschutz"[^>]*>Datenschutz<\/a><\/footer>/); assert.match(r, /var x="\[IMPRESSUM\]"/); assert.doesNotMatch(r, /aria-label="Rechtliches"/);
   // Sperren wirkt sofort, Löschen nimmt alles mit
   await vw('PATCH', 'seiten/baecker', { online: false }); assert.equal((await hol(A, '/')).status, 404); assert.equal((await hol('muster-brot.de', '/')).status, 404);
   await vw('DELETE', 'seiten/baecker'); assert.equal(fs.existsSync(path.join(ordner, 'seiten', 'baecker')), false);
