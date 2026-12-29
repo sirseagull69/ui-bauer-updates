@@ -57,8 +57,12 @@ function bildluecken(html, zahl) {
 const bildname = html => (String(html || '').match(/\bbild-(?:\$\{[^}\n]{1,60}\}|\[[^\]\n]{1,20}\][+*]?|\(?\\d[+*]?\)?|(['"`])\s*\+[^;\n]{1,60}?\+\s*['"`])\\?\.webp/) || [''])[0];
 // Ein Spiel braucht einen beschrifteten Knopf, der es neu startet
 const NEUSTART = /(noch ?mal|noch einmal|neu ?start|neu (starten|beginnen|mischen)|neues? (spiel|runde|rätsel)|neue runde|von vorn|nächste[rs]? (runde|spiel|rätsel|abend|versuch)|mischen|wieder spielen|weiterspielen|play again|restart)/i;
+// „Neue Banane“, „Frische Karten“, „Noch eine“, „Zurücksetzen“: Im Spiel beginnt so ein Knopf von vorn. Rekorde und Einstellungen nicht
+const NEUES = /(^|[\s>"„])((neue|frische|nächste|andere|weitere)[rsnm]? (?!best|rekord|höchst|highscore|punkt|farb|name|spieler|ansicht|musik|sprache)[a-zäöü]{3,}|noch (eine[nrs]?|ein)(?![a-zäöü])|wieder [a-zäöü]{3,}|erneut|wiederhol|zurücksetzen|reset|von neuem|(alles )?auf anfang)/i;
+// Oder das Wort ist ein ganz anderes, aber der Knopf ruft eine Funktion wie neu(), reset() oder frischeBanane() auf
+const RUFT = /(?:onclick\s*=\s*["']?|addEventListener\(\s*['"](?:click|pointerdown|pointerup)['"]\s*,\s*)(?:(?:async\s*)?(?:\(\s*\w*\s*\)|\w+)\s*=>\s*\{?\s*|function\s*\w*\(\s*\w*\s*\)\s*\{\s*)?(?:neu(?!zeichn|lad|berechn|mal)|frisch|reset|restart|nochmal|vonvorn|zuruecksetz)\w*/i;
 const neustart = html => { const h = String(html).replace(/<!--[\s\S]*?-->|\/\*[\s\S]*?\*\/|(?<=^|[\s;>{}])\/\/.*$/gm, ' '); // im Knopf selbst oder als Beschriftung, die ein Skript setzt
-  return (h.match(/<button\b[\s\S]{0,600}?<\/button>/gi) || []).some(b => NEUSTART.test(b)) || /<button\b|createElement\(\s*['"]button/i.test(h) && (h.match(/(?:textContent|innerText|innerHTML|ariaLabel)\s*=[^;\n]{0,200}/g) || []).some(z => NEUSTART.test(z)); };
+  return (h.match(/<button\b[\s\S]{0,600}?<\/button>/gi) || []).some(b => NEUSTART.test(b) || NEUES.test(b)) || /<button\b|createElement\(\s*['"]button/i.test(h) && (RUFT.test(h) || (h.match(/(?:textContent|innerText|innerHTML|ariaLabel)\s*=[^;\n]{0,200}/g) || []).some(z => NEUSTART.test(z))); };
 const cut = (s, n) => String(s == null ? '' : s).slice(0, n);
 const heute = () => new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 // Kürzen für die Anzeige: nach einem ganzen Satz, sonst nach einem ganzen Wort
@@ -237,13 +241,17 @@ const MODELL = { gut: 'claude-opus-5-6', schnell: 'claude-sonnet-5-6' };
 
 // „Schnell“ bessert auch kleine Mängel nach, wenn man sie beim Benutzen merkt. Reine Feinheiten (viele Schriftgrößen, fehlende Beschriftung) lohnen die halbe Minute nicht.
 const STOERT = /^(kontrast|klein|schnitt|tippen|tot|ueberlappt|raus|dialog|neustart)$/;
+// So lange darf Claude beim Nachbessern insgesamt schreiben. Danach gilt der beste Stand
+const NACHBESSERN = 5 * 60 * 1000;
 
 function createEngine({ ask, inspect, fotos, emit = () => {}, signal, enough = () => false }) {
   let quelle = null, art = 'app', stil = '', frei = false, masse = null; const regeln = () => (frei && FREI[art] ? FREI[art] : ART[art]) + (stil ? '\n\nGewünschter Stil, geht allen anderen Regeln vor und muss auf den ersten Blick zu erkennen sein: ' + stil : '') + '\n\n' + (frei ? TECH.replace(' Schriften nur aus Systemschrift-Stapeln.', '').replace('Verboten, weil', SCHRIFTREGEL() + '\nVerboten, weil') : TECH) + INHALT;
   const stop = () => { if (signal && signal.aborted) throw { message: 'Abgebrochen.', aborted: true }; };
-  const say = (stage, more) => emit(Object.assign({ stage }, more));
+  let zeiten = [], von = 0; // wie lange jeder Schritt gedauert hat
+  const SCHRITT = /^(plan|draft|check|judge|repair|edit|done)$/;
+  const say = (stage, more) => { if (SCHRITT.test(stage)) { const t = Date.now(), z = zeiten[zeiten.length - 1]; if (z) z.sek += Math.round((t - von) / 1000); von = t; if (stage !== 'done' && !(z && z.s === stage)) zeiten.push({ s: stage, sek: 0 }); } emit(Object.assign({ stage }, more)); };
   let fest = '', schnell = false; // vom Nutzer gewähltes Modell, sonst je Schritt
-  async function call(input, { bau, leicht, ...opt } = {}) { stop(); const r = await ask(Object.assign({ input, model: fest || (leicht || bau && schnell ? MODELL.schnell : MODELL.gut) }, opt)); stop(); if (r.error) throw { message: r.error }; return r.text || ''; }
+  async function call(input, { bau, leicht, bis, ...opt } = {}) { stop(); if (bis) opt.frist = Math.max(1000, bis - Date.now()); const r = await ask(Object.assign({ input, model: fest || (leicht || bau && schnell ? MODELL.schnell : MODELL.gut) }, opt)); stop(); if (r.error) throw { message: r.error }; return r.text || ''; }
 
   // Prüfen mit eingesetzten Bildern. Ein mitgegebenes Bild, das nirgends vorkommt, ist ein Mangel.
   async function look(o, html, on) {
@@ -416,7 +424,7 @@ Antworte NUR mit JSON: {"entwuerfe":[{"nr":1,${vorher && vorher.length ? '"offen
     if (/<{5,}\s*SUCHEN/.test(t)) {
       let r = applyPatches(html, t);
       if (r.missed.length) { // nur die unpassenden Stellen noch einmal holen, nicht die ganze Seite
-        const q = await call(`Diese Änderungsblöcke ließen sich nicht einsetzen, weil der Suchtext nicht genau eine Stelle trifft. Gib nur diese Blöcke noch einmal aus, mit einem Suchtext, der im Dokument unten zeichengenau genau einmal vorkommt.\n\n${r.missed.map(x => `(${x.why})\n<<<<<<< SUCHEN\n${x.find}\n=======\n${x.put}\n>>>>>>> ERSETZEN`).join('\n\n')}\n\n${PATCH.split('\nIst ein kompletter')[0]}\n\nDokument:\n${r.html}`, { effort: 'low', bau: true });
+        const q = await call(`Diese Änderungsblöcke ließen sich nicht einsetzen, weil der Suchtext nicht genau eine Stelle trifft. Gib nur diese Blöcke noch einmal aus, mit einem Suchtext, der im Dokument unten zeichengenau genau einmal vorkommt.\n\n${r.missed.map(x => `(${x.why})\n<<<<<<< SUCHEN\n${x.find}\n=======\n${x.put}\n>>>>>>> ERSETZEN`).join('\n\n')}\n\n${PATCH.split('\nIst ein kompletter')[0]}\n\nDokument:\n${r.html}`, { effort: 'low', bau: true, bis: extra.bis });
         r = applyPatches(r.html, q);
       }
       if (r.ok && isWhole(r.html)) return r.html;
@@ -436,9 +444,9 @@ Antworte NUR mit JSON: {"entwuerfe":[{"nr":1,${vorher && vorher.length ? '"offen
     // Was der Design-Direktor bemängelt hatte, gilt erst als behoben, wenn er noch einmal hingesehen hat
     gesehen: offen => say('progress', { nr, punkte: PUNKT.anzeige(stand = PUNKT.nachgesehen(stand, offen)) }) };
   }
-  async function repair(o, c, liste, p) {
+  async function repair(o, c, liste, p, bis) {
     const zu = mitansehen(c.nr, c.html, liste);
-    const html = await change(c.html, `Bessere diese Oberfläche nach. Behebe alle Punkte, behalte Stil und Funktionen. Wird es zu voll, streiche etwas, statt es kleiner zu machen. Was schon stark ist, bleibt: Hauptüberschrift, großes Bild und Grundidee nie verkleinern oder abschwächen.\nUrsprünglicher Auftrag:\n${zitat('auftrag', o.ask)}${erwartung(p)}\n${bildRegel(o)}\nDie Punkte, im Browser gemessen oder vom Design-Direktor gesehen:\n${nummeriert(liste)}`, zu.text, false, { zusatz: PUNKT.REGEL });
+    const html = await change(c.html, `Bessere diese Oberfläche nach. Behebe alle Punkte, behalte Stil und Funktionen. Wird es zu voll, streiche etwas, statt es kleiner zu machen. Was schon stark ist, bleibt: Hauptüberschrift, großes Bild und Grundidee nie verkleinern oder abschwächen.\nUrsprünglicher Auftrag:\n${zitat('auftrag', o.ask)}${erwartung(p)}\n${bildRegel(o)}\nDie Punkte, im Browser gemessen oder vom Design-Direktor gesehen:\n${nummeriert(liste)}`, zu.text, false, { zusatz: PUNKT.REGEL, bis });
     if (html === c.html) return null;
     zu.prueft(html); const report = await look(o, html, s => say('progress', Object.assign({ nr: c.nr }, s))); zu.danach(report.issues);
     return Object.assign({}, c, { html, report, flaws: [], rest: [], design: c.design, zu });
@@ -446,7 +454,7 @@ Antworte NUR mit JSON: {"entwuerfe":[{"nr":1,${vorher && vorher.length ? '"offen
   const pub = c => ({ nr: c.nr, name: c.name, html: c.html, score: total(c), why: c.why || '', checks: c.report.checks, issues: c.report.issues.map(i => i.text).concat(c.rest || []) });
 
   async function build(o) {
-    const strong = o.mode !== 'fast', count = strong ? 3 : 1; fest = o.model || ''; schnell = !strong; quelle = o.ask; alt = new Set(); gemeldet = [];
+    const strong = o.mode !== 'fast', count = strong ? 3 : 1; fest = o.model || ''; schnell = !strong; quelle = o.ask; alt = new Set(); gemeldet = []; zeiten = [];
     if (o.frei == null) o.frei = true; frei = !!o.frei; say('plan'); const p = await plan(o, count); await fotosDazu(o, p);
     say('draft', { title: p.titel, art, stil, drafts: p.richtungen.map((r, i) => ({ nr: i + 1, name: cut(r.name, 40), idea: kurz(r.idee, 170), special: kurz(r.besonders, 150), colors: [...new Set((JSON.stringify(r.farben || '').match(/#[0-9a-f]{6}\b/gi) || []).map(x => x.toLowerCase()))].slice(0, 6), state: 'baut', chars: 0 })) });
     let lastErr = null, offen = p.richtungen.length; const fertig = () => { if (!--offen) say('check'); };
@@ -471,12 +479,12 @@ Antworte NUR mit JSON: {"entwuerfe":[{"nr":1,${vorher && vorher.length ? '"offen
     cands.sort((a, b) => total(b) - total(a)); let best = cands[0];
     if (strong) say('picked', { nr: best.nr, why: best.why });
 
-    const rounds = strong ? 2 : 1; let hint = '';
-    for (let i = 0; i < rounds && !enough(); i++) {
+    const rounds = strong ? 2 : 1, bis = Date.now() + NACHBESSERN; let hint = '';
+    for (let i = 0; i < rounds && !enough() && !(i && bis - Date.now() < NACHBESSERN / 2); i++) { // eine zweite Runde nur, wenn noch genug Zeit ist
       const hard = best.report.issues.some(x => x.hard), need = strong ? (best.report.issues.length || (best.flaws || []).length) : hard || best.report.issues.some(x => STOERT.test(x.k));
       if (!need) break;
       const liste = PUNKT.punkteVon(best.report.issues, best.flaws); say('repair', { round: i + 1, issues: liste.length }); say('progress', { nr: best.nr, doing: 'Sieht sich die Stellen an', punkte: PUNKT.anzeige(liste), marke: null, neu: false });
-      let next; try { next = await repair(o, best, liste, p); } catch (e) { if (e && e.aborted) throw e; if (!enough()) hint = (e && e.message) || ''; break; } // der bisherige Stand bleibt gültig
+      let next; try { next = await repair(o, best, liste, p, bis); } catch (e) { if (e && e.aborted) throw e; if (!enough()) hint = Date.now() >= bis - 500 ? 'Nach ' + Math.round(NACHBESSERN / 6e4) + ' Minuten war Schluss, es gilt der beste Stand davor.' : (e && e.message) || ''; break; } // der bisherige Stand bleibt gültig
       if (!next || enough()) break;
       say('progress', { nr: best.nr, part: next.html });
       const alte = best.flaws || [], wort = f => (f.kurz ? f.kurz.replace(/\.$/, '') + ': ' : '') + f.text;
@@ -485,10 +493,11 @@ Antworte NUR mit JSON: {"entwuerfe":[{"nr":1,${vorher && vorher.length ? '"offen
       // Nur übernehmen, wenn es wirklich nicht schlechter wurde (kleine Schwankung in der Bewertung zählt nicht)
       if (next.report.score < best.report.score || total(next) < total(best) - 2) { best.rest = alte.slice(0, 3).map(wort); say('progress', { nr: best.nr, part: best.html, punkte: PUNKT.anzeige(liste), marke: null, neu: false, doing: 'Der Stand davor war besser' }); break; } // Der alte Stand bleibt, also auch seine Mängel
       // Eine zweite Runde kostet gut zwei Minuten: nur, wenn noch etwas Schweres offen ist oder der Entwurf schwach wirkt
-      best = next; if (next.design >= 70 && !next.report.issues.some(x => x.hard)) break;
+      const gebracht = total(next) >= total(best) + 3; best = next; if (!gebracht) break; // eine Runde ohne spürbare Wirkung wiederholt man nicht
+      if (next.design >= 70 && !next.report.issues.some(x => x.hard)) break;
     }
     cands[0] = best; say('done');
-    return { title: p.titel || '', vorgefuehrt: cut(p.vorgefuehrt, 160).trim(), art, stil, masse, must: p.pflicht || [], hint, ohneUrteil, ohneFotos: !!fotos && art === 'website' && willFotos(o.ask) && !(o.bilder || []).length, best: pub(best), others: cands.slice(1).map(pub) };
+    return { zeiten, title: p.titel || '', vorgefuehrt: cut(p.vorgefuehrt, 160).trim(), art, stil, masse, must: p.pflicht || [], hint, ohneUrteil, ohneFotos: !!fotos && art === 'website' && willFotos(o.ask) && !(o.bilder || []).length, best: pub(best), others: cands.slice(1).map(pub) };
   }
 
   async function edit(o) {

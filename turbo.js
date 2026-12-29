@@ -70,6 +70,7 @@ function createTurbo({ laden: lesen, sichern, fetch, still = STILL, anlauf = ANL
     const start = o => {
       const ac = new AbortController(); let anders = null;
       const normal = () => { melden({ usd, grund }); anders = ersatz(o); return anders.promise; };
+      const ablauf = o.frist && setTimeout(() => { ac.abort(); if (anders) anders.kill(); }, o.frist);
       const promise = (async () => {
         const s = laden();
         if (!aus && !(s && s.key)) { aus = true; grund = 'Es ist kein API-Schlüssel gespeichert.'; }
@@ -81,9 +82,9 @@ function createTurbo({ laden: lesen, sichern, fetch, still = STILL, anlauf = ANL
         } catch (e) {
           if (ac.signal.aborted) return { error: 'Abgebrochen.', aborted: true };
           const d = e && e.klar ? { text: e.message } : deuten(sdk(), e); grund = d.text; if (d.aus) aus = true;
-          return normal();
+          return await normal();
         }
-      })();
+      })().finally(() => clearTimeout(ablauf));
       return { promise, kill: () => { ac.abort(); if (anders) anders.kill(); } };
     };
     return { start, kosten: () => usd, grund: () => grund };

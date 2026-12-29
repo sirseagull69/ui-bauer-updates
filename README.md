@@ -19,7 +19,7 @@ Voraussetzung: Claude Code ist installiert und angemeldet (`claude -p "Sag Hallo
 2. Drei Entwürfe gleichzeitig bauen
 3. Jeden Entwurf unsichtbar im echten Browser öffnen: Desktop, Handy, Dunkel, alle Bedienelemente anklicken, Fehler, Kontrast und Überlauf messen
 4. Claude vergleicht die Bildschirmfotos und wählt den besten
-5. Nachbessern: eine Runde, eine zweite nur, wenn noch etwas Schweres offen ist. „Schnell“ bessert höchstens einmal nach, und nur, was beim Benutzen stört. Übernommen wird nur, was nicht schlechter ist
+5. Nachbessern: eine Runde, eine zweite nur, wenn noch etwas Schweres offen ist. „Schnell“ bessert höchstens einmal nach, und nur, was beim Benutzen stört. Übernommen wird nur, was nicht schlechter ist. Claude schreibt dabei höchstens fünf Minuten, und eine Runde ohne spürbare Wirkung wird nicht wiederholt
 
 „Stark“ braucht etwa 6 bis 9 Claude-Anfragen, „Schnell“ 2 bis 3. Steht das Modell auf „Automatisch“, arbeitet überall Opus, nur bei „Schnell“ baut und bessert Sonnet. Ein selbst gewähltes Modell gilt für alles. Danach ändert jede weitere Eingabe die offene Oberfläche. „Speichern“ legt sie als HTML-Datei ab.
 
@@ -38,6 +38,8 @@ Voraussetzung: Claude Code ist installiert und angemeldet (`claude -p "Sag Hallo
 **Nichts Erfundenes auf Websites:** Name, Anschrift, Telefon und E-Mail stehen nur da, wenn der Auftrag sie nennt, sonst ein Platzhalter wie [TELEFON]. Erfundene Kontaktdaten findet die Prüfung selbst, Firmennamen nur die Bewertung bei „Stark“. Auch das Angebot denkt sich die App nicht aus (Sorten, Gerichte, Preise, Öffnungszeiten, Zusagen): Während der Browser misst, liest Claude den Text der Seite gegen den Auftrag. Was dabei auffällt, wird nachgebessert oder steht danach unter „Noch offen“. Platzhalter, die noch echte Angaben brauchen, stehen neben der fertigen Seite.
 
 **Haken beim Nachbessern:** Ein Ring heißt „bearbeitet“. Den Haken gibt es erst, wenn die Messung oder bei „Stark“ der zweite Blick auf die Fotos es bestätigt. Was offen bleibt, steht im Ergebnis.
+
+**Gezeichnetes auf den Prüffotos:** Das Prüffenster bekommt genau die Größe des Fotos, verkleinert wird erst danach. Zeichnet Chromium das Foto in anderer Größe als das Fenster, fehlen mit Grafikkarte alle stillstehenden Zeichenflächen (canvas), und Claude bessert Dinge nach, die da sind. Füllt eine Zeichenfläche den Bildschirm, wartet die Prüfung, bis darauf etwas zu sehen ist.
 
 **Kontaktformulare** bauen Websites nach einer festen Regel (`data-kontakt`, `gnistaSenden`). Verschickt wird nur über den Kundenserver in `server/`, sonst sagt die Seite, dass es eine Vorschau ist.
 
@@ -62,6 +64,7 @@ Claude Code läuft dabei ohne persönliche Notizen (CLAUDE.md, Gedächtnis), Erw
 - `styles.js` feste Stilrichtungen
 - `schriften.js` mitgelieferte Schriften und ihr Einbetten
 - `test/vergleich.js` baut Aufträge mit echtem Claude nach alten und neuen Regeln (von Hand, kostet Kontingent)
+- `test/echt.js` baut Aufträge mit echtem Claude Code und misst jeden Schritt, `test/fotos.js` prüft fertige Seiten und legt die Prüffotos ab (beide von Hand)
 - `test/messen.js` misst Zeit, Tokens und Kosten echter Bauten mit Turbo (von Hand, kostet API-Guthaben)
 - `schutz.js` sperrt das Netz für die Vorschau und hält das Fenster bei der eigenen Oberfläche
 - `index.html` Oberfläche (dieselbe Datei läuft auch als Artifact in Claude)

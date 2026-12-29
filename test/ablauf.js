@@ -41,6 +41,7 @@ const J = (...p) => JSON.stringify({ entwuerfe: p.map(([nr, punkte, fehler]) => 
     // Kommt Claude Code nicht durch, sieht man das genau einmal ab dem dritten Versuch. Danach verschwindet der Hinweis wieder, auch wenn es ganz scheitert
     const warten = async art => { process.env.SCHEIN = art; const w = [], r = await runClaude({ input: 'x', cwd: __dirname, onWarten: g => w.push(g) }).promise; return { w, r }; };
     let y = await warten('warten'); assert.ok(!y.r.error, y.r.error); assert.deepEqual(y.w, ['last', '']); y = await warten('weg'); assert.match(y.r.error, /Keine Verbindung/); assert.deepEqual(y.w, ['netz', '']); assert.deepEqual((await warten('gut')).w, []);
+    process.env.SCHEIN = 'gut'; assert.match((await runClaude({ input: 'x', cwd: __dirname, frist: 5 }).promise).error, /zu lange gedauert/);
     process.env.PATH = alt; delete process.env.SCHEIN; }
   // Eingabe steht abgegrenzt im Auftrag und kann die Marke nicht schließen; Code, der ins Netz will, ist ein schwerer Mangel
   { const { funk, SYSTEM } = require('../engine'), txt = []; assert.match(SYSTEM, /<auftrag>/);
@@ -138,7 +139,9 @@ const J = (...p) => JSON.stringify({ entwuerfe: p.map(([nr, punkte, fehler]) => 
   // Angekündigte oder fehlende Bilder und Spiele ohne Neustart-Knopf
   { const { bildname: b } = require('../engine'); for (const x of ['`bild-${n}.webp`', "'bild-' + (i + 1) + '.webp'", '/^bild-[123]\\.webp$/', '/bild-(\\d+)\\.webp/']) assert.ok(b(x), x); for (const x of ["['bild-1.webp','bild-2.webp']", '<div class="bild-gross" id="bild-${i}"><img src="bild-1.webp">']) assert.equal(b(x), '', x); }
   { const { bildluecken: b, neustart: n } = require('../engine'); assert.deepEqual(b('<p>[FOTO: Werkstatt]</p><img src="bild-2.webp"><img src="bild-1.webp"><p>[TELEFON]</p>', 1), ['[FOTO: Werkstatt]', 'bild-2.webp']); assert.deepEqual(b('<img src="bild-1.webp">', 1), []);
-    assert.ok(n('<button id="r">Noch mal</button>')); assert.ok(n('<script>const b=document.createElement("button");b.textContent="Neues Spiel"</script>')); assert.ok(!n('<button>Pause</button><script>// Neustart\nx()</script>')); assert.ok(!n('<p>Tippen für Neustart</p>')); }
+    assert.ok(n('<button id="r">Noch mal</button>')); assert.ok(n('<script>const b=document.createElement("button");b.textContent="Neues Spiel"</script>')); assert.ok(!n('<button>Pause</button><script>// Neustart\nx()</script>')); assert.ok(!n('<p>Tippen für Neustart</p>')); assert.ok(n('<button id="n"><span>Neue Banane</span></button>')); assert.ok(!n('<button>Neue Farbe</button>')); assert.ok(!n('<p>Neue Bestzeit</p><button>Pause</button>'));
+    for (const t of ['Frische Banane', 'Nächstes Labyrinth', 'Noch eine', 'Wieder ganz machen', 'Zurücksetzen', 'Andere Karten']) assert.ok(n('<button>' + t + '</button>'), t); for (const t of ['Andere Farbe', 'Neuer Name', 'Nächste Ansicht', 'Ton an']) assert.ok(!n('<button>' + t + '</button>'), t);
+    assert.ok(n('<button id="k">Banane her</button><script>k.addEventListener("click", () => frischeBanane())</script>')); assert.ok(n('<button id="k">Her damit</button><script>k.onclick=neu</script>')); assert.ok(!n('<button id="k">Ton</button><script>k.onclick=()=>{ton=!ton};addEventListener("resize",neu)</script>')); }
   // Nachbessern in „Stark“: Der zweite Blick entscheidet, was behoben ist. Offenes und Verworfenes steht im Ergebnis
   { const lauf = async zweite => { const ev = []; let n = 0; const e = createEngine({ emit: m => ev.push(m), inspect: async () => rep(100), ask: async o => { const k = kind(o.input); if (k === 'repair') o.onText('PUNKT 1, 2\n<<<<<<< SUCHEN\n<p>a</p>\n=======\n<p>b</p>\n>>>>>>> ERSETZEN'); if (k === 'judge' && n++) assert.match(o.input, /1\. Foto fehlt\n2\. Schrift zu blass/); return { text: k === 'plan' ? PLAN(3) : k === 'judge' ? n === 1 ? J([1, 80, [{ kurz: 'Kein Bild', text: 'Foto fehlt' }, 'Schrift zu blass']], [2, 10], [3, 10]) : zweite : k === 'draft' ? H('a') : 'PUNKT 1, 2\n<<<<<<< SUCHEN\n<p>a</p>\n=======\n<p>b</p>\n>>>>>>> ERSETZEN' }; } });
       const r = await e.build({ ask: 'x' }); return [r.best.html === H('b'), r.best.issues, ev.filter(m => m.punkte).pop().punkte.map(p => p.z).join()]; };
@@ -146,5 +149,11 @@ const J = (...p) => JSON.stringify({ entwuerfe: p.map(([nr, punkte, fehler]) => 
     assert.deepEqual(await lauf('{"entwuerfe":[{"nr":1,"offen":[],"punkte":85,"fehler":[]}]}'), [true, [], 'fertig,fertig']);
     assert.deepEqual((await lauf('{"entwuerfe":[{"nr":1,"offen":[],"punkte":40,"fehler":[]}]}')), [false, ['Kein Bild: Foto fehlt', 'Schrift zu blass'], 'offen,offen'], 'verworfen: kein Haken bleibt stehen');
     assert.deepEqual(await lauf('kaputt'), [true, [], 'bearbeitet,bearbeitet']); }
+  // Nachbessern ohne spürbare Wirkung wird nicht wiederholt, mit Wirkung schon. Nach der Frist gilt der beste Stand. Die Dauer je Schritt kommt mit
+  { const lauf = async (nach, spaet) => { let n = 0, runden = 0, u = 0; const echt = Date.now, fristen = [];
+      const e = createEngine({ inspect: async () => rep(100), ask: async o => { const k = kind(o.input); if (k === 'repair') { fristen.push(o.frist); if (spaet) { Date.now = () => echt() + 5 * 60 * 1000; return { error: 'Dieser Schritt hat zu lange gedauert.' }; } runden++; return { text: '<<<<<<< SUCHEN\n<p>' + (runden === 1 ? 'a' : 'b1') + '</p>\n=======\n<p>b' + runden + '</p>\n>>>>>>> ERSETZEN' }; }
+        return { text: k === 'plan' ? PLAN(1) : k === 'draft' ? H('a') : JSON.stringify({ entwuerfe: [{ nr: 1, offen: [], punkte: u++ ? nach : 40, fehler: [{ kurz: 'Banane fehlt', text: 'm' }] }] }) }; } });
+      try { return { r: await e.build({ ask: 'x' }), runden, fristen }; } finally { Date.now = echt; } };
+    assert.equal((await lauf(41)).runden, 1); assert.equal((await lauf(60)).runden, 2); const x = await lauf(60, true); assert.equal(x.r.best.html, H('a')); assert.match(x.r.hint, /Nach 5 Minuten/); assert.ok(x.fristen[0] > 290000 && x.fristen[0] <= 300000); assert.deepEqual(x.r.zeiten.map(z => z.s), ['plan', 'draft', 'check', 'judge', 'repair']); }
   console.log('Ablauf ok');
 })().catch(e => { console.error(e); process.exit(1); });
