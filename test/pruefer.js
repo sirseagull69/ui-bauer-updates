@@ -3,7 +3,7 @@ const { app, nativeImage } = require('electron'), { inspect } = require('../insp
 app.on('window-all-closed', () => {});
 app.whenReady().then(async () => {
   let bad = 0; const ok = (n, v) => { console.log((v ? 'ok   ' : 'FEHLT ') + n); if (!v) bad++; };
-  for (const k of process.env.NUR ? process.env.NUR.split(',') : ['gut', 'neubau', 'dicht', 'schlecht', 'ueberlappt', 'formular', 'gequetscht', 'halb', 'kurzzeilen', 'stur', 'feld', 'treppe', 'mittig', 'lang', 'merker', 'probe', 'bruechig', 'zurueck', 'unlesbar', 'textbreit', 'schmuckbreit', 'feldbreit', 'farbwechsel', 'dankt', 'ehrlich', 'haengt']) {
+  for (const k of process.env.NUR ? process.env.NUR.split(',') : ['gut', 'neubau', 'dicht', 'schlecht', 'ueberlappt', 'formular', 'gequetscht', 'halb', 'kurzzeilen', 'stur', 'feld', 'treppe', 'mittig', 'lang', 'merker', 'probe', 'bruechig', 'zurueck', 'unlesbar', 'textbreit', 'schmuckbreit', 'feldbreit', 'farbwechsel', 'rollt', 'dankt', 'ehrlich', 'haengt']) {
     const t = Date.now(), r = await inspect(S[k]); console.log('\n' + k, r.score, JSON.stringify(r.checks), (Date.now() - t) + 'ms'); r.issues.forEach(i => console.log('   ', i.hard ? '!' : '-', i.text));
     if (process.env.SHOTS) r.shots.forEach(s => fs.writeFileSync(process.env.SHOTS + '/' + k + '-' + s.kind + '.jpg', Buffer.from(s.data, 'base64')));
     const has = x => r.issues.some(i => i.k === x);
@@ -32,6 +32,7 @@ app.whenReady().then(async () => {
     if (k === 'textbreit') ok('nennt den Text, der hinausläuft', r.issues.some(i => i.k === 'breit' && /<h1>.*Text läuft hinaus/.test(i.text)));
     if (k === 'schmuckbreit') ok('nennt das Element mit dem Schmuck', r.issues.some(i => i.k === 'breit' && /<p class=s>.*::after/.test(i.text)));
     if (k === 'feldbreit') ok('nennt das unsichtbare Feld', r.issues.some(i => i.k === 'breit' && /<input>.*left:0/.test(i.text)));
+    if (k === 'rollt') ok('Angeschnittene Zeile einer rollenden Liste ist kein Mangel', !has('ueberlappt'));
     if (k === 'farbwechsel') ok('Farbwechsel in der Schrift ist kein Mangel', !has('ueberlappt'));
     if (k === 'dankt') ok('falscher Dank fällt auf', /angekommen/.test(r.checks.formular || ''));
     if (k === 'ehrlich') ok('ehrliches Formular ist in Ordnung', !r.checks.formular && !r.issues.length);
