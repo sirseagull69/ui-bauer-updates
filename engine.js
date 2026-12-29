@@ -57,10 +57,12 @@ function bildluecken(html, zahl) {
 const bildname = html => (String(html || '').match(/\bbild-(?:\$\{[^}\n]{1,60}\}|\[[^\]\n]{1,20}\][+*]?|\(?\\d[+*]?\)?|(['"`])\s*\+[^;\n]{1,60}?\+\s*['"`])\\?\.webp/) || [''])[0];
 // Ein Spiel braucht einen beschrifteten Knopf, der es neu startet
 const NEUSTART = /(noch ?mal|noch einmal|neu ?start|neu (starten|beginnen|mischen)|neues? (spiel|runde|rätsel)|neue runde|von vorn|nächste[rs]? (runde|spiel|rätsel|abend|versuch)|mischen|wieder spielen|weiterspielen|play again|restart)/i;
-// „Neue Banane“, „Neues Labyrinth“: Im Spiel beginnt so ein Knopf von vorn. Rekorde nicht
-const NEUES = /(^|[\s>"„])neue[rsn]? (?!best|rekord|höchst|highscore|punkt|farb|name|spieler)[a-zäöü]{3,}/i;
+// „Neue Banane“, „Frische Karten“, „Noch eine“, „Zurücksetzen“: Im Spiel beginnt so ein Knopf von vorn. Rekorde und Einstellungen nicht
+const NEUES = /(^|[\s>"„])((neue|frische|nächste|andere|weitere)[rsnm]? (?!best|rekord|höchst|highscore|punkt|farb|name|spieler|ansicht|musik|sprache)[a-zäöü]{3,}|noch (eine[nrs]?|ein)(?![a-zäöü])|wieder [a-zäöü]{3,}|erneut|wiederhol|zurücksetzen|reset|von neuem|(alles )?auf anfang)/i;
+// Oder das Wort ist ein ganz anderes, aber der Knopf ruft eine Funktion wie neu(), reset() oder frischeBanane() auf
+const RUFT = /(?:onclick\s*=\s*["']?|addEventListener\(\s*['"](?:click|pointerdown|pointerup)['"]\s*,\s*)(?:(?:async\s*)?(?:\(\s*\w*\s*\)|\w+)\s*=>\s*\{?\s*|function\s*\w*\(\s*\w*\s*\)\s*\{\s*)?(?:neu(?!zeichn|lad|berechn|mal)|frisch|reset|restart|nochmal|vonvorn|zuruecksetz)\w*/i;
 const neustart = html => { const h = String(html).replace(/<!--[\s\S]*?-->|\/\*[\s\S]*?\*\/|(?<=^|[\s;>{}])\/\/.*$/gm, ' '); // im Knopf selbst oder als Beschriftung, die ein Skript setzt
-  return (h.match(/<button\b[\s\S]{0,600}?<\/button>/gi) || []).some(b => NEUSTART.test(b) || NEUES.test(b)) || /<button\b|createElement\(\s*['"]button/i.test(h) && (h.match(/(?:textContent|innerText|innerHTML|ariaLabel)\s*=[^;\n]{0,200}/g) || []).some(z => NEUSTART.test(z)); };
+  return (h.match(/<button\b[\s\S]{0,600}?<\/button>/gi) || []).some(b => NEUSTART.test(b) || NEUES.test(b)) || /<button\b|createElement\(\s*['"]button/i.test(h) && (RUFT.test(h) || (h.match(/(?:textContent|innerText|innerHTML|ariaLabel)\s*=[^;\n]{0,200}/g) || []).some(z => NEUSTART.test(z))); };
 const cut = (s, n) => String(s == null ? '' : s).slice(0, n);
 const heute = () => new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 // Kürzen für die Anzeige: nach einem ganzen Satz, sonst nach einem ganzen Wort

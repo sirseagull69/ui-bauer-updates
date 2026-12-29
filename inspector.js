@@ -36,7 +36,7 @@ function audit(phone) {
     const a = lum(over(rgba(s.color), bg)), b = lum(bg), k = (Math.max(a, b) + .05) / (Math.min(a, b) + .05), big = size >= 24 || (size >= 18.66 && Number(s.fontWeight) >= 700);
     if (k < (big ? 3 : 4.5) - .05) low.push(name(el) + ' ' + k.toFixed(1) + ':1');
   }
-  if (chars < 20) out.push({ k: 'leer', hard: true, text: 'Seite zeigt fast keinen Text' });
+  if (chars < 20) out.push({ k: 'leer', hard: true, text: 'Seite zeigt fast nichts, weder Text noch Bild' });
   if (low.length) out.push({ k: 'kontrast', hard: low.length > 3, text: 'Zu wenig Kontrast (' + low.length + ' Stellen): ' + low.slice(0, 5).join(', ') });
   if (small.length) out.push({ k: 'klein', text: 'Schrift unter 11px (' + small.length + ' Stellen): ' + small.slice(0, 4).join(', ') });
   if (chars > 200 && tiny / chars > .3) out.push({ k: 'dicht', text: Math.round(tiny / chars * 100) + '% des Textes ist kleiner als 14px. Größer setzen und dafür Nebensächliches weglassen' });
@@ -203,6 +203,14 @@ function gezeichnet() {
 // Einmalige Übergänge sofort zu Ende bringen, damit kein Foto halb eingeblendete Inhalte zeigt. Endlose laufen weiter.
 function ausklingen() { document.getAnimations().forEach(a => { try { a.finish(); } catch (e) {} }); }
 
+// Zeigt das Foto etwas außer Hintergrund? Ein Spiel kann fast ohne Wörter auskommen. Es zählt, was sich deutlich vom Grund abhebt und Kanten hat, ein Farbverlauf allein ist nichts
+function etwasZuSehen(bild) {
+  const k = bild.resize({ width: 160, quality: 'good' }), { width: W, height: H } = k.getSize(), d = k.toBitmap(), zahl = new Map(), ab = (i, j) => Math.abs(d[i] - d[j]) + Math.abs(d[i + 1] - d[j + 1]) + Math.abs(d[i + 2] - d[j + 2]); let grund = 0, meist = 0, anders = 0, kanten = 0;
+  for (let i = 0; i < W * H * 4; i += 4) { const f = (d[i] >> 4) << 8 | (d[i + 1] >> 4) << 4 | d[i + 2] >> 4, n = (zahl.get(f) || 0) + 1; zahl.set(f, n); if (n > meist) { meist = n; grund = i; } }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4; if (ab(i, grund) > 60) anders++; if (x && ab(i, i - 4) > 45 || y && ab(i, i - W * 4) > 45) kanten++; }
+  return anders / (W * H) > .03 && kanten > 40;
+}
+
 // Wie voll ist der erste Bildschirm?
 function dichte() {
   const vis = el => !el.checkVisibility || el.checkVisibility({ opacityProperty: true, visibilityProperty: true }), g = new Set(); let woerter = 0;
@@ -252,14 +260,16 @@ async function run(html, signal, on = () => {}) {
       checks.groessen++;
     };
     // Ein Foto je Bildschirm. Ein einziges hohes Foto würde feste Leisten mitten in den Inhalt zeichnen.
-    const shot = async (kind, label, W, H) => {
-      // Genau das Fenster aufnehmen, ohne Ausschnitt und ohne Skala, und erst danach verkleinern. Muss Chromium für das Foto eine andere Größe zeichnen als das Fenster hat,
-      // fehlen mit Grafikkarte alle Zeichenflächen (canvas), die gerade stillstehen. Unter Linux ohne Grafikkarte fällt das nicht auf, unter Windows auf GitHub schon (Seite „gemalt“ in test/pruefer.js)
-      const nimm = async () => nativeImage.createFromBuffer(Buffer.from((await cdp('Page.captureScreenshot', { format: 'png', optimizeForSpeed: true })).data, 'base64'));
+    // Genau das Fenster aufnehmen, ohne Ausschnitt und ohne Skala, und erst danach verkleinern. Muss Chromium für das Foto eine andere Größe zeichnen als das Fenster hat,
+    // fehlen mit Grafikkarte alle Zeichenflächen (canvas), die gerade stillstehen. Unter Linux ohne Grafikkarte fällt das nicht auf, unter Windows auf GitHub schon (Seite „gemalt“ in test/pruefer.js)
+    const nimm = async () => nativeImage.createFromBuffer(Buffer.from((await cdp('Page.captureScreenshot', { format: 'png', optimizeForSpeed: true })).data, 'base64'));
+    // wenig: Die Seite hat fast keinen Text. Dann entscheidet das erste Foto, ob sie wirklich leer ist
+    const shot = async (kind, label, W, H, wenig) => {
       const foto = async (name, klein) => {
         let bild = await nimm();
         // Gezeichnetes darf sich Zeit lassen (Bilder berechnen, Modelle aufbauen): warten, bis etwas zu sehen ist und stillsteht. Bewegt es sich dauernd, reicht ein kurzer Moment
         if (await js(gezeichnet) !== null) for (let t = Date.now(), alt = null; ;) { const da = await js(gezeichnet), jetzt = bild.toBitmap(), z = Date.now() - t; if (z > (checks.leereFlaeche ? 600 : 5000) || da && z > 600 && (z > 1200 || alt && alt.equals(jetzt))) { if (!da) checks.leereFlaeche = true; break; } alt = jetzt; await new Promise(r => setTimeout(r, 250)); bild = await nimm(); }
+        if (wenig && !klein && !etwasZuSehen(bild)) add(wenig);
         const s = (W > 1000 ? .8 : 1) * (klein ? .7 : 1), data = (s < 1 ? bild.resize({ width: Math.round(bild.getSize().width * s), quality: 'best' }) : bild).toJPEG(76).toString('base64');
         shots.push({ kind, label: name, data }); checks.bilder++; return data; };
       on({ shot: await foto(label), shotKind: kind, doing: label + ' angesehen' });
@@ -276,7 +286,8 @@ async function run(html, signal, on = () => {}) {
       const jeder = f => Object.fromEntries(Object.entries(sp.lang).map(([k, v]) => [k, f(v)])), vorher = new Set(errs), start = async inhalt => {
         const da = new Set(errs); first = true; let hing = false; try { await limit(c.loadURL(page(false, inhalt)), 6000); } catch (e) { hing = true; } first = false; if (hing) return 'reagiert nicht mehr';
         await new Promise(r => setTimeout(r, 250)); const t = await js('()=>document.body.innerText'), f = [...errs].filter(x => !da.has(x)); f.forEach(x => errs.delete(x));
-        const wort = t.match(/\b(undefined|NaN|Invalid Date)\b|\[object Object\]/); return f[0] || (t.trim().length < 20 ? 'Seite bleibt leer' : wort ? 'zeigt „' + wort[0] + '“' : ''); };
+        const wort = t.match(/\b(undefined|NaN|Invalid Date)\b|\[object Object\]/); let leer = t.trim().length < 20; for (let i = 0; leer && i < 12; i++) { if (i) await new Promise(r => setTimeout(r, 250)); leer = !etwasZuSehen(await nimm()); }
+        return f[0] || (leer ? 'Seite bleibt leer' : wort ? 'zeigt „' + wort[0] + '“' : ''); };
       on({ doing: 'Prüft gespeicherte Daten' });
       const heil = await start(sp.lang); if (heil) add({ k: 'speicher', hard: true, text: 'Mit den eigenen gespeicherten Daten startet die Seite nicht richtig: ' + heil });
       else if (listen(Object.values(sp.erst).map(lies)).reduce((n, l) => n + l.length, 0) >= 3 && await js('()=>!!document.querySelector("form,textarea,input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden])")')) { // schon beim ersten Sichern lagen Einträge drin: Beispiele
@@ -291,8 +302,9 @@ async function run(html, signal, on = () => {}) {
       if (f2) add({ k: 'speicher', hard: true, text: 'Unlesbare gespeicherte Daten stören den Start: ' + f2 + '. Dann mit dem Anfangszustand beginnen' });
     };
     const farben = () => { const h = document.documentElement; return { thema: h.getAttribute('data-theme'), f: [h, ...document.body.querySelectorAll('*'), document.body].slice(0, 400).map(e => { const s = getComputedStyle(e); return s.color + s.backgroundColor; }).join() }; };
-    await open(1280, 800, false, false); checks.dichte = await js(dichte); (await js(audit, false)).forEach(add); (await js(overlap)).forEach(add); await shot('desktop', 'Desktop hell', 1280, 800); const hell = await js(farben);
-    await open(390, 844, true, false); (await js(audit, true)).forEach(i => add(Object.assign(i, { text: 'Handy: ' + i.text }))); (await js(overlap, true)).forEach(i => add(Object.assign(i, { text: 'Handy: ' + i.text }))); await shot('phone', 'Handy hell', 390, 844);
+    await open(1280, 800, false, false); checks.dichte = await js(dichte); const pruef = async (phone, vor) => { const l = (await js(audit, phone)).map(i => Object.assign(i, { text: vor + i.text })); l.filter(i => i.k !== 'leer').forEach(add); return l.find(i => i.k === 'leer'); };
+    let wenig = await pruef(false, ''); (await js(overlap)).forEach(add); await shot('desktop', 'Desktop hell', 1280, 800, wenig); const hell = await js(farben);
+    await open(390, 844, true, false); wenig = await pruef(true, 'Handy: '); (await js(overlap, true)).forEach(i => add(Object.assign(i, { text: 'Handy: ' + i.text }))); await shot('phone', 'Handy hell', 390, 844, wenig);
     await open(1280, 800, false, true); const dunkel = await js(farben);
     if (dunkel.thema !== 'dark') add({ k: 'thema', hard: true, text: 'Die Seite stellt data-theme beim Laden selbst auf „' + dunkel.thema + '“. Den Wert am html-Element nur lesen, erst der eigene Umschalter ändert ihn' });
     else if (dunkel.f === hell.f) add({ k: 'thema', hard: true, text: 'Die dunkle Fassung sieht genauso aus wie die helle' });
