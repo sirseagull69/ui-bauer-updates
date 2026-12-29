@@ -136,7 +136,7 @@ const J = (...p) => JSON.stringify({ entwuerfe: p.map(([nr, punkte, fehler]) => 
       const r = await e.build({ ask: 'x' }); return [r.best.html === H('b'), r.best.issues, ev.filter(m => m.punkte).pop().punkte.map(p => p.z).join()]; };
     assert.deepEqual(await lauf('{"entwuerfe":[{"nr":1,"offen":[1],"punkte":85,"fehler":[]}]}'), [true, ['Kein Bild: Foto fehlt'], 'offen,fertig']);
     assert.deepEqual(await lauf('{"entwuerfe":[{"nr":1,"offen":[],"punkte":85,"fehler":[]}]}'), [true, [], 'fertig,fertig']);
-    assert.deepEqual((await lauf('{"entwuerfe":[{"nr":1,"offen":[],"punkte":40,"fehler":[]}]}')).slice(0, 2), [false, ['Kein Bild: Foto fehlt', 'Schrift zu blass']]);
+    assert.deepEqual((await lauf('{"entwuerfe":[{"nr":1,"offen":[],"punkte":40,"fehler":[]}]}')), [false, ['Kein Bild: Foto fehlt', 'Schrift zu blass'], 'offen,offen'], 'verworfen: kein Haken bleibt stehen');
     assert.deepEqual(await lauf('kaputt'), [true, [], 'bearbeitet,bearbeitet']); }
   console.log('Ablauf ok');
 })().catch(e => { console.error(e); process.exit(1); });

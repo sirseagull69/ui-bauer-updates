@@ -448,7 +448,7 @@ Antworte NUR mit JSON: {"entwuerfe":[{"nr":1,${vorher && vorher.length ? '"offen
       if (strong) { const sicht = alte.map(f => ({ voll: f.text })); try { await judge(o, p, [next], sicht); } catch (e) { if (e && e.aborted) throw e; } if (!next.seen) next.design = best.design;
         if (next.offen) { const erst = best.report.issues.length; next.zu.gesehen(next.offen.map(x => x + erst)); next.rest = next.offen.map(x => wort(alte[x])); } }
       // Nur übernehmen, wenn es wirklich nicht schlechter wurde (kleine Schwankung in der Bewertung zählt nicht)
-      if (next.report.score < best.report.score || total(next) < total(best) - 2) { best.rest = alte.slice(0, 3).map(wort); break; } // Der alte Stand bleibt, also auch seine Mängel
+      if (next.report.score < best.report.score || total(next) < total(best) - 2) { best.rest = alte.slice(0, 3).map(wort); say('progress', { nr: best.nr, part: best.html, punkte: PUNKT.anzeige(liste), marke: null, neu: false, doing: 'Der Stand davor war besser' }); break; } // Der alte Stand bleibt, also auch seine Mängel
       // Eine zweite Runde kostet gut zwei Minuten: nur, wenn noch etwas Schweres offen ist oder der Entwurf schwach wirkt
       best = next; if (next.design >= 70 && !next.report.issues.some(x => x.hard)) break;
     }
