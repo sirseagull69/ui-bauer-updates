@@ -2,27 +2,34 @@
 
 Zeigt fertige Seiten aus dem Builder öffentlich an und verschickt ihre Kontaktformulare. Gehört nicht zur Windows-App. Läuft auf einem gemieteten Server und zu Hause gleich, gebraucht wird nur Docker.
 
+Ausführliche Anleitung für zu Hause, Schritt für Schritt: https://claude.ai/artifact/SPKVvbTgjK7J85job8ANeD
+
 ## Was du brauchst
-- Einen Linux-Server mit Docker (1 GB Arbeitsspeicher reicht) oder einen Rechner zu Hause, der immer läuft.
-- Eine Domain, bei der du DNS-Einträge setzen kannst.
-- Ein E-Mail-Postfach mit SMTP-Zugang, am besten unter deiner Domain. Der Server verschickt nicht selbst, sondern über dieses Postfach. Bei der Domain müssen SPF und DKIM des Anbieters eingetragen sein, sonst landen Anfragen im Spam.
+- Ein Gerät mit Linux, 64 Bit, mindestens 2 GB Arbeitsspeicher und 20 GB Platz, das immer läuft. Gemietet reicht der kleinste Server.
+- Docker mit Compose.
+- Eine Domain. Zu Hause muss sie bei Cloudflare liegen (kostenlos).
+- Ein E-Mail-Postfach mit SMTP-Zugang, am besten unter deiner Domain, mit SPF und DKIM. Der Server verschickt nicht selbst, sondern über dieses Postfach.
 
 ## Aufspielen
-1. Ordner `server` auf den Server kopieren.
-2. `cp .env.beispiel .env`, ausfüllen, `chmod 600 .env`. Schlüssel erzeugen: `openssl rand -hex 24`.
-3. Je nach Ort:
-   - **Gemietet, oder zu Hause mit Portfreigabe für 80 und 443:** DNS-Einträge `A` (und `AAAA`, falls IPv6) für `deinedomain.de` und `*.deinedomain.de` auf den Server. Dann `docker compose --profile direkt up -d --build`. Die Zertifikate holt Caddy selbst. Wechselt die Adresse zu Hause, braucht es DynDNS.
-   - **Zu Hause ohne Portfreigabe:** Domain zu Cloudflare umziehen, dort einen Tunnel anlegen, `deinedomain.de` und `*.deinedomain.de` auf `http://app:8080` zeigen lassen, Token in die `.env`, `IP_KOPF=cf-connecting-ip` aktivieren. Dann `docker compose --profile tunnel up -d --build`. Eigene Kundendomains müssen dafür ebenfalls bei Cloudflare liegen, und Cloudflare sieht den Verkehr mit (gehört in `DIENSTE`). Vorher prüfen, ob der Internetvertrag das erlaubt.
-4. `docker compose logs app` muss „Mailversand ist bereit“ zeigen.
-5. `https://verwaltung.deinedomain.de` öffnen und mit dem Schlüssel anmelden.
+```
+mkdir -p ~/gnista && cd ~/gnista
+curl -fsSL https://github.com/sirseagull69/ui-bauer-updates/archive/refs/heads/main.tar.gz | tar -xz --strip-components=2 --wildcards '*/server/*'
+./gnista.sh einrichten
+```
+- **zuhause:** Der Server baut selbst eine Verbindung zu Cloudflare auf (Tunnel). Am Router bleibt alles zu, eine feste Adresse ist nicht nötig. Der Zugang liegt in `tunnel/`.
+- **gemietet:** Vorher `A` (und `AAAA`) für `deinedomain.de` und `*.deinedomain.de` auf den Server zeigen lassen, Ports 80 und 443 offen. Die Zertifikate holt Caddy.
 
-Neue Fassung des Servers: Ordner ersetzen (die `.env` behalten), denselben `docker compose`-Befehl noch mal ausführen.
+`./gnista.sh` ohne Befehl zeigt alles: `pruefen`, `sichern`, `taeglich`, `wiederherstellen`, `aktualisieren`, `starten`, `stoppen`.
+
+## Umziehen
+Alt: `./gnista.sh sichern`, dann `./gnista.sh stoppen`. Neu: Ordner holen wie oben, Sicherung hineinlegen, `./gnista.sh wiederherstellen <datei>`. Der Tunnel zieht mit, an der Domain ändert sich nichts. Nie beide gleichzeitig laufen lassen.
+Wer danach ohne Cloudflare auskommen will: in `.env` `COMPOSE_PROFILES='direkt'`, `IP_KOPF='x-forwarded-for'` setzen, Cloudflare aus `DIENSTE` nehmen, DNS umstellen, `./gnista.sh starten`.
 
 ## Eine Kundenseite online bringen
 1. Im Builder bauen und speichern. Ältere Seite mit Formular: erst „Mach das Kontaktformular sendefähig“ eingeben.
 2. In der Verwaltung hochladen, Angaben eintragen, mit „Ansehen“ prüfen und dabei einmal selbst das Formular abschicken. Die Mail muss ankommen.
 3. Freischalten. Das geht erst, wenn keine Platzhalter wie `[TELEFON]` mehr da sind, die Angaben für Impressum und Datenschutz stehen und bei einem Formular die Empfängeradresse eingetragen ist.
-4. Eigene Domain des Kunden: dort `A`/`AAAA` für die Domain und `www` auf den Server, danach in der Verwaltung eintragen.
+4. Eigene Domain des Kunden: in der Verwaltung eintragen. Zu Hause muss die Domain in deinem Cloudflare-Konto liegen, dort zwei `CNAME` (`@` und `www`) auf `<Tunnel-Kennung>.cfargotunnel.com` mit eingeschaltetem Proxy. Die Kennung steht in `tunnel/config.yml`. Gemietet: `A`/`AAAA` für die Domain und `www` auf den Server.
 
 Sofort sperren: „Offline nehmen“. Kündigung: Die Seite ist die HTML-Datei aus dem Builder, sie gehört dem Kunden.
 Vollbild-Seiten ohne Scrollen (Spiele) vorher ansehen: Dort können die Links zu Impressum und Datenschutz verdeckt sein.
@@ -36,7 +43,7 @@ Vollbild-Seiten ohne Scrollen (Spiele) vorher ansehen: Dort können die Links zu
 | Besuche | werden nicht protokolliert | – |
 | Kundenseiten und Angaben | `daten/seiten` | bis zum Löschen, dazu die letzten fünf Fassungen |
 
-Beteiligt: du (Betrieb), der Vermieter des Servers, der Anbieter des Postfachs, Let's Encrypt (nur Domainnamen), beim Tunnel Cloudflare. Mit jedem Kunden mit Formular braucht es einen Vertrag zur Auftragsverarbeitung, mit Vermieter und Mailanbieter ebenso.
+Beteiligt: du (Betrieb), der Vermieter des Servers, der Anbieter des Postfachs, Let's Encrypt (nur Domainnamen), zu Hause Cloudflare (USA, leitet alle Aufrufe weiter und kann den Verkehr dabei sehen). Mit jedem Kunden mit Formular braucht es einen Vertrag zur Auftragsverarbeitung, mit Vermieter und Mailanbieter ebenso.
 Die Texte in `recht.js` sind eine Vorlage und nicht rechtlich geprüft. Eigene Texte des Kunden kann man in der Verwaltung eintragen.
 
 ## Schutz
@@ -46,7 +53,7 @@ Die Texte in `recht.js` sind eine Vorlage und nicht rechtlich geprüft. Eigene T
 - Zehn falsche Schlüssel sperren einen Anschluss für eine Stunde.
 
 ## Sichern
-`docker compose exec -T app tar -C /daten -cf - . > sicherung.tar` (täglich, an einen anderen Ort). Enthält unzugestellte Anfragen, also geschützt aufheben.
+`./gnista.sh sichern` schreibt Seiten, Einstellungen, Zugänge und unzugestellte Anfragen in eine Datei unter `sicherungen/`, die letzten 14 bleiben. `./gnista.sh taeglich` macht das jede Nacht. Einen anderen Ort (USB-Platte) gibt man mit `GNISTA_SICHERUNG=/pfad ./gnista.sh taeglich` an. Die Datei enthält Passwörter, also geschützt aufheben.
 
 ## Wie die Seite das Formular benutzt
 Der Builder baut `<form data-kontakt>` und ruft `await window.gnistaSenden(form)` auf. Der Server setzt das Skript dafür selbst ein und liefert `{ ok: true }` oder `{ ok: false, text }`. Ohne Server fehlt die Funktion, dann sagt die Seite, dass nichts verschickt wird.

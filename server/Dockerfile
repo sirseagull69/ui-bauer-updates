@@ -2,8 +2,8 @@ FROM node:26-alpine
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --no-audit --no-fund
-COPY *.js ./
-COPY web ./web
+COPY --chown=node:node *.js ./
+COPY --chown=node:node web ./web
 RUN mkdir /daten && chown node:node /daten
 ENV NODE_ENV=production DATEN=/daten PORT=8080
 USER node

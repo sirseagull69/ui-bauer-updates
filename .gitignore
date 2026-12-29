@@ -3,3 +3,7 @@ release/
 dist/
 .env
 server/daten/
+server/tunnel/
+server/sicherungen/
+server/.sicherung*
+server/.env.neu
