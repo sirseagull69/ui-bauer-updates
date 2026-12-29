@@ -13,7 +13,9 @@ if (selbsttest) app.setPath('userData', fs.mkdtempSync(path.join(require('os').t
 
 if (!app.requestSingleInstanceLock()) app.quit();
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } });
-if (process.platform === 'win32') app.setAppUserModelId('de.sirseagull.uibauer');
+// Testfassungen über electron.exe bekommen eine eigene Kennung. Für Meldungen legt Electron eine Verknüpfung im Startmenü an:
+// Mit derselben Kennung nahm Windows deren Electron-Logo auch für die installierte App.
+if (process.platform === 'win32') app.setAppUserModelId(app.isPackaged ? 'de.sirseagull.uibauer' : 'de.sirseagull.uibauer.test');
 
 const send = (ch, m) => { if (win && !win.isDestroyed()) win.webContents.send(ch, m); };
 
