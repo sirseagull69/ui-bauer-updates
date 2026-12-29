@@ -41,7 +41,7 @@ Voraussetzung: Claude Code ist installiert und angemeldet (`claude -p "Sag Hallo
 
 **Kontaktformulare** bauen Websites nach einer festen Regel (`data-kontakt`, `gnistaSenden`). Verschickt wird nur über den Kundenserver in `server/`, sonst sagt die Seite, dass es eine Vorschau ist.
 
-**Bilder dazu:** Fotos und Logo über den Knopf, per Ziehen oder Einfügen (höchstens 8). Im Code stehen sie als `bild-1.webp`, die Daten liegen auf dem Gerät und kommen beim Anzeigen, Kopieren und Speichern hinein.
+**Bilder dazu:** Fotos und Logo über den Knopf, per Ziehen oder Einfügen (höchstens 8). Im Code stehen sie als `bild-1.webp`, die Daten liegen auf dem Gerät und kommen beim Anzeigen, Kopieren und Speichern hinein. Der Name muss ausgeschrieben im Code stehen: Ein zusammengesetzter Name (`bild-${n}.webp`) bliebe leer, die Prüfung meldet das als Fehler.
 
 **Online stellen:** Lädt die fertige Seite zu Vercel hoch. Öffnen kann sie nur, wer bei Vercel mit deinem Konto angemeldet ist (Vercel Authentication, All Deployments). Ohne bestätigten Schutz geht nichts hoch. Den Schlüssel gibst du einmal ein, Windows verschlüsselt ihn.
 
