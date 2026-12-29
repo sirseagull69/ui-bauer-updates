@@ -7,7 +7,9 @@ let ses = null; const netz = () => ses || (ses = session.fromPartition('fotos'))
 const MAX = 15 * 1024 * 1024, BILDER = /^https:\/\/(?:upload|thumb)\.wikimedia\.org\//; // Vorschaubilder kommen seit Ende 2026 von thumb.wikimedia.org
 const holen = (url, signal) => zeit(netz().fetch(url, { signal, headers: { 'User-Agent': UA, 'Api-User-Agent': UA } }), 15000).then(r => { if (!r.ok) throw new Error(String(r.status)); return r; });
 const FREI = /^(cc0|public domain|pd\b|pd-|no restrictions)/i;
-const text = h => String(h || '').replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim().slice(0, 80);
+const text = h => String(h || '').replace(/<\/?(br|p|div|li|dd|tr)\b[^>]*>/gi, ' ').replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim().slice(0, 80);
+
+const reihe = b => b.titel.replace(/[\s_-]*\(?[0-9a-f]{6,}\)?$|[\s_-]*\(?\d+\)?$/i, '').toLowerCase();
 
 // Erst die genaue Suche (Lizenz und Breite schon bei Wikimedia gefiltert). Ist die Suche dort überlastet, was bei den teuren Filtern öfter vorkommt,
 // folgt die einfache Suche nur mit den Wörtern; Lizenz und Breite werden dann hier geprüft.
@@ -17,7 +19,8 @@ async function suche(q, signal) {
     let j; try { j = await (await holen(adresse(wie, n), signal)).json(); } catch (e) { if (signal && signal.aborted) throw e; j = { error: e }; }
     if (j.error) { await new Promise(r => setTimeout(r, pause)); continue; } // Suche gerade überlastet
     const t = ((j.query && j.query.pages) || []).sort((a, b) => (a.index || 0) - (b.index || 0)).map(p => { const b = (p.imageinfo || [])[0] || {}, m = b.extmetadata || {}; return { titel: String(p.title || '').replace(/^File:|\.[a-z0-9]+$/gi, ''), url: b.thumburl, seite: b.descriptionurl, mime: b.mime, w: b.width, h: b.height, lizenz: text((m.LicenseShortName || {}).value), von: text((m.Artist || {}).value) }; })
-      .filter(b => b.url && /jpeg|webp/.test(b.mime || '') && FREI.test(b.lizenz) && b.w >= 1400 && b.w / b.h < 2.6 && b.h / b.w < 1.8);
+      .filter(b => b.url && /jpeg|webp/.test(b.mime || '') && FREI.test(b.lizenz) && b.w >= 1400 && b.w / b.h < 2.6 && b.h / b.w < 1.8)
+      .filter((b, i, l) => l.findIndex(x => reihe(x) === reihe(b)) === i); // dieselbe Aufnahme aus mehreren Blickwinkeln zählt einmal
     if (t.length || !wie) return t;
   }
   return [];
@@ -25,7 +28,8 @@ async function suche(q, signal) {
 async function laden(b, signal) {
   if (!BILDER.test(b.url)) throw new Error("fremde Adresse"); // nur die Bildserver von Wikimedia
   const r = await holen(b.url, signal); if (Number(r.headers.get('content-length')) > MAX) throw new Error('zu groß');
-  const roh = Buffer.from(await zeit(r.arrayBuffer(), 20000)); // auch das Herunterladen hat eine Frist if (roh.length > MAX) throw new Error('zu groß');
+  const roh = Buffer.from(await zeit(r.arrayBuffer(), 20000)); // auch das Herunterladen hat eine Frist
+  if (roh.length > MAX) throw new Error('zu groß');
   const im = nativeImage.createFromBuffer(roh), g = im.getSize(); if (!g.width || !g.height) throw new Error('leer');
   const mal = (max, q) => { const k = Math.min(1, max / Math.max(g.width, g.height)); return (k < 1 ? im.resize({ width: Math.round(g.width * k), height: Math.round(g.height * k), quality: 'best' }) : im).toJPEG(q).toString('base64'); };
   return { name: b.titel.slice(0, 60), w: g.width, h: g.height, type: 'image/jpeg', data: mal(800, 72), voll: 'data:image/jpeg;base64,' + mal(1600, 82), quelle: { seite: b.seite, lizenz: b.lizenz, von: b.von } };

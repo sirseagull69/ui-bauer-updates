@@ -27,6 +27,7 @@
       "preload.js",
       "runner.js",
       "engine.js",
+      "punkte.js",
       "inspector.js",
       "fotos.js",
       "schutz.js",
