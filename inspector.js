@@ -115,6 +115,10 @@ async function clicker(leeren) {
   const vis = e => e.isConnected && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden';
   const state = () => { const f = document.activeElement; let h = (window.__tat || 0) + ',' + scrollX + ',' + scrollY + ',' + location.hash + (f ? f.tagName + f.id + f.name : ''); document.querySelectorAll('input,select,textarea').forEach(e => h += '|' + e.value + e.checked); document.querySelectorAll('dialog,details').forEach(e => h += e.open); document.querySelectorAll('canvas').forEach(c => { try { h += c.width * c.height < 4e6 ? (d => d.length + '.' + [...Array(9)].map((x, i) => d[Math.floor(d.length * (i + .5) / 9)]).join(''))(c.toDataURL()) : ''; } catch (e) {} }); return h; };
   const name = e => String(e.getAttribute('aria-label') || e.innerText || e.getAttribute('title') || e.tagName).trim().replace(/\s+/g, ' ').slice(0, 40), dead = [], done = new Set(); let n = 0, formular = '';
+  // Ganzer Druck wie mit Maus oder Finger. Den künstlichen Zeiger kann die Seite nicht festhalten, das ist kein Fehler der Seite
+  const druck = e => { const r = e.getBoundingClientRect(), o = { bubbles: true, cancelable: true, composed: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, pointerId: 1, isPrimary: true, button: 0, view: window }, P = Element.prototype, halt = P.setPointerCapture, los = P.releasePointerCapture;
+    P.setPointerCapture = function (i) { try { halt.call(this, i); } catch (x) {} }; P.releasePointerCapture = function (i) { try { los.call(this, i); } catch (x) {} };
+    try { for (const [K, t] of [[PointerEvent, 'pointerdown'], [MouseEvent, 'mousedown'], [PointerEvent, 'pointerup'], [MouseEvent, 'mouseup'], [MouseEvent, 'click']]) e.dispatchEvent(new K(t, o)); } finally { P.setPointerCapture = halt; P.releasePointerCapture = los; } };
   const zeilen = () => new Set(document.body.innerText.split('\n').map(t => t.trim()).filter(Boolean));
   // Leere Felder mit Testwerten füllen, damit auch das Absenden wirklich ausprobiert wird
   const fuell = f => { if (f.disabled || f.readOnly || !vis(f)) return; const y = f.type;
@@ -144,6 +148,8 @@ async function clicker(leeren) {
       let tot = !hit && state() === a && !active && !(e.target === '_blank' && /^https?:/i.test(href)); // neue Tabs sind hier gesperrt
       // Ein Sprung zu einer Stelle, die schon im Bild ist, sieht wie nichts aus: einmal von oben und ohne Fokus wiederholen
       if (tot && e.isConnected && (scrollY || document.activeElement !== document.body)) { on = false; if (document.activeElement) document.activeElement.blur(); scrollTo({ top: 0, behavior: 'instant' }); await wait(250); mo.takeRecords(); hit = 0; on = true; const b = state(); try { e.click(); } catch (x) {} await wait(400); seen(mo.takeRecords()); tot = !hit && state() === b; }
+      // Manche Flächen hören nur auf Drücken und Loslassen, nicht auf click
+      if (tot && e.isConnected && vis(e)) { on = false; await wait(60); mo.takeRecords(); hit = 0; on = true; const b = state(); druck(e); await wait(400); seen(mo.takeRecords()); tot = !hit && state() === b; }
       if (tot) dead.push(label);
       on = false;
     }
@@ -151,9 +157,9 @@ async function clicker(leeren) {
   // Spielfelder, Karten, Zeichenflächen: alles, was sich als anklickbar zeigt, ohne ein Knopf zu sein. Findet Fehler; ob nichts passieren darf, weiß nur die Seite.
   const weich = [...document.querySelectorAll('body *')].slice(0, 4000).filter(e => { const p = e.parentElement; return getComputedStyle(e).cursor === 'pointer' && vis(e) && !e.closest('button,a,label,input,select,summary,[role=button],[role=tab],[role=switch]') && !e.querySelector('button,a,input') && !(p && p !== document.body && getComputedStyle(p).cursor === 'pointer'); });
   const probe = weich.length > 14 ? weich.filter((e, i) => i % Math.ceil(weich.length / 14) === 0) : weich;
-  for (const e of probe) { if (performance.now() - t0 > 24000) break; if (!e.isConnected) continue; const r = e.getBoundingClientRect(), o = { bubbles: true, cancelable: true, composed: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, pointerId: 1, isPrimary: true, button: 0, view: window }; n++;
-    console.debug('__klick ' + (name(e) || 'Fläche'), o.clientX / innerWidth, (o.clientY + scrollY) / innerHeight);
-    for (const [K, t] of [[PointerEvent, 'pointerdown'], [MouseEvent, 'mousedown'], [PointerEvent, 'pointerup'], [MouseEvent, 'mouseup'], [MouseEvent, 'click']]) e.dispatchEvent(new K(t, o));
+  for (const e of probe) { if (performance.now() - t0 > 24000) break; if (!e.isConnected) continue; const r = e.getBoundingClientRect(); n++;
+    console.debug('__klick ' + (name(e) || 'Fläche'), (r.left + r.width / 2) / innerWidth, (r.top + r.height / 2 + scrollY) / innerHeight);
+    druck(e);
     await wait(90); }
   mo.disconnect(); return { n, dead, formular: formular.slice(0, 80) };
 }
