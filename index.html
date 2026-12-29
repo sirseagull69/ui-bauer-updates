@@ -67,7 +67,7 @@ h1{font-size:clamp(44px,6.2vw,96px);font-weight:600;line-height:.96;letter-spaci
 #live{margin:8px 0}/* Platz für den Rand, wenn sie online geht */
 /* Eingabe */
 #anhang{display:flex;flex-wrap:wrap;gap:8px;padding:2px 4px 12px}.anh{display:flex;align-items:center;gap:10px;max-width:100%;height:56px;padding:0 6px 0 6px;border-radius:18px;background:var(--indigo-hell);font-size:16px;font-weight:560}.anh.bi{background:var(--creme)}.anh img{width:44px;height:44px;border-radius:13px;object-fit:cover;background:var(--flaeche)}.anh span{min-width:0;max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.anh:not(.bi) span{padding-left:12px}.anh button{width:44px;height:44px;flex:none;border-radius:14px;font-size:18px;color:var(--mu)}.anh button:hover{color:var(--gefahr-text)}
-form.zieh{outline:3px dashed var(--p);outline-offset:4px}#frame.zeig{outline:4px solid var(--indigo);outline-offset:3px}
+#ort{display:contents}#ort .anh{height:44px}#ort .anh img{width:34px;height:34px}#ort .anh span{max-width:220px}#ort img+span{padding-left:0}form.zieh{outline:3px dashed var(--p);outline-offset:4px}#frame.zeig{outline:4px solid var(--indigo);outline-offset:3px}
 form{position:sticky;bottom:14px;z-index:6;padding:12px;border-radius:40px;background:var(--flaeche);box-shadow:var(--schatten)}.in{display:flex;align-items:center;gap:10px}
 #ask{flex:1;min-width:0;height:64px;max-height:184px;padding:18px 24px;border:0;border-radius:32px;background:var(--feld);font:inherit;font-size:20px;line-height:28px;letter-spacing:inherit;color:inherit;outline:0;resize:none;overflow:hidden}#ask:focus{box-shadow:inset 0 0 0 3px var(--p)}#ask::placeholder{color:var(--mu);opacity:1;white-space:nowrap}
 #go{flex:none;width:64px;height:64px;border-radius:50%;background:var(--p);color:#fff;display:grid;place-items:center;transition:border-radius .3s var(--weich),background .2s}#go:hover{background:var(--glut-dunkel);border-radius:22px}#go.ruht{background:var(--ink);color:var(--flaeche)}#go svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
@@ -113,7 +113,7 @@ form{position:sticky;bottom:14px;z-index:6;padding:12px;border-radius:40px;backg
       <div class="acts zl" id="acts"><button id="big" type="button">Groß ansehen</button><button id="undo" type="button" hidden>Rückgängig</button><button id="copy" type="button">Code kopieren</button><button id="save" type="button" hidden>Speichern</button><button id="again" type="button">Neuer Versuch</button></div>
       <div id="msg" role="status" aria-live="polite"></div></div></section>
   <form id="f"><div id="anhang" hidden></div><div class="in"><textarea id="ask" rows="1" aria-label="Beschreibe die Oberfläche" autocomplete="off" spellcheck="false"></textarea><button id="go" type="submit" aria-label="Bauen"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="goIcon" d="M12 19V5M6 11l6-6 6 6"/></svg></button></div>
-    <input id="datei" type="file" accept="image/*" multiple hidden><div class="opts" id="optRow"><span class="opts" id="cZus" hidden><button class="pill" id="bildDazu" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Bilder dazu</button><button class="pill" id="turbo" type="button" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg>Turbo</button><button class="pill" id="zeigen" type="button" aria-pressed="false" hidden>Stelle anklicken</button></span><span class="opts" id="cPro" hidden><select class="sel" id="selStyle" aria-label="Stilrichtung"></select><select class="sel" id="selMode" aria-label="Gründlichkeit"><option value="strong">Stark: 3 Entwürfe</option><option value="fast">Schnell: 1 Entwurf</option></select></span><span id="cDev" class="opts seg" role="group" aria-label="Gerät"></span><span id="cTheme" class="opts seg" role="group" aria-label="Hell oder Dunkel"></span></div></form>
+    <input id="datei" type="file" accept="image/*" multiple hidden><div class="opts" id="optRow"><span class="opts" id="cZus" hidden><button class="pill" id="bildDazu" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Bilder dazu</button><button class="pill" id="turbo" type="button" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg>Turbo</button><button class="pill" id="zeigen" type="button" aria-pressed="false" hidden>Stelle anklicken</button><span id="ort"></span></span><span class="opts" id="cPro" hidden><select class="sel" id="selStyle" aria-label="Stilrichtung"></select><select class="sel" id="selMode" aria-label="Gründlichkeit"><option value="strong">Stark: 3 Entwürfe</option><option value="fast">Schnell: 1 Entwurf</option></select></span><span id="cDev" class="opts seg" role="group" aria-label="Gerät"></span><span id="cTheme" class="opts seg" role="group" aria-label="Hell oder Dunkel"></span></div></form>
 </main>
 <main id="vSet" hidden><div class="scol" id="einst">
   <nav aria-label="Bereiche"><h1>Einstellungen</h1><ol id="sNav"><li><button type="button" data-s="secBau">Bauen<small></small></button></li><li><button type="button" data-s="secVer">Verlauf<small></small></button></li><li hidden><button type="button" data-s="secOnl">Online stellen<small></small></button></li><li hidden><button type="button" data-s="secTur">Turbo<small></small></button></li><li><button type="button" data-s="secAll">App<small></small></button></li></ol><p>Änderungen gelten sofort.</p></nav><div class="secs">
@@ -240,31 +240,67 @@ async function bilderDazu(files){
 }
 function hinweis(t){ if (phase === 'done') msg(t, true); else { note = [t.replace(/\.$/, ''), '']; render(); } }
 function anhang(){
-  const A = $('anhang'); A.textContent = ''; A.hidden = phase === 'gen' || !(neu.length || stelle);
+  const A = $('anhang'); A.textContent = ''; A.hidden = phase === 'gen' || !neu.length; $('ort').replaceChildren();
   const weg = (n, t, f) => { const x = document.createElement('button'); x.type = 'button'; x.textContent = '✕'; x.setAttribute('aria-label', t + ' entfernen'); x.onclick = f; n.append(x); };
-  if (stelle){ const n = document.createElement('div'), s = document.createElement('span'); n.className = 'anh'; s.textContent = 'Nur hier: ' + stelle.name; s.title = stelle.pfad; n.append(s); weg(n, 'Stelle', () => stelleWeg()); A.append(n); }
+  if (stelle){ const n = document.createElement('div'), s = document.createElement('span'); n.className = 'anh'; s.textContent = 'Nur hier: ' + stelle.name; s.title = stelle.pfad; if (stelle.punkt && stelle.bild && stelle.bild.nah){ const im = document.createElement('img'); im.src = 'data:image/jpeg;base64,' + stelle.bild.nah; im.alt = ''; n.append(im); } n.append(s); weg(n, 'Stelle', () => stelleWeg()); $('ort').append(n); }
   neu.forEach(b => { const n = document.createElement('div'), im = document.createElement('img'), s = document.createElement('span'); n.className = 'anh bi'; im.src = b.klein; im.alt = ''; s.textContent = b.name; n.append(im, s); weg(n, b.name, () => { neu = neu.filter(x => x !== b); anhang(); }); A.append(n); });
 }
 // Stelle anklicken: läuft in der Vorschau, die keinen Zugriff auf die App hat, und meldet nur Text zurück
 const ZEIGER = '<script>(' + (() => {
-  let an = false, el = null, fest = false; const k = document.createElement('div'); k.style.cssText = 'all:initial;position:fixed;z-index:2147483647;pointer-events:none;border:3px solid #5b57d6;border-radius:8px;background:rgba(91,87,214,.14);display:none;box-sizing:border-box';
-  const nah = e => { let t = e.composedPath ? e.composedPath()[0] : e.target; if (!t || t.nodeType !== 1) return null; const s = t.closest('svg'); return s && s.getBoundingClientRect().width < 60 ? s.parentElement : t; };
-  const lauf = () => { if (!an && !fest){ k.style.display = 'none'; return; } if (el && el.isConnected){ const r = el.getBoundingClientRect(); k.style.display = 'block'; k.style.left = r.left - 3 + 'px'; k.style.top = r.top - 3 + 'px'; k.style.width = r.width + 6 + 'px'; k.style.height = r.height + 6 + 'px'; } else k.style.display = 'none'; requestAnimationFrame(lauf); };
-  const teil = e => e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\s+/).slice(0, 2).join('.') : '');
-  addEventListener('message', e => { if (e.source !== parent || !e.data || typeof e.data.zeigen !== 'boolean') return; an = e.data.zeigen; if (an || e.data.weg) { fest = false; el = null; } if (an){ (document.body || document.documentElement).append(k); lauf(); } });
-  addEventListener('mousemove', e => { if (an) el = nah(e); }, true);
-  ['pointerdown','pointerup','mousedown','mouseup','click','dblclick','touchstart','touchend','submit'].forEach(t => addEventListener(t, e => { if (!an) return; e.stopImmediatePropagation(); if (e.cancelable) e.preventDefault(); if (t !== 'click') return;
-    el = nah(e); if (!el) return; an = false; fest = true; const p = []; for (let x = el; x && x !== document.documentElement && p.length < 6; x = x.parentElement) p.unshift(teil(x));
-    parent.postMessage({stelle:{pfad:p.join(' > '), html:el.outerHTML.slice(0, 900), text:(el.getAttribute('aria-label') || el.innerText || el.getAttribute('alt') || '').trim().replace(/\s+/g, ' ').slice(0, 60), art:el.tagName.toLowerCase()}}, '*'); }, {capture:true, passive:false}));
+  let an = false, el = null, punkt = null, weg = null, rand = 0; const W = document.documentElement, k = document.createElement('div'), stil = document.createElement('style'), offen = document.createElement('style');
+  k.style.cssText = 'all:initial;position:fixed;z-index:2147483647;pointer-events:none!important;border:3px solid #5b57d6;border-radius:8px;box-shadow:0 0 0 2px #fff,inset 0 0 0 2px #fff;display:none;box-sizing:border-box'; k.setAttribute('popover', 'manual'); stil.textContent = '*{cursor:crosshair!important}'; offen.textContent = '*{pointer-events:auto!important}';
+  const STEUER = 'button,[role=button],summary,a,select,input,textarea', BILD = /^(img|video|picture|iframe|input|textarea|select|button|path|rect|circle|ellipse|line|polyline|polygon|text|tspan|use|image)$/;
+  const gross = r => Math.max(0, Math.min(r.right, innerWidth) - Math.max(r.left, 0)) * Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0)) > innerWidth * innerHeight * .55;
+  const art = e => e.tagName.toLowerCase(), alpha = c => { const m = String(c).match(/[\d.]+/g); return !m || c === 'transparent' ? 0 : m.length > 3 ? +m[3] : 1; };
+  const schrift = (e, x, y) => [...e.childNodes].some(n => { if (n.nodeType !== 3 || !n.data.trim()) return false; const r = document.createRange(); r.selectNodeContents(n); return [...r.getClientRects()].some(q => x >= q.left && x <= q.right && y >= q.top && y <= q.bottom); });
+  // Deckkraft der Zeichnung unter dem Klick. 0 heißt durchsichtig oder (WebGL) nicht lesbar
+  const deckt = (c, x, y) => { try { const r = c.getBoundingClientRect(), t = document.createElement('canvas'); t.width = t.height = 1; const g = t.getContext('2d'); g.drawImage(c, (x - r.left) / r.width * c.width, (y - r.top) / r.height * c.height, 1, 1, 0, 0, 1, 1); return g.getImageData(0, 0, 1, 1).data[3]; } catch (e) { return 0; } };
+  // Was sieht man an diesem Punkt? Von vorn nach hinten, auch durch Flächen, die zwar davor liegen, aber dort nichts zeigen
+  const treffer = (x, y) => {
+    const echt = document.elementsFromPoint(x, y).filter(e => e !== k); W.append(offen); const alle = document.elementsFromPoint(x, y).filter(e => e !== k && e.checkVisibility({opacityProperty:true, visibilityProperty:true})); offen.remove(); let zeichnung = null;
+    for (let e of alle){ if (e.shadowRoot) e = e.shadowRoot.elementFromPoint(x, y) || e; const t = art(e), r = e.getBoundingClientRect(), g = gross(r), s = getComputedStyle(e);
+      if (t === 'canvas'){ if (deckt(e, x, y) > 60) return e; if (echt.includes(e)) zeichnung = zeichnung || e; continue; }
+      if (schrift(e, x, y) || BILD.test(t)) return e; if (t === 'svg' && !g) return e;
+      const farbe = alpha(s.backgroundColor), malt = farbe > .04 || s.backgroundImage !== 'none' || parseFloat(s.borderTopWidth) + parseFloat(s.borderLeftWidth) > 0 || s.boxShadow !== 'none';
+      if (malt && !g) return e; if (farbe > .9) break; }
+    return zeichnung || echt[0] || document.body; };
+  // Vom getroffenen Stück zum sinnvollen Ganzen: Zeichen im Knopf wird der Knopf, einzelne Buchstaben werden das Wort
+  const ganzes = e => { const s = e.closest(STEUER); if (s && !/^canvas$/.test(art(s)) && s.getBoundingClientRect().height < 90) return s; const g = e.closest('svg'); if (g && g.getBoundingClientRect().width < 60) return g;
+    for (let p = e.parentElement; p && /^(span|b|i|em)$/.test(art(e)) && p !== document.body; p = e.parentElement){ const c = [...p.children]; if (c.length > 1 && c.every(q => q.tagName === e.tagName && q.className === e.className) && ![...p.childNodes].some(n => n.nodeType === 3 && n.data.trim()) && c.some(q => q.textContent.trim().length < 2) || e.textContent.trim().length < 2 && c.length === 1) e = p; else break; }
+    return e; };
+  // Reiner Text ohne eigene Fläche: die Marke liegt eng um die Schrift, nicht um die ganze Zeile
+  const eng = e => { const r = e.getBoundingClientRect(); if (punkt || !(e instanceof HTMLElement) || !e.textContent.trim() || BILD.test(art(e))) return r; const s = getComputedStyle(e); if (alpha(s.backgroundColor) > .04 || s.backgroundImage !== 'none' || parseFloat(s.borderTopWidth) + parseFloat(s.borderLeftWidth) > 0 || s.boxShadow !== 'none') return r;
+    const t = document.createRange(); t.selectNodeContents(e); const q = t.getBoundingClientRect(); return q.width && q.height && q.left >= r.left - 1 && q.right <= r.right + 1 ? {left:q.left, right:q.right, top:r.top, bottom:r.bottom} : r; };
+  const lauf = () => { cancelAnimationFrame(rand); if (el && !el.isConnected && weg){ try { el = document.querySelector(weg); } catch (e) { el = null; } } if (!el){ k.style.display = 'none'; return; }
+    const r = eng(el), R = Math.max(26, Math.min(innerWidth, innerHeight) * .06), b = punkt ? [r.left + punkt.x * r.width - R, r.top + punkt.y * r.height - R, 2 * R, 2 * R] : [Math.max(2, r.left - 5), Math.max(2, r.top - 5), 0, 0]; if (!punkt){ b[2] = Math.min(innerWidth - 2, r.right + 5) - b[0]; b[3] = Math.min(innerHeight - 2, r.bottom + 5) - b[1]; }
+    if (b[2] <= 0 || b[3] <= 0) k.style.display = 'none'; else { k.style.display = 'block'; k.style.borderRadius = punkt ? '50%' : '8px'; ['left', 'top', 'width', 'height'].forEach((n, i) => { const v = Math.round(b[i]) + 'px'; if (k.style[n] !== v) k.style[n] = v; }); } rand = requestAnimationFrame(lauf); };
+  const vorn = () => { W.append(k); try { if (k.matches(':popover-open')) k.hidePopover(); k.showPopover(); } catch (e) {} }; // auch über offenen Dialogen
+  const gleiche = e => e.parentElement ? [...e.parentElement.children].filter(x => x.tagName === e.tagName) : [e];
+  const teil = e => { const g = gleiche(e); return art(e) + (e.id ? '#' + e.id : '') + (typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\s+/).slice(0, 2).join('.') : '') + (g.length > 1 ? ' (' + (g.indexOf(e) + 1) + '. von ' + g.length + ')' : ''); };
+  const genau = e => { const p = []; for (let x = e; x && x !== W; x = x.parentElement) p.unshift(art(x) + ':nth-of-type(' + (gleiche(x).indexOf(x) + 1) + ')'); return 'html>' + p.join('>'); };
+  const kurz = t => t.replace(/data:[\w/+.-]+;base64,([A-Za-z0-9+/=]+)/g, (m, d) => 'daten:' + d.length + ':' + d.slice(-24) + ':');
+  const waehle = (x, y) => { el = ganzes(treffer(x, y)); const r = el.getBoundingClientRect(), t = art(el), male = t === 'canvas' && r.width > 120 || (t === 'svg' || t === 'img' || t === 'video' || !!el.ownerSVGElement) && gross(r); punkt = male || gross(r) ? {x:(x - r.left) / r.width, y:(y - r.top) / r.height} : null; weg = genau(el); vorn(); lauf();
+    const p = []; for (let q = el; q && q !== W && p.length < 6; q = q.parentElement) p.unshift(teil(q));
+    parent.postMessage({stelle:{pfad:p.join(' > '), html:kurz(el.outerHTML.slice(0, 4e6)).slice(0, 900), text:punkt ? '' : (el.getAttribute('aria-label') || el.innerText || el.getAttribute('alt') || el.getAttribute('placeholder') || '').trim().replace(/\s+/g, ' ').slice(0, 60), art:t, punkt:punkt && {x:punkt.x, y:punkt.y, male, fx:x / innerWidth, fy:y / innerHeight}}}, '*'); };
+  addEventListener('message', e => { if (e.source !== parent || !e.data || typeof e.data.zeigen !== 'boolean') return; e.stopImmediatePropagation(); an = e.data.zeigen; el = punkt = null; lauf(); if (an) W.append(stil); else { stil.remove(); k.remove(); } });
+  // Solange gewählt wird, bekommt die Seite von der Maus nichts mit. pointerdown kommt auch bei gesperrten Knöpfen an
+  ['pointerdown','pointerup','pointermove','pointerover','pointerout','mousedown','mouseup','mousemove','mouseover','mouseout','click','dblclick','auxclick','contextmenu','dragstart','touchstart','touchmove','touchend','submit'].forEach(t => addEventListener(t, e => { if (!an || !e.isTrusted) return; e.stopImmediatePropagation(); if (e.cancelable && !/^touch|^pointer/.test(t)) e.preventDefault();
+    if (t === 'pointerdown' && e.isPrimary && e.button === 0 && e.clientX < W.clientWidth) waehle(e.clientX, e.clientY); }, {capture:true, passive:false}));
   addEventListener('load', () => { const f = [document.body, document.documentElement].map(e => getComputedStyle(e).backgroundColor).find(c => !/, 0\)$|transparent/.test(c)); if (f) document.documentElement.style.scrollbarColor = 'rgba(120,120,120,.6) ' + f; }); // sonst steht rechts ein weißer Streifen
   addEventListener('keydown', e => { if (an && e.key === 'Escape'){ e.stopImmediatePropagation(); parent.postMessage({stelle:null}, '*'); } }, true);
 }).toString() + ')()<\/script>';
 let zeigt = false;
-function zeigen(on){ zeigt = on; $('zeigen').setAttribute('aria-pressed', on); $('zeigen').textContent = on ? 'Klick in die Seite' : 'Stelle anklicken'; $('frame').classList.toggle('zeig', on); const w = $('pv').contentWindow; if (w) w.postMessage({zeigen:on, weg:!on && !stelle}, '*'); }
+function zeigen(on){ zeigt = on; $('zeigen').setAttribute('aria-pressed', on); $('zeigen').textContent = on ? 'Klick in die Seite' : 'Stelle anklicken'; $('frame').classList.toggle('zeig', on); const w = $('pv').contentWindow; if (w) w.postMessage({zeigen:on}, '*'); }
 function stelleWeg(){ stelle = null; anhang(); zeigen(false); }
-const ART = {img:'Bild', svg:'Grafik', canvas:'Zeichnung', input:'Eingabefeld', button:'Knopf', section:'Abschnitt', header:'Kopfbereich', footer:'Fußbereich', nav:'Menü'};
-addEventListener('message', e => { if (!zeigt || e.source !== $('pv').contentWindow || !e.data || !('stelle' in e.data)) return; const s = e.data.stelle;
-  stelle = s && typeof s.html === 'string' ? {pfad:String(s.pfad).slice(0,300), html:s.html.slice(0,900), name:s.text ? '„' + String(s.text).slice(0,60) + '“' : ART[s.art] || 'Bereich'} : null; anhang(); zeigen(false); $('ask').focus(); });
+const ART = {img:'Bild', svg:'Grafik', canvas:'Zeichnung', input:'Eingabefeld', button:'Knopf', section:'Abschnitt', path:'Teil der Grafik', rect:'Teil der Grafik', circle:'Teil der Grafik', ellipse:'Teil der Grafik', polygon:'Teil der Grafik', line:'Teil der Grafik', polyline:'Teil der Grafik', use:'Teil der Grafik', header:'Kopfbereich', footer:'Fußbereich', nav:'Menü'};
+// Eingesetzte Bilder heißen für Claude wieder wie im Code
+const bildnamen = t => t.replace(/daten:(\d+):([^:]*):/g, (m, n, e) => { const i = bilderVon(build()).findIndex(id => { const b = BILD.get(id), d = b && b.voll.slice(b.voll.indexOf(',') + 1); return d && d.length === +n && d.endsWith(e); }); return i >= 0 ? 'bild-' + (i + 1) + '.webp' : 'data:…'; });
+// Foto der Vorschau mit der Marke, bei Zeichnungen dazu der Ausschnitt: Claude sieht, was dort wirklich zu sehen ist
+async function stelleBild(s){ if (!window.bauer || !window.bauer.stelle) return null; try { await new Promise(f => setTimeout(f, 90)); const r = $('pv').getBoundingClientRect(), p = s.punkt; return await window.bauer.stelle({x:r.left, y:r.top, w:r.width, h:r.height, px:p ? p.fx : null, py:p ? p.fy : null}); } catch(e){ return null; } }
+addEventListener('message', e => { if (!zeigt || e.source !== $('pv').contentWindow || !e.data || !('stelle' in e.data)) return; const s = e.data.stelle; if (!s || typeof s.html !== 'string') return stelleWeg();
+  const z = v => Math.max(0, Math.min(1, Number(v) || 0)), p = s.punkt && typeof s.punkt === 'object' ? {x:z(s.punkt.x), y:z(s.punkt.y), fx:z(s.punkt.fx), fy:z(s.punkt.fy), male:s.punkt.male === true} : null;
+  const n = stelle = {pfad:String(s.pfad).slice(0,300), html:bildnamen(s.html.slice(0,900)), punkt:p, name:p ? p.male ? 'im Kreis' : 'Hintergrund' : s.text ? '„' + String(s.text).slice(0,60) + '“' : ART[s.art] || 'Bereich'};
+  n.warte = stelleBild(n).then(b => { n.bild = b; if (stelle === n) anhang(); }); anhang(); $('ask').focus(); });
 function themed(html){
   html = fuellen(html, phase === 'gen' ? genBilder : bilderVon(build()));
   return /<html/i.test(html) ? html.replace(/<html([^>]*)>/i, (m,a) => '<html' + a.replace(/\sdata-theme=("[^"]*"|'[^']*')/i,'') + ' data-theme="' + theme + '">').replace(/<head(\s[^>]*)?>/i, m => m + '<meta http-equiv="Content-Security-Policy" content="form-action \'none\'">' + '<style>html{scrollbar-width:' + (device === 'phone' ? 'none' : 'thin') + ';scrollbar-color:rgba(120,120,120,.55) transparent}</style>') : html; // Formulare lösen aus, schicken aber nichts weg
@@ -671,7 +707,8 @@ async function run(text, change, titel){
   busy = new AbortController(); $('updNow').disabled = $('updBtn').disabled = true; render();
   try {
     if (target){ // vorhandene Oberfläche ändern
-      const r = await make('edit', {nr:target.nr || 1, art:target.art, stil:target.stil, device, theme, ask:target.ask, wish:text, html:target.html, offen:target.issues, bilder, stelle:wo}); target.bilder = ids; behalten();
+      if (wo) await wo.warte;
+      const r = await make('edit', {nr:target.nr || 1, art:target.art, stil:target.stil, device, theme, ask:target.ask, wish:text, html:target.html, offen:target.issues, bilder, stelle:wo && {pfad:wo.pfad, html:wo.html, punkt:wo.punkt, bild:wo.bild}}); target.bilder = ids; behalten();
       target.old = [{html:target.html, checks:target.checks, issues:target.issues}].concat(target.old || []).slice(0,5);
       Object.assign(target, {html:r.best.html, checks:r.best.checks, issues:r.best.issues, turbo:(target.turbo || 0) + (r.best.turbo || 0), conv:null, example:false}); phase = 'done'; save(); render(true); RAHMEN.wel.push(rahmenT); meldung('Geändert.', () => { if (build() === target) $('undo').click(); }); return;
     }
@@ -699,7 +736,7 @@ async function run(text, change, titel){
     cur = prev.cur; phase = prev.phase === 'done' && build() ? 'done' : 'idle'; render(true);
     if (phase === 'idle') note = stopped ? ['Abgebrochen', ''] : ['Das hat nicht geklappt', ERR[e && e.code] || (e && e.message) || 'Versuch es noch mal.'];
     else msg(stopped ? 'Abgebrochen.' : (ERR[e && e.code] || (e && e.message) || 'Das hat nicht geklappt. Versuch es noch mal.'), !stopped);
-    $('ask').value = titel ? '' : text; feld();
+    $('ask').value = titel ? '' : text; feld(); if (wo && phase === 'done'){ stelle = wo; anhang(); }
     if (rest){ const t = 'Die fertigen Entwürfe liegen im Verlauf.'; if (note) note[1] = (note[1] + ' ' + t).trim(); else msg(((e && e.message) || 'Das hat nicht geklappt.') + ' ' + t, !stopped); }
   } finally { rettungWeg(); busy = null; editing = false; lauf = ''; vorabZu(); render(); $('updNow').disabled = $('updBtn').disabled = false; }
 }
@@ -712,7 +749,7 @@ if (PRO){ LOOKS.forEach(l => { const o = document.createElement('option'); o.val
   $('selStyle').onchange = e => { D.set.style = e.target.value; save(); }; $('selMode').onchange = e => { D.set.mode = e.target.value; save(); render(); };
   $('undo').onclick = () => { const b = build(); if (busy || !b || !b.old || !b.old.length) return; Object.assign(b, b.old.shift(), {conv:null}); save(); render(true); meldung('Zurückgenommen.'); }; }
 $('again').onclick = () => { const b = build(); if (b && !busy){ neu = bilderVon(b).map(id => BILD.get(id)).filter(x => x && !x.quelle); run(b.ask); } };
-$('bildDazu').onclick = () => $('datei').click(); $('datei').onchange = e => { bilderDazu([...e.target.files]); e.target.value = ''; }; $('zeigen').onclick = () => { if (zeigt) return zeigen(false); stelle = null; anhang(); zeigen(true); };
+$('bildDazu').onclick = () => $('datei').click(); $('datei').onchange = e => { bilderDazu([...e.target.files]); e.target.value = ''; }; $('zeigen').onclick = () => { if (zeigt) return stelleWeg(); stelle = null; anhang(); zeigen(true); };
 $('ask').addEventListener('paste', e => { const f = [...(e.clipboardData ? e.clipboardData.files : [])]; if (f.length){ e.preventDefault(); bilderDazu(f); } });
 ['dragenter','dragover'].forEach(t => addEventListener(t, e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')){ e.preventDefault(); $('f').classList.toggle('zieh', PRO && !busy); } }));
 addEventListener('dragleave', e => { if (!e.relatedTarget) $('f').classList.remove('zieh'); });
@@ -765,7 +802,7 @@ halten($('liveWeg'), async () => { const b = build(), w = $('liveWeg'); if (!b |
 $('stellen').onclick = onlineStart;
 function setBig(on){ $('frame').classList.toggle('big', on); $('closeBig').hidden = !on; requestAnimationFrame(fit); if (on) $('closeBig').focus(); }
 $('big').onclick = () => setBig(true); $('closeBig').onclick = () => setBig(false);
-addEventListener('keydown', e => { if (e.key === 'Escape' && !$('vorab').hidden) return vorabZu(); if (e.key === 'Escape' && zeigt) return zeigen(false); if (e.key === 'Escape' && $('frame').classList.contains('big')) setBig(false); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('vorab').hidden) return vorabZu(); if (e.key === 'Escape' && zeigt) return stelleWeg(); if (e.key === 'Escape' && $('frame').classList.contains('big')) setBig(false); });
 halten($('wipe'), () => { if (busy) busy.abort(); rettungWeg(); D.builds = []; D.wiped = true; BILD.clear(); bdbTx(s => s.clear()); cur = null; phase = 'idle'; save(); render(); renderSet(); meldung('Der Verlauf ist leer.'); });
 function route(){ leeren(); const s = location.hash === '#einstellungen'; $('vBuild').hidden = s; $('vSet').hidden = !s; $('navSet').textContent = s ? 'Zurück' : 'Einstellungen'; s ? $('navSet').setAttribute('aria-current', 'page') : $('navSet').removeAttribute('aria-current'); $('pop').matches(':popover-open') && $('pop').hidePopover(); render(); $('einst').classList.remove('offen'); if (s) renderSet(); }
 $('navSet').onclick = () => { location.hash = location.hash === '#einstellungen' ? 'bauen' : 'einstellungen'; };

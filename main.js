@@ -140,6 +140,13 @@ app.whenReady().then(() => {
   hoeren('bauer:enough', (e, id) => { const r = runs.get(id); if (r && r.enough) r.enough(); }); // Nachbessern überspringen, bisher Bester gilt
   hoeren('bauer:abort', (e, id) => { const r = runs.get(id); if (r) r.kill(); });
   annehmen('bauer:schriften', () => schriftDaten()); // mitgelieferte Schriften für Vorschau, Speichern und Online-Stellen
+  // Foto der Vorschau mit der angeklickten Stelle: das ganze Bild und bei einem Punkt ein Ausschnitt darum
+  annehmen('bauer:stelle', async (e, r) => {
+    const z = win.webContents.getZoomFactor(), n = v => Math.max(0, Math.round((Number(v) || 0) * z)), f = { x: n(r.x), y: n(r.y), width: n(r.w), height: n(r.h) }; if (!f.width || !f.height) return null;
+    const b = await win.webContents.capturePage(f), g = b.getSize(); if (!g.width || !g.height) return null; const out = { ganz: b.resize({ width: Math.min(1200, g.width), quality: 'good' }).toJPEG(80).toString('base64') };
+    if (typeof r.px === 'number' && typeof r.py === 'number') { const k = Math.round(Math.min(g.width, g.height) * .36), an = (v, max) => Math.max(0, Math.min(max - k, Math.round(v * max - k / 2))); out.nah = b.crop({ x: an(r.px, g.width), y: an(r.py, g.height), width: k, height: k }).resize({ width: Math.min(600, k), quality: 'good' }).toJPEG(82).toString('base64'); }
+    return out;
+  });
   annehmen('bauer:save', async (e, { name, html }) => {
     const datei = String(name || '').replace(/[<>:"/\\|?*\x00-\x1f]/g, '').trim().slice(0, 60) || 'Oberfläche';
     const r = await dialog.showSaveDialog(win, { title: 'Als Datei speichern', defaultPath: path.join(app.getPath('documents'), datei + '.html'), filters: [{ name: 'Webseite', extensions: ['html'] }] });
