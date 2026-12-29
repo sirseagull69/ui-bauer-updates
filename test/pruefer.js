@@ -3,7 +3,7 @@ const { app, nativeImage } = require('electron'), { inspect } = require('../insp
 app.on('window-all-closed', () => {});
 app.whenReady().then(async () => {
   let bad = 0; const ok = (n, v) => { console.log((v ? 'ok   ' : 'FEHLT ') + n); if (!v) bad++; };
-  for (const k of process.env.NUR ? process.env.NUR.split(',') : ['gut', 'neubau', 'dicht', 'schlecht', 'ueberlappt', 'formular', 'gequetscht', 'halb', 'stur', 'feld', 'treppe', 'lang', 'haengt']) {
+  for (const k of process.env.NUR ? process.env.NUR.split(',') : ['gut', 'neubau', 'dicht', 'schlecht', 'ueberlappt', 'formular', 'gequetscht', 'halb', 'kurzzeilen', 'stur', 'feld', 'treppe', 'mittig', 'lang', 'merker', 'probe', 'bruechig', 'zurueck', 'unlesbar', 'textbreit', 'schmuckbreit', 'feldbreit', 'farbwechsel', 'haengt']) {
     const t = Date.now(), r = await inspect(S[k]); console.log('\n' + k, r.score, JSON.stringify(r.checks), (Date.now() - t) + 'ms'); r.issues.forEach(i => console.log('   ', i.hard ? '!' : '-', i.text));
     if (process.env.SHOTS) r.shots.forEach(s => fs.writeFileSync(process.env.SHOTS + '/' + k + '-' + s.kind + '.jpg', Buffer.from(s.data, 'base64')));
     const has = x => r.issues.some(i => i.k === x);
@@ -17,12 +17,22 @@ app.whenReady().then(async () => {
     if (k === 'feld') { ok('Spielfeld geklickt', r.checks.klicks === 9); ok('Fehler im Feld gefunden', has('js')); ok('nicht als tot gemeldet', !has('tot')); }
     if (k === 'stur') ok('Thema überschrieben', has('thema'));
     if (k === 'halb') { ok('halb leer', has('halbleer')); ok('nichts ragt heraus', !has('raus')); }
+    if (k === 'kurzzeilen') ok('kurze Zeilen sind kein leerer Rand', !has('halbleer'));
     if (k === 'formular') ok('Formular ausgefüllt abgeschickt', has('js'));
     if (k === 'treppe') { ok('Treppe erkannt', r.issues.filter(i => i.k === 'treppe').length >= 1 && /Gespräch/.test(JSON.stringify(r.issues))); ok('ganze Seite fotografiert', r.shots.filter(s => s.kind === 'desktop').length >= 4); ok('Überschriften gemessen', r.checks.dichte.h1 === 30 && r.checks.dichte.h2 === 34); }
+    if (k === 'mittig') { ok('mittiger Text ist keine Treppe', !has('treppe')); ok('nur der tote Knopf ist tot', r.issues.filter(i => i.k === 'tot').map(i => i.text).join() === '1 Bedienelemente tun beim Klick nichts: „Kaputt“'); }
     if (k === 'lang') { ok('Sprungmenü ist kein Mangel, Speicher gesperrt', !r.issues.length && r.checks.klicks === 3);
       // Mittlere Farbe je Desktop-Foto: weiter unten muss man die Abschnitte sehen, voll eingeblendet
       const farbe = s => { const im = nativeImage.createFromBuffer(Buffer.from(s.data, 'base64')), g = im.getSize(), b = im.toBitmap(), i = (Math.round(g.height * .9) * g.width + Math.round(g.width * .9)) * 4; return [b[i + 2], b[i + 1], b[i]].map(v => Math.round(v / 32)).join(); };
       const f = r.shots.filter(s => s.kind === 'desktop').map(farbe); console.log('    ', f.join(' | ')); ok('Fotos zeigen die gescrollte Stelle', ['5,0,0', '0,3,0', '0,0,5', '3,0,3'].every(x => f.includes(x))); }
+    if (k === 'merker' || k === 'probe') ok('gesicherte Daten in Ordnung, Beispiele gehen weg', !r.issues.length && r.checks.gesichert >= 1 && r.checks.beispiele === 'ok');
+    if (k === 'bruechig') { ok('stolpert über beschädigten Eintrag', r.issues.filter(i => i.k === 'speicher').length === 1 && /Einzelne beschädigte/.test(JSON.stringify(r.issues))); ok('Knopf zum Entfernen fehlt', r.checks.beispiele === 'fehlt'); ok('zählt nicht als JavaScript-Fehler', !has('js')); }
+    if (k === 'zurueck') ok('Beispiele kommen zurück', r.checks.beispiele === 'zurück');
+    if (k === 'unlesbar') ok('unlesbare Daten stören', r.issues.length === 1 && /Unlesbare/.test(r.issues[0].text));
+    if (k === 'textbreit') ok('nennt den Text, der hinausläuft', r.issues.some(i => i.k === 'breit' && /<h1>.*Text läuft hinaus/.test(i.text)));
+    if (k === 'schmuckbreit') ok('nennt das Element mit dem Schmuck', r.issues.some(i => i.k === 'breit' && /<p class=s>.*::after/.test(i.text)));
+    if (k === 'feldbreit') ok('nennt das unsichtbare Feld', r.issues.some(i => i.k === 'breit' && /<input>.*left:0/.test(i.text)));
+    if (k === 'farbwechsel') ok('Farbwechsel in der Schrift ist kein Mangel', !has('ueberlappt'));
     if (k === 'haengt') ok('haengt', has('haengt'));
   }
   for (const f of process.argv.slice(2).filter(f => /\.html$/.test(f))) { const r = await inspect(fs.readFileSync(f, 'utf8')); console.log('\n' + f, r.score); r.issues.forEach(i => console.log('   ', i.hard ? '!' : '-', i.text)); }

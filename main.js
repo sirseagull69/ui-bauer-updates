@@ -1,9 +1,9 @@
-const { app, BrowserWindow, ipcMain, shell, dialog, Notification, Menu, safeStorage } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, dialog, Notification, Menu, safeStorage, screen } = require('electron');
 const path = require('path'), fs = require('fs');
 const { runClaude } = require('./runner');
 const { createEngine, SYSTEM } = require('./engine');
 const { einbetten, daten: schriftDaten } = require('./schriften');
-const { inspect } = require('./inspector'), { fotos } = require('./fotos'), { abschotten, eigene } = require('./schutz'), { createOnline } = require('./online');
+const { inspect } = require('./inspector'), { fotos } = require('./fotos'), { abschotten, eigene } = require('./schutz'), { createOnline } = require('./online'), { createTurbo } = require('./turbo');
 
 const runs = new Map();
 let win, sysFile, workDir, stateFile, updater = null, updating = false;
@@ -18,16 +18,26 @@ if (process.platform === 'win32') app.setAppUserModelId('de.sirseagull.uibauer')
 const send = (ch, m) => { if (win && !win.isDestroyed()) win.webContents.send(ch, m); };
 
 // Fenstergröße und -position merken
-function loadState() { try { return JSON.parse(fs.readFileSync(stateFile, 'utf8')); } catch (e) { return {}; } }
+function loadState() { try { return JSON.parse(fs.readFileSync(stateFile, 'utf8')) || {}; } catch (e) { return {}; } }
+// Die gemerkte Lage gilt nur, wenn man das Fenster dort auch greifen kann: Ein abgesteckter zweiter Bildschirm ließ es sonst im Nichts aufgehen
+function lage(b) {
+  b = b || {}; const da = [b.x, b.y, b.width, b.height].every(Number.isFinite) && screen.getAllDisplays().some(({ workArea: a }) => b.x < a.x + a.width - 100 && b.x + b.width > a.x + 100 && b.y > a.y - 30 && b.y < a.y + a.height - 60);
+  return Object.assign({ width: b.width > 0 ? b.width : 1320, height: b.height > 0 ? b.height : 880 }, da ? { x: b.x, y: b.y } : {});
+}
 function saveState() {
   if (!win || win.isDestroyed()) return;
   try { fs.writeFileSync(stateFile, JSON.stringify({ bounds: win.getNormalBounds(), max: win.isMaximized() })); } catch (e) {}
 }
 
+// Aufträge nimmt die App nur von ihrer eigenen Oberfläche an, nie aus einer Vorschau oder einer fremden Seite
+const eigenesFenster = e => !!(win && !win.isDestroyed() && e.sender === win.webContents && e.senderFrame && !e.senderFrame.parent && eigene(e.senderFrame.url));
+const annehmen = (name, f) => ipcMain.handle(name, (e, x) => { if (!eigenesFenster(e)) throw new Error('Nicht erlaubt'); return f(e, x); });
+const hoeren = (name, f) => ipcMain.on(name, (e, x) => { if (eigenesFenster(e)) f(e, x); });
+
 function createWindow() {
-  const st = loadState(), b = st.bounds || {};
+  const st = loadState();
   win = new BrowserWindow({
-    width: b.width || 1320, height: b.height || 880, x: b.x, y: b.y, minWidth: 420, minHeight: 560,
+    ...lage(st.bounds), minWidth: 420, minHeight: 560,
     backgroundColor: '#fff6f0', title: 'Gnista Builder', autoHideMenuBar: true, show: false,
     icon: path.join(__dirname, 'build', 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true }
@@ -58,6 +68,7 @@ function testen() {
   win.webContents.once('did-finish-load', () => setTimeout(async () => {
     try {
       require('electron-updater'); // fehlt er, könnte sich die App nie wieder selbst aktualisieren
+      new (require('@anthropic-ai/sdk').Anthropic)({ apiKey: 'test' }); // Turbo
       const ok = await win.webContents.executeJavaScript("!!(window.bauer && window.bauer.make && document.getElementById('secApp') && !document.getElementById('secApp').hidden)");
       const { inspect } = require('./inspector'), r = await inspect('<!DOCTYPE html><html><head></head><body><h1>Selbsttest der Prüfung</h1></body></html>');
       if (!ok) fehler.push('Oberfläche ist nicht vollständig gestartet');
@@ -67,13 +78,13 @@ function testen() {
   }, 1500));
 }
 
-// Schlüssel für Vercel: Windows verschlüsselt ihn für das eigene Benutzerkonto. Die Oberfläche bekommt ihn nie zu sehen.
-function onlineAblage(datei) {
+// Schlüssel für Vercel und die Claude-API: Windows verschlüsselt sie für das eigene Benutzerkonto. Die Oberfläche bekommt sie nie zu sehen.
+function ablage(datei) {
   return {
     laden: () => { try { return JSON.parse(safeStorage.decryptString(fs.readFileSync(datei))); } catch (e) { return null; } },
-    sichern: x => { if (!x) return fs.rmSync(datei, { force: true });
+    sichern: x => { const neu = datei + '.neu'; if (!x) { fs.rmSync(neu, { force: true }); return fs.rmSync(datei, { force: true }); }
       if (!safeStorage.isEncryptionAvailable()) throw Object.assign(new Error('Windows kann den Schlüssel gerade nicht verschlüsseln. Er wurde nicht gespeichert.'), { klar: true });
-      fs.writeFileSync(datei + '.neu', safeStorage.encryptString(JSON.stringify(x))); fs.renameSync(datei + '.neu', datei); }
+      try { fs.writeFileSync(neu, safeStorage.encryptString(JSON.stringify(x))); fs.renameSync(neu, datei); } finally { fs.rmSync(neu, { force: true }); } }
   };
 }
 
@@ -99,40 +110,43 @@ function setupUpdater() {
 }
 
 app.whenReady().then(() => {
-  const dir = app.getPath('userData');
+  const dir = app.getPath('userData'), turbo = createTurbo(ablage(path.join(dir, 'turbo.bin')));
   workDir = path.join(dir, 'arbeitsordner'); fs.mkdirSync(workDir, { recursive: true });
   sysFile = path.join(dir, 'system-prompt.txt'); fs.writeFileSync(sysFile, SYSTEM, 'utf8');
   stateFile = path.join(dir, 'fenster.json');
-  ipcMain.handle('bauer:run', async (e, { id, input, model }) => {
+  annehmen('bauer:run', async (e, { id, input, model }) => {
     const r = runClaude({ input, model, sysFile, cwd: workDir, onText: text => { if (!e.sender.isDestroyed()) e.sender.send('bauer:text', { id, text }); } });
     runs.set(id, r);
     try { const out = await r.promise; return { text: out.text, error: out.error }; } finally { runs.delete(id); }
   });
   // Der große Ablauf: kind ist 'build' (neu) oder 'edit' (vorhandene Oberfläche ändern)
-  ipcMain.handle('bauer:make', async (e, { id, kind, opts }) => {
+  annehmen('bauer:make', async (e, { id, kind, opts }) => {
     let genug = false; const ac = new AbortController(), kids = new Set(), model = String(opts.model || '');
     runs.set(id, { kill: () => { ac.abort(); kids.forEach(k => k.kill()); }, enough: () => { genug = true; kids.forEach(k => k.kill()); } });
     const emit = m => { if (!e.sender.isDestroyed()) e.sender.send('bauer:event', { id, m }); };
-    const ask = async o => { const r = runClaude(Object.assign({ model, sysFile, cwd: workDir, onModel: name => emit({ stage: 'model', name }) }, o)); kids.add(r); try { return await r.promise; } finally { kids.delete(r); } };
+    const normal = o => runClaude(Object.assign({ model, sysFile, cwd: workDir, onModel: name => emit({ stage: 'model', name }), onWarten: grund => emit({ stage: 'warten', grund }) }, o));
+    const tb = opts.turbo === true ? turbo.bau({ ersatz: normal, melden: x => emit({ stage: 'turbo', usd: x.usd, grund: x.grund }) }) : null;
+    const ask = async o => { const r = tb ? tb.start(Object.assign({ onModel: name => emit({ stage: 'model', name }) }, o)) : normal(o); kids.add(r); try { return await r.promise; } finally { kids.delete(r); } };
     const balken = v => { if (win && !win.isDestroyed()) win.setProgressBar(v); }; balken(2);
-    try { const eng = createEngine({ ask, inspect: (h, on) => inspect(einbetten(h), ac.signal, on), fotos: s => fotos(s, ac.signal), emit, signal: ac.signal, enough: () => genug }); const r = await (kind === 'edit' ? eng.edit(opts) : eng.build(opts)); melden(kind === 'edit' ? 'Änderung ist fertig' : '„' + r.best.name + '“ ist fertig', String(opts.wish || opts.ask || '').slice(0, 120)); return r; }
+    try { const eng = createEngine({ ask, inspect: (h, on) => inspect(einbetten(h), ac.signal, on), fotos: s => fotos(s, ac.signal), emit, signal: ac.signal, enough: () => genug }); const r = await (kind === 'edit' ? eng.edit(opts) : eng.build(opts)); if (tb) r.turbo = { usd: tb.kosten(), grund: tb.grund() }; melden(kind === 'edit' ? 'Änderung ist fertig' : '„' + r.best.name + '“ ist fertig', String(opts.wish || opts.ask || '').slice(0, 120)); return r; }
     catch (x) { if (!ac.signal.aborted) melden('Das hat nicht geklappt', (x && x.message) || ''); return { error: (x && x.message) || 'Das hat nicht geklappt.', aborted: ac.signal.aborted }; }
     finally { ac.abort(); runs.delete(id); balken(-1); }
   });
-  ipcMain.on('bauer:enough', (e, id) => { const r = runs.get(id); if (r && r.enough) r.enough(); }); // Nachbessern überspringen, bisher Bester gilt
-  ipcMain.on('bauer:abort', (e, id) => { const r = runs.get(id); if (r) r.kill(); });
-  ipcMain.handle('bauer:schriften', () => schriftDaten()); // mitgelieferte Schriften für Vorschau, Speichern und Online-Stellen
-  ipcMain.handle('bauer:save', async (e, { name, html }) => {
+  hoeren('bauer:enough', (e, id) => { const r = runs.get(id); if (r && r.enough) r.enough(); }); // Nachbessern überspringen, bisher Bester gilt
+  hoeren('bauer:abort', (e, id) => { const r = runs.get(id); if (r) r.kill(); });
+  annehmen('bauer:schriften', () => schriftDaten()); // mitgelieferte Schriften für Vorschau, Speichern und Online-Stellen
+  annehmen('bauer:save', async (e, { name, html }) => {
     const datei = String(name || '').replace(/[<>:"/\\|?*\x00-\x1f]/g, '').trim().slice(0, 60) || 'Oberfläche';
     const r = await dialog.showSaveDialog(win, { title: 'Als Datei speichern', defaultPath: path.join(app.getPath('documents'), datei + '.html'), filters: [{ name: 'Webseite', extensions: ['html'] }] });
     if (r.canceled || !r.filePath) return {};
     try { await fs.promises.writeFile(r.filePath, String(html), 'utf8'); return { file: path.basename(r.filePath) }; } catch (x) { return { error: 'Speichern hat nicht geklappt: ' + (x.code || x.message) }; }
   });
-  const online = createOnline(Object.assign({ fetch }, onlineAblage(path.join(dir, 'vercel.bin'))));
-  for (const k of ['status', 'verbinden', 'trennen', 'hoch', 'weg']) ipcMain.handle('bauer:online:' + k, (e, x) => online[k](x));
-  ipcMain.handle('bauer:info', () => ({ version: app.getVersion(), updates: app.isPackaged }));
-  ipcMain.on('bauer:checkUpdate', () => { if (updater) updater.checkForUpdates().catch(() => {}); else send('bauer:update', { state: 'error', message: 'Updates gibt es nur in der installierten App.' }); });
-  ipcMain.on('bauer:installUpdate', () => { if (updater) { updating = true; saveState(); updater.quitAndInstall(true, true); } });
+  const online = createOnline(Object.assign({ fetch }, ablage(path.join(dir, 'vercel.bin'))));
+  for (const k of ['status', 'verbinden', 'trennen', 'hoch', 'weg']) annehmen('bauer:online:' + k, (e, x) => online[k](x));
+  for (const k of ['status', 'verbinden', 'trennen', 'grenze']) annehmen('bauer:turbo:' + k, (e, x) => turbo[k](x));
+  annehmen('bauer:info', () => ({ version: app.getVersion(), updates: app.isPackaged }));
+  hoeren('bauer:checkUpdate', () => { if (updater) updater.checkForUpdates().catch(() => {}); else send('bauer:update', { state: 'error', message: 'Updates gibt es nur in der installierten App.' }); });
+  hoeren('bauer:installUpdate', () => { if (updater) { updating = true; saveState(); updater.quitAndInstall(true, true); } });
   menue(); createWindow(); if (selbsttest) testen(); else setupUpdater();
 });
 app.on('window-all-closed', () => { if (win && !win.isDestroyed()) return; for (const r of runs.values()) r.kill(); app.quit(); });

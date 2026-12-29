@@ -1,6 +1,6 @@
 # Gnista Builder (UI-Bauer)
 
-Beschreib eine Oberfläche, die App baut sie. Gebaut wird über das installierte Claude Code (`claude -p`), ein API-Schlüssel ist nicht nötig.
+Beschreib eine Oberfläche, die App baut sie. Gebaut wird über das installierte Claude Code (`claude -p`), ein API-Schlüssel ist nicht nötig. Wer API-Guthaben hat, kann damit im Turbo bauen.
 
 ## Installieren
 Unter **Releases** die neueste `UI-Bauer-Setup-x.y.z.exe` laden und ausführen. Windows warnt, weil die App nicht signiert ist: „Weitere Informationen“, dann „Trotzdem ausführen“.
@@ -19,7 +19,7 @@ Voraussetzung: Claude Code ist installiert und angemeldet (`claude -p "Sag Hallo
 2. Drei Entwürfe gleichzeitig bauen
 3. Jeden Entwurf unsichtbar im echten Browser öffnen: Desktop, Handy, Dunkel, alle Bedienelemente anklicken, Fehler, Kontrast und Überlauf messen
 4. Claude vergleicht die Bildschirmfotos und wählt den besten
-5. Nachbessern: eine Runde, eine zweite nur, wenn noch etwas Schweres offen ist. Übernommen wird nur, was nicht schlechter ist
+5. Nachbessern: eine Runde, eine zweite nur, wenn noch etwas Schweres offen ist. „Schnell“ bessert höchstens einmal nach, und nur, was beim Benutzen stört. Übernommen wird nur, was nicht schlechter ist
 
 „Stark“ braucht etwa 6 bis 9 Claude-Anfragen, „Schnell“ 2 bis 3. Steht das Modell auf „Automatisch“, arbeitet überall Opus, nur bei „Schnell“ baut und bessert Sonnet. Ein selbst gewähltes Modell gilt für alles. Danach ändert jede weitere Eingabe die offene Oberfläche. „Speichern“ legt sie als HTML-Datei ab.
 
@@ -31,9 +31,15 @@ Voraussetzung: Claude Code ist installiert und angemeldet (`claude -p "Sag Hallo
 
 **Fotos:** Auf Wunsch sucht die App gemeinfreie Fotos bei Wikimedia Commons (nur die Suchwörter gehen raus, abschaltbar in den Einstellungen).
 
+**Eigene Daten in Apps:** Die Prüfung liest mit, was eine App sichern will, und startet sie damit neu: mit heilen, mit einzelnen kaputten und mit unlesbaren Daten. Startet eine App mit Beispielen, muss man sie mit einem Tipp entfernen können, und sie dürfen nicht zurückkommen.
+
+**Nichts Erfundenes auf Websites:** Name, Anschrift, Telefon und E-Mail stehen nur da, wenn der Auftrag sie nennt, sonst ein Platzhalter wie [TELEFON]. Erfundene Kontaktdaten findet die Prüfung selbst, Firmennamen nur die Bewertung bei „Stark“.
+
 **Bilder dazu:** Fotos und Logo über den Knopf, per Ziehen oder Einfügen (höchstens 8). Im Code stehen sie als `bild-1.webp`, die Daten liegen auf dem Gerät und kommen beim Anzeigen, Kopieren und Speichern hinein.
 
 **Online stellen:** Lädt die fertige Seite zu Vercel hoch. Öffnen kann sie nur, wer bei Vercel mit deinem Konto angemeldet ist (Vercel Authentication, All Deployments). Ohne bestätigten Schutz geht nichts hoch. Den Schlüssel gibst du einmal ein, Windows verschlüsselt ihn.
+
+**Turbo:** Mit eigenem API-Schlüssel (Einstellungen, Turbo) schreibt Opus 5.5 im schnellen Modus der Claude-API, bezahlt mit API-Guthaben. Opus 5.6 hat dort noch keinen schnellen Modus. Die App zeigt die Kosten je Bau, hält bei der gewählten Grenze an und nimmt für jeden Schritt, der nicht schnell geht, das normale Claude Code. Den Schlüssel verschlüsselt Windows, die Oberfläche bekommt ihn nach dem Eintragen nie zurück.
 
 **Stelle anklicken:** Element in der Vorschau wählen, dann betrifft der nächste Wunsch genau diese Stelle.
 
@@ -48,9 +54,11 @@ Claude Code läuft dabei ohne persönliche Notizen (CLAUDE.md, Gedächtnis), Erw
 - `styles.js` feste Stilrichtungen
 - `schriften.js` mitgelieferte Schriften und ihr Einbetten
 - `test/vergleich.js` baut Aufträge mit echtem Claude nach alten und neuen Regeln (von Hand, kostet Kontingent)
+- `test/messen.js` misst Zeit, Tokens und Kosten echter Bauten mit Turbo (von Hand, kostet API-Guthaben)
 - `schutz.js` sperrt das Netz für die Vorschau und hält das Fenster bei der eigenen Oberfläche
 - `index.html` Oberfläche (dieselbe Datei läuft auch als Artifact in Claude)
 - `online.js` Hochladen zu Vercel, nur für den Besitzer sichtbar
+- `turbo.js` schneller Modus über die Claude-API, mit Kosten und Grenze
 - `main.js` Fenster, Auto-Update
 - `runner.js` ruft Claude Code auf und liest die Antwort als Stream
 - `preload.js` Brücke zwischen Oberfläche und App

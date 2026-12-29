@@ -26,6 +26,7 @@ jobs:
         run: |
           node test/ablauf.js
           node test/online.js
+          node test/turbo.js
           npx electron test/pruefer.js
       - name: Installer bauen
         run: npx electron-builder --win nsis --publish never

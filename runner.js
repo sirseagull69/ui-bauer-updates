@@ -26,6 +26,7 @@ function klartext(t) {
   t = String(t || '');
   if (/authenticat|auth login|log ?in|invalid api key/i.test(t)) return LOGIN;
   if (/(usage|session|weekly|hour|opus|sonnet)?\s*limit (reached|exceeded)|hit your (\w+ )?limit|out of (extra )?usage/i.test(t)) { const w = t.match(/resets?\s+(?:at\s+)?([^|\n(.]{2,30})/i); return 'Dein Claude-Kontingent ist gerade aufgebraucht.' + (w ? ' Es wird zurückgesetzt: ' + w[1].trim() + '.' : ' Versuch es später noch mal.'); }
+  if (/prompt is too long|input is too long|context (window|length)/i.test(t)) return 'Das ist zu viel Text auf einmal für Claude. Kürz den Auftrag oder fang mit einer kleineren Seite neu an.';
   if (/overloaded|\b529\b/i.test(t)) return 'Claude ist gerade überlastet. Versuch es in ein paar Minuten noch mal.';
   if (/ENOTFOUND|ECONNREFUSED|ECONNRESET|ETIMEDOUT|fetch failed|connection error|unable to connect/i.test(t)) return 'Keine Verbindung zu Claude. Prüf dein Internet und versuch es noch mal.';
   if (/issue with the selected model|model.{0,60}(not exist|not found|no access|not available)/i.test(t)) return 'Dieses Modell kannst du mit deinem Claude gerade nicht nutzen. Wähl in den Einstellungen ein anderes.';
@@ -33,7 +34,7 @@ function klartext(t) {
 }
 const STILL = 6 * 60 * 1000; // so lange darf Claude Code gar nichts melden
 
-function once({ input, images, model, effort, sysFile, cwd, onText, onThink, onModel, ohne }) {
+function once({ input, images, model, effort, sysFile, cwd, onText, onThink, onModel, onNutzung, onWarten, ohne }) {
   const args = schalter(ohne); if (!args) return { promise: Promise.resolve({ error: ALT }), kill: () => {} };
   const pics = images && images.length;
   if (pics) args.push('--input-format', 'stream-json');
@@ -41,8 +42,8 @@ function once({ input, images, model, effort, sysFile, cwd, onText, onThink, onM
   if (model && /^[a-z0-9.\-]+$/i.test(model)) args.push('--model', model);
   let child, killed = false, end = () => {};
   const promise = new Promise(resolve => {
-    let text = '', buf = '', err = '', result = null, done = false;
-    let wache; const finish = v => { if (!done) { done = true; clearTimeout(wache); resolve(v); } }; end = finish;
+    let text = '', buf = '', err = '', result = null, done = false, wartet = false;
+    let wache; const finish = v => { if (!done) { done = true; clearTimeout(wache); if (wartet) onWarten(''); resolve(v); } }; end = finish;
     const lebt = () => { clearTimeout(wache); if (!done) wache = setTimeout(() => { finish({ error: 'Claude hat sechs Minuten lang nicht geantwortet. Versuch es noch mal.' }); kill(); }, STILL); }; lebt();
     try { child = spawn('claude ' + args.join(' '), { shell: true, cwd, windowsHide: true, env: Object.assign({}, process.env, SAUBER, { NoDefaultCurrentDirectoryInExePath: '1' }, effort ? { CLAUDE_CODE_EFFORT_LEVEL: effort } : {}) }); }
     catch (e) { return finish({ error: 'Claude Code ließ sich nicht starten: ' + e.message }); }
@@ -52,6 +53,9 @@ function once({ input, images, model, effort, sysFile, cwd, onText, onThink, onM
       // Selbstschutz: Claude Code nennt beim Start seine Werkzeuge. Die Liste muss leer sein, sonst könnte ein Text aus der Eingabe Befehle auslösen.
       if (m.type === 'system' && m.subtype === 'init' && !(Array.isArray(m.tools) && !m.tools.length)) { finish({ error: OFFEN }); return kill(); }
       if (m.type === 'system' && m.model && onModel) onModel(String(m.model));
+      // Kommt Claude Code nicht durch, versucht es bis zu drei Minuten lang still weiter. Ab dem dritten Versuch soll man das sehen.
+      if (m.type === 'system' && m.subtype === 'api_retry' && m.attempt >= 3 && onWarten) { wartet = true; onWarten(m.error_status ? 'last' : 'netz'); }
+      if (wartet && m.type === 'stream_event') { wartet = false; onWarten(''); }
       if (m.type === 'stream_event' && m.event && m.event.delta && m.event.delta.type === 'text_delta' && !m.parent_tool_use_id) {
         text += m.event.delta.text; onText && onText(text);
       } else if (m.type === 'stream_event' && m.event && !text) { onThink && onThink(); // denkt noch: nur ein Lebenszeichen
@@ -64,6 +68,7 @@ function once({ input, images, model, effort, sysFile, cwd, onText, onThink, onM
     child.on('error', e => finish({ error: 'Claude Code ließ sich nicht starten: ' + e.message }));
     child.on('close', code => {
       line(buf);
+      if (result && onNutzung) onNutzung(result); // Verbrauch laut Claude Code, nur fürs Messen
       if (killed) return finish({ error: 'Abgebrochen.', aborted: true });
       if (result && !result.is_error) return finish({ text: (typeof result.result === 'string' && result.result) || text });
       if (result && result.is_error) return finish({ error: klartext(result.result || 'Claude Code meldet einen Fehler (' + (result.subtype || code) + ').') });
