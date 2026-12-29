@@ -3,7 +3,7 @@ const { app, nativeImage } = require('electron'), { inspect } = require('../insp
 app.on('window-all-closed', () => {});
 app.whenReady().then(async () => {
   let bad = 0; const ok = (n, v) => { console.log((v ? 'ok   ' : 'FEHLT ') + n); if (!v) bad++; };
-  for (const k of process.env.NUR ? process.env.NUR.split(',') : ['gut', 'neubau', 'dicht', 'schlecht', 'ueberlappt', 'formular', 'gequetscht', 'halb', 'kurzzeilen', 'stur', 'feld', 'treppe', 'mittig', 'lang', 'merker', 'probe', 'bruechig', 'zurueck', 'unlesbar', 'textbreit', 'schmuckbreit', 'feldbreit', 'farbwechsel', 'rollt', 'dankt', 'ehrlich', 'haengt']) {
+  for (const k of process.env.NUR ? process.env.NUR.split(',') : ['gut', 'neubau', 'dicht', 'schlecht', 'ueberlappt', 'formular', 'gequetscht', 'halb', 'kurzzeilen', 'stur', 'feld', 'treppe', 'mittig', 'lang', 'merker', 'probe', 'bruechig', 'zurueck', 'unlesbar', 'textbreit', 'schmuckbreit', 'feldbreit', 'farbwechsel', 'rollt', 'dankt', 'ehrlich', 'gemalt', 'geometrie', 'haengt']) {
     const t = Date.now(), r = await inspect(S[k]); console.log('\n' + k, r.score, JSON.stringify(r.checks), (Date.now() - t) + 'ms'); r.issues.forEach(i => console.log('   ', i.hard ? '!' : '-', i.text));
     if (process.env.SHOTS) r.shots.forEach(s => fs.writeFileSync(process.env.SHOTS + '/' + k + '-' + s.kind + '.jpg', Buffer.from(s.data, 'base64')));
     const has = x => r.issues.some(i => i.k === x);
@@ -36,6 +36,9 @@ app.whenReady().then(async () => {
     if (k === 'farbwechsel') ok('Farbwechsel in der Schrift ist kein Mangel', !has('ueberlappt'));
     if (k === 'dankt') ok('falscher Dank fällt auf', /angekommen/.test(r.checks.formular || ''));
     if (k === 'ehrlich') ok('ehrliches Formular ist in Ordnung', !r.checks.formular && !r.issues.length);
+    // Gezeichnetes muss auf jedem Foto sein, auch wenn es erst später fertig wird und dann stillsteht. Blau steht nur in der Zeichenfläche
+    if (k === 'gemalt') { const blau = d => { const im = nativeImage.createFromBuffer(Buffer.from(d, 'base64')), p = im.toBitmap(); let n = 0; for (let i = 0; i < p.length; i += 4) if (p[i] > 180 && p[i + 2] < 90) n++; return n / p.length * 4; }; ok('spät Gezeichnetes ist auf allen Fotos', r.shots.length === 3 && r.shots.every(s => blau(s.data) > .08)); ok('kein leeres Feld gemeldet', !r.checks.leereFlaeche); ok('Knopf, der nur zeichnet, ist nicht tot', !has('tot')); ok('Foto ist verkleinert', nativeImage.createFromBuffer(Buffer.from(r.shots[0].data, 'base64')).getSize().width === 1024); }
+    if (k === 'geometrie') { ok('Knopf, der nur in 3D zeichnet, ist nicht tot', !has('tot') || r.issues.some(i => /kein 3D/.test(i.text))); ok('kein Fehler', !has('js')); }
     if (k === 'haengt') ok('haengt', has('haengt'));
   }
   for (const f of process.argv.slice(2).filter(f => /\.html$/.test(f))) { const r = await inspect(fs.readFileSync(f, 'utf8')); console.log('\n' + f, r.score); r.issues.forEach(i => console.log('   ', i.hard ? '!' : '-', i.text)); }

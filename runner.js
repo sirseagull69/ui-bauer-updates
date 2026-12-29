@@ -34,7 +34,7 @@ function klartext(t) {
 }
 const STILL = 6 * 60 * 1000; // so lange darf Claude Code gar nichts melden
 
-function once({ input, images, model, effort, sysFile, cwd, onText, onThink, onModel, onNutzung, onWarten, ohne }) {
+function once({ input, images, model, effort, sysFile, cwd, onText, onThink, onModel, onNutzung, onWarten, ohne, frist }) {
   const args = schalter(ohne); if (!args) return { promise: Promise.resolve({ error: ALT }), kill: () => {} };
   const pics = images && images.length;
   if (pics) args.push('--input-format', 'stream-json');
@@ -43,8 +43,9 @@ function once({ input, images, model, effort, sysFile, cwd, onText, onThink, onM
   let child, killed = false, end = () => {};
   const promise = new Promise(resolve => {
     let text = '', buf = '', err = '', result = null, done = false, wartet = false;
-    let wache; const finish = v => { if (!done) { done = true; clearTimeout(wache); if (wartet) onWarten(''); resolve(v); } }; end = finish;
+    let wache, ablauf; const finish = v => { if (!done) { done = true; clearTimeout(wache); clearTimeout(ablauf); if (wartet) onWarten(''); resolve(v); } }; end = finish;
     const lebt = () => { clearTimeout(wache); if (!done) wache = setTimeout(() => { finish({ error: 'Claude hat sechs Minuten lang nicht geantwortet. Versuch es noch mal.' }); kill(); }, STILL); }; lebt();
+    if (frist) ablauf = setTimeout(() => { finish({ error: 'Dieser Schritt hat zu lange gedauert.' }); kill(); }, frist); // feste Obergrenze, auch wenn noch etwas kommt
     try { child = spawn('claude ' + args.join(' '), { shell: true, cwd, windowsHide: true, env: Object.assign({}, process.env, SAUBER, { NoDefaultCurrentDirectoryInExePath: '1' }, effort ? { CLAUDE_CODE_EFFORT_LEVEL: effort } : {}) }); }
     catch (e) { return finish({ error: 'Claude Code ließ sich nicht starten: ' + e.message }); }
     const line = l => {

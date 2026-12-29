@@ -1,6 +1,6 @@
 // Öffnet eine gebaute Seite unsichtbar in einem echten Browserfenster, misst, klickt alles durch und macht Bildschirmfotos.
 // Die Seite ist abgeschottet: kein Node, kein Netz, keine neuen Fenster.
-const { BrowserWindow, session, protocol } = require('electron');
+const { BrowserWindow, session, protocol, nativeImage } = require('electron');
 // Muss vor dem Start der App stehen. Nur mit „standard“ versteht der Browser #anker richtig: sonst wird aus #a und #b „#a#b“, und das Menü gilt als Link nach draußen.
 protocol.registerSchemesAsPrivileged([{ scheme: 'pruefseite', privileges: { standard: true } }]);
 
@@ -113,7 +113,7 @@ async function clicker(leeren) {
   mo.observe(document.documentElement, { subtree: true, childList: true, attributes: true, characterData: true });
   await wait(1200); seen(mo.takeRecords()); // Was sich von allein bewegt (Uhr, Animation), zählt später nicht
   const vis = e => e.isConnected && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden';
-  const state = () => { const f = document.activeElement; let h = (window.__tat || 0) + ',' + scrollX + ',' + scrollY + ',' + location.hash + (f ? f.tagName + f.id + f.name : ''); document.querySelectorAll('input,select,textarea').forEach(e => h += '|' + e.value + e.checked); document.querySelectorAll('dialog,details').forEach(e => h += e.open); document.querySelectorAll('canvas').forEach(c => { try { h += c.width * c.height < 4e6 ? c.toDataURL().length : ''; } catch (e) {} }); return h; };
+  const state = () => { const f = document.activeElement; let h = (window.__tat || 0) + ',' + scrollX + ',' + scrollY + ',' + location.hash + (f ? f.tagName + f.id + f.name : ''); document.querySelectorAll('input,select,textarea').forEach(e => h += '|' + e.value + e.checked); document.querySelectorAll('dialog,details').forEach(e => h += e.open); document.querySelectorAll('canvas').forEach(c => { try { h += c.width * c.height < 4e6 ? (d => d.length + '.' + [...Array(9)].map((x, i) => d[Math.floor(d.length * (i + .5) / 9)]).join(''))(c.toDataURL()) : ''; } catch (e) {} }); return h; };
   const name = e => String(e.getAttribute('aria-label') || e.innerText || e.getAttribute('title') || e.tagName).trim().replace(/\s+/g, ' ').slice(0, 40), dead = [], done = new Set(); let n = 0, formular = '';
   const zeilen = () => new Set(document.body.innerText.split('\n').map(t => t.trim()).filter(Boolean));
   // Leere Felder mit Testwerten füllen, damit auch das Absenden wirklich ausprobiert wird
@@ -185,6 +185,15 @@ async function leermachen(muster) {
   return { da: true, name: text(b).slice(0, 40), m: Object.fromEntries(window.__sp.m), text: document.body.innerText };
 }
 
+// Läuft vor der geprüften Seite: 3D-Zeichnungen behalten ihr Bild, sonst sieht der Klicktest dort immer eine leere Fläche und hält jeden Knopf für tot
+function leinwand() { const P = HTMLCanvasElement.prototype, alt = P.getContext; P.getContext = function (art, o) { return alt.call(this, art, /webgl/.test(art) ? Object.assign({}, o, { preserveDrawingBuffer: true }) : o); }; }
+// Läuft in der geprüften Seite: Gibt es eine große Zeichenfläche, und ist darauf schon etwas zu sehen? null: keine, false: noch leer, true: gezeichnet
+function gezeichnet() {
+  const k = document.createElement('canvas'), x = k.getContext('2d', { willReadFrequently: true }); k.width = 48; k.height = 32;
+  const l = [...document.querySelectorAll('canvas')].filter(e => { const r = e.getBoundingClientRect(), w = Math.min(innerWidth, r.right) - Math.max(0, r.left), h = Math.min(innerHeight, r.bottom) - Math.max(0, r.top); return w > 0 && h > 0 && w * h > innerWidth * innerHeight * .12 && e.width && e.height && (!e.checkVisibility || e.checkVisibility({ opacityProperty: true, visibilityProperty: true })); });
+  return l.length ? l.some(e => { try { x.clearRect(0, 0, 48, 32); x.drawImage(e, 0, 0, 48, 32); const d = x.getImageData(0, 0, 48, 32).data; for (let i = 4; i < d.length; i++) if (Math.abs(d[i] - d[i % 4]) > 6) return true; return false; } catch (z) { return true; } }) : null;
+}
+
 // Einmalige Übergänge sofort zu Ende bringen, damit kein Foto halb eingeblendete Inhalte zeigt. Endlose laufen weiter.
 function ausklingen() { document.getAnimations().forEach(a => { try { a.finish(); } catch (e) {} }); }
 
@@ -212,7 +221,7 @@ const WEIGHT = { hard: 18, soft: 5, haengt: 60 };
 async function run(html, signal, on = () => {}) {
   const issues = [], shots = [], errs = new Set(), blocked = new Set(), checks = { klicks: 0, groessen: 0, bilder: 0 };
   const add = i => { if (!issues.some(x => x.text === i.text)) issues.push(i); };
-  const nr = 's' + (++zahl), page = (dark, inhalt) => { seiten.set(nr, html.replace(/<html([^>]*)>/i, (m, a) => '<html' + a.replace(/\sdata-theme=("[^"]*"|'[^']*')/i, '') + ' data-theme="' + (dark ? 'dark' : 'light') + '">').replace(/<head(\s[^>]*)?>/i, m => m + '<script>window.__dlg=[];["alert","confirm","prompt"].forEach(function(k){window[k]=function(){window.__dlg.push(k);return k==="confirm"}});[[Element.prototype,"requestFullscreen"],[window,"print"]].forEach(function(x){window.__tat=0;x[0][x[1]]=function(){window.__tat++;return Promise.resolve()}});' + (inhalt === undefined ? '' : '(' + speicher + ')(' + JSON.stringify(inhalt).replace(/</g, '\\u003c') + ')') + '</script>')); return 'pruefseite://' + nr; };
+  const nr = 's' + (++zahl), page = (dark, inhalt) => { seiten.set(nr, html.replace(/<html([^>]*)>/i, (m, a) => '<html' + a.replace(/\sdata-theme=("[^"]*"|'[^']*')/i, '') + ' data-theme="' + (dark ? 'dark' : 'light') + '">').replace(/<head(\s[^>]*)?>/i, m => m + '<script>window.__dlg=[];["alert","confirm","prompt"].forEach(function(k){window[k]=function(){window.__dlg.push(k);return k==="confirm"}});[[Element.prototype,"requestFullscreen"],[window,"print"]].forEach(function(x){window.__tat=0;x[0][x[1]]=function(){window.__tat++;return Promise.resolve()}});(' + leinwand + ')();' + (inhalt === undefined ? '' : '(' + speicher + ')(' + JSON.stringify(inhalt).replace(/</g, '\\u003c') + ')') + '</script>')); return 'pruefseite://' + nr; };
   const w = new BrowserWindow({ show: false, width: 1280, height: 800, webPreferences: { session: isolated(), sandbox: true, contextIsolation: true, nodeIntegration: false, offscreen: true, backgroundThrottling: false, disableDialogs: true } });
   const c = w.webContents, kill = () => { seiten.delete(nr); if (!w.isDestroyed()) w.destroy(); };
   if (signal) signal.addEventListener('abort', kill, { once: true });
@@ -237,7 +246,14 @@ async function run(html, signal, on = () => {}) {
     };
     // Ein Foto je Bildschirm. Ein einziges hohes Foto würde feste Leisten mitten in den Inhalt zeichnen.
     const shot = async (kind, label, W, H) => {
-      const foto = async (name, klein) => { const r = await cdp('Page.captureScreenshot', { format: 'jpeg', quality: 72, clip: { x: 0, y: await js('()=>scrollY'), width: W, height: H, scale: (W > 1000 ? 0.8 : 1) * (klein ? .7 : 1) } }); shots.push({ kind, label: name, data: r.data }); checks.bilder++; return r.data; };
+      // Immer in voller Größe aufnehmen und erst danach verkleinern: Lässt man Chromium beim Aufnehmen verkleinern, fehlen mit Grafikkarte alle Zeichenflächen (canvas), die gerade stillstehen
+      const nimm = async () => nativeImage.createFromBuffer(Buffer.from((await cdp('Page.captureScreenshot', { format: 'png', optimizeForSpeed: true, clip: { x: 0, y: await js('()=>scrollY'), width: W, height: H, scale: 1 } })).data, 'base64'));
+      const foto = async (name, klein) => {
+        let bild = await nimm();
+        // Gezeichnetes darf sich Zeit lassen (Bilder berechnen, Modelle aufbauen): warten, bis etwas zu sehen ist und stillsteht. Bewegt es sich dauernd, reicht ein kurzer Moment
+        if (await js(gezeichnet) !== null) for (let t = Date.now(), alt = null; ;) { const da = await js(gezeichnet), jetzt = bild.toBitmap(), z = Date.now() - t; if (z > (checks.leereFlaeche ? 600 : 5000) || da && z > 600 && (z > 1200 || alt && alt.equals(jetzt))) { if (!da) checks.leereFlaeche = true; break; } alt = jetzt; await new Promise(r => setTimeout(r, 250)); bild = await nimm(); }
+        const s = (W > 1000 ? .8 : 1) * (klein ? .7 : 1), data = (s < 1 ? bild.resize({ width: Math.round(bild.getSize().width * s), quality: 'best' }) : bild).toJPEG(76).toString('base64');
+        shots.push({ kind, label: name, data }); checks.bilder++; return data; };
       on({ shot: await foto(label), shotKind: kind, doing: label + ' angesehen' });
       // Die ganze Seite ansehen, nicht nur den Anfang: weiter unten steckten die Fehler, die keiner gesehen hat
       for (let i = 1, alt = 0; kind !== 'dark' && i <= (W > 1000 ? 5 : 3); i++) { const y = await js('i=>{scrollTo({top:innerHeight*.9*i,behavior:"instant"});return scrollY}', i); if (y < alt + H * .25) break; alt = y; await new Promise(r => setTimeout(r, 120)); await js(ausklingen); await foto(label + ', weiter unten (Bildschirm ' + (i + 1) + ')', true); }

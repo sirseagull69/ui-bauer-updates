@@ -37,6 +37,7 @@ const J = (...p) => JSON.stringify({ entwuerfe: p.map(([nr, punkte, fehler]) => 
     // Kommt Claude Code nicht durch, sieht man das genau einmal ab dem dritten Versuch. Danach verschwindet der Hinweis wieder, auch wenn es ganz scheitert
     const warten = async art => { process.env.SCHEIN = art; const w = [], r = await runClaude({ input: 'x', cwd: __dirname, onWarten: g => w.push(g) }).promise; return { w, r }; };
     let y = await warten('warten'); assert.ok(!y.r.error, y.r.error); assert.deepEqual(y.w, ['last', '']); y = await warten('weg'); assert.match(y.r.error, /Keine Verbindung/); assert.deepEqual(y.w, ['netz', '']); assert.deepEqual((await warten('gut')).w, []);
+    process.env.SCHEIN = 'gut'; assert.match((await runClaude({ input: 'x', cwd: __dirname, frist: 5 }).promise).error, /zu lange gedauert/);
     process.env.PATH = alt; delete process.env.SCHEIN; }
   // Eingabe steht abgegrenzt im Auftrag und kann die Marke nicht schließen; Code, der ins Netz will, ist ein schwerer Mangel
   { const { funk, SYSTEM } = require('../engine'), txt = []; assert.match(SYSTEM, /<auftrag>/);
@@ -142,5 +143,11 @@ const J = (...p) => JSON.stringify({ entwuerfe: p.map(([nr, punkte, fehler]) => 
     assert.deepEqual(await lauf('{"entwuerfe":[{"nr":1,"offen":[],"punkte":85,"fehler":[]}]}'), [true, [], 'fertig,fertig']);
     assert.deepEqual((await lauf('{"entwuerfe":[{"nr":1,"offen":[],"punkte":40,"fehler":[]}]}')), [false, ['Kein Bild: Foto fehlt', 'Schrift zu blass'], 'offen,offen'], 'verworfen: kein Haken bleibt stehen');
     assert.deepEqual(await lauf('kaputt'), [true, [], 'bearbeitet,bearbeitet']); }
+  // Nachbessern ohne spürbare Wirkung wird nicht wiederholt, mit Wirkung schon. Nach der Frist gilt der beste Stand. Die Dauer je Schritt kommt mit
+  { const lauf = async (nach, spaet) => { let n = 0, runden = 0, u = 0; const echt = Date.now, fristen = [];
+      const e = createEngine({ inspect: async () => rep(100), ask: async o => { const k = kind(o.input); if (k === 'repair') { fristen.push(o.frist); if (spaet) { Date.now = () => echt() + 5 * 60 * 1000; return { error: 'Dieser Schritt hat zu lange gedauert.' }; } runden++; return { text: '<<<<<<< SUCHEN\n<p>' + (runden === 1 ? 'a' : 'b1') + '</p>\n=======\n<p>b' + runden + '</p>\n>>>>>>> ERSETZEN' }; }
+        return { text: k === 'plan' ? PLAN(1) : k === 'draft' ? H('a') : JSON.stringify({ entwuerfe: [{ nr: 1, offen: [], punkte: u++ ? nach : 40, fehler: [{ kurz: 'Banane fehlt', text: 'm' }] }] }) }; } });
+      try { return { r: await e.build({ ask: 'x' }), runden, fristen }; } finally { Date.now = echt; } };
+    assert.equal((await lauf(41)).runden, 1); assert.equal((await lauf(60)).runden, 2); const x = await lauf(60, true); assert.equal(x.r.best.html, H('a')); assert.match(x.r.hint, /Nach 5 Minuten/); assert.ok(x.fristen[0] > 290000 && x.fristen[0] <= 300000); assert.deepEqual(x.r.zeiten.map(z => z.s), ['plan', 'draft', 'check', 'judge', 'repair']); }
   console.log('Ablauf ok');
 })().catch(e => { console.error(e); process.exit(1); });
