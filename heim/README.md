@@ -12,7 +12,7 @@ Alles auf der Debian-Maschine eingeben, zum Beispiel über `ssh`. Passwörter un
 4. **Nachsehen:** `./heim.sh pruefen`. Überall soll ein Haken stehen.
 5. **Öffnen am PC:** Der Builder ist erst nur auf der Maschine selbst offen. Am PC ein Terminal öffnen, `ssh -L 8480:127.0.0.1:8480 DEIN-NAME@192.168.2.21` eingeben, das Fenster offen lassen und im Browser `http://localhost:8480` öffnen.
 
-Am Handy geht es erst, wenn Oles Tor HTTPS davor macht (weiter unten).
+Am Handy geht es erst, wenn etwas davor HTTPS macht (weiter unten).
 
 ## Alte Entwürfe mitnehmen
 
@@ -33,7 +33,7 @@ Am Handy geht es erst, wenn Oles Tor HTTPS davor macht (weiter unten).
 
 Die Sicherungen liegen auf derselben Maschine: `sicherungen/verlauf` und getrennt davon `sicherungen/schluessel`. Kopier den ersten Ordner ab und zu woandershin, sonst sind bei einer kaputten Platte beide weg.
 
-## Was Oles Tor können muss
+## Was das HTTPS-Tor können muss
 
 Danach `./heim.sh adresse builder.home.arpa vorschau.home.arpa` eingeben. Ohne HTTPS weigert sich der Builder, unter einem anderen Namen als localhost zu starten.
 
@@ -43,26 +43,17 @@ Danach `./heim.sh adresse builder.home.arpa vorschau.home.arpa` eingeben. Ohne H
 - **`X-Forwarded-For`**: Das Tor hängt die Adresse des Geräts hinten an oder setzt sie neu. Danach richtet sich die Wartezeit bei falschen Passwörtern.
 - Kein Anschluss am Router: Der Builder ist nie aus dem Internet erreichbar.
 
-## Was Ole für „Zu Ole schicken“ können muss
-
-Eintragen mit `./heim.sh ole https://ole.home.arpa 192.168.2.21`, den Schlüssel dann im Builder einfügen. Bis dahin ist der Knopf nicht zu sehen. Diese Schnittstelle ist ein Vorschlag und mit Ole noch nicht abgestimmt.
-
-- Ein eigener Schlüssel nur zum Hochladen, als `Authorization: Bearer …`. Er darf nichts lesen, löschen oder verwalten.
-- `GET /api/builder/v1/status` antwortet mit 200, wenn der Schlüssel gilt, sonst mit 401.
-- `PUT /api/builder/v1/seiten/<kennung>` mit `{"name": "…", "html": "…"}`. Unbekannte Kennung: neue Website. Bekannte Kennung: neue Fassung. Antwort: `{"url": "…", "fassung": 2, "neu": false}`.
-- Vertraut das Zertifikat von Ole nur dem Heimnetz: Stammzertifikat als `geheim/ole-ca.pem` ablegen und in `.env` `OLE_ZERTIFIKAT=/geheim/ole-ca.pem` eintragen.
-
 ## Wie es aufgebaut ist
 
 | Container | Aufgabe | Netz | Speicher |
 | --- | --- | --- | --- |
 | `builder` | Oberfläche, Anmeldung, Ablauf, Claude Code, Verlauf, Schlüssel | nur zur Tür | 1 GB |
 | `pruefer` | probiert gebaute Seiten in Electron aus, wie die Windows-App | keins, nur eine Socket-Datei | 1,5 GB |
-| `tuer` | reicht Anschluss 8480 herein und lässt nur Claude, Wikimedia, Vercel und Ole hinaus | beide Seiten | 128 MB |
+| `tuer` | reicht Anschluss 8480 herein und lässt nur Claude, Wikimedia und Vercel hinaus | beide Seiten | 128 MB |
 
 Die Tür gibt es, weil Docker allein das Heimnetz nicht sperrt. Kein Container hat Verwalterrechte oder Zugriff auf Docker. Die Sandbox von Chromium bleibt an, dafür ist `seccomp.json` da: Es ist das Standardprofil von Docker, dazu dürfen `clone`, `unshare` und `chroot`. Geht die Sandbox nicht, startet der Prüfer nicht.
 
-Immer nur ein Bau läuft, weitere warten sichtbar. Ist auf der Maschine zu wenig frei, wartet der Builder. Wird es mitten im Bau eng, bricht er ab, bevor Leitwarte, Ole und Valv etwas merken sollen. Die Grenzen lassen sich in `.env` ändern: `FREI_CLAUDE_MB`, `FREI_PRUEFEN_MB`, `FREI_NOT_MB`.
+Immer nur ein Bau läuft, weitere warten sichtbar. Ist auf der Maschine zu wenig frei, wartet der Builder. Wird es mitten im Bau eng, bricht er ab, damit alles andere auf der Maschine weiterläuft. Die Grenzen lassen sich in `.env` ändern: `FREI_CLAUDE_MB`, `FREI_PRUEFEN_MB`, `FREI_NOT_MB`.
 
 **Bekannte Grenze:** Eine gebaute Seite kann in der Vorschau nichts laden und nichts wegschicken. Nur WebRTC lässt sich im Browser nicht über die Inhaltsregel sperren, es wird vor dem Start der Seite entfernt.
 

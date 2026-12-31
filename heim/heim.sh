@@ -60,9 +60,8 @@ wiederherstellen() {
 }
 adresse() {
   wurzel adresse "$@"; local n='^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$'; [[ "${1:-}" =~ $n && "${2:-}" =~ $n && "$1" != "$2" ]] || aus "So geht es: ./heim.sh adresse builder.home.arpa vorschau.home.arpa"
-  setzen ADRESSE "https://$1"; setzen VORSCHAU "https://$2"; setzen HINTER_TOR ja; starten; sag "Eingetragen. Beide Namen muss Oles Tor auf 127.0.0.1:8480 weiterreichen, siehe README.md."
+  setzen ADRESSE "https://$1"; setzen VORSCHAU "https://$2"; setzen HINTER_TOR ja; starten; sag "Eingetragen. Beide Namen muss dein HTTPS-Tor auf 127.0.0.1:8480 weiterreichen, siehe README.md."
 }
-ole() { wurzel ole "$@"; [[ "${1:-}" =~ ^https?://([A-Za-z0-9.-]+)(:[0-9]+)?$ ]] || aus "So geht es: ./heim.sh ole https://ole.home.arpa 192.168.2.21"; local h=${BASH_REMATCH[1]}; [[ "${2:-}" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]] || aus "Die IP-Adresse von Ole fehlt, zum Beispiel 192.168.2.21."; setzen OLE_ADRESSE "$1"; setzen OLE_NAME "$h"; setzen OLE_IP "$2"; starten; sag "Eingetragen. Den Schlüssel von Ole fügst du im Builder ein: Einstellungen, Server."; }
 aktualisieren() {
   wurzel aktualisieren; local wem b; wem=$(stat -c %U ..); docker image tag gnista-builder:heim gnista-builder:vorher; docker image tag gnista-pruefer:heim gnista-pruefer:vorher; b=$(runuser -u "$wem" -- git -C .. rev-parse HEAD); sichern
   runuser -u "$wem" -- git -C .. pull --ff-only || aus "Der neue Stand ließ sich nicht holen. Es bleibt alles, wie es ist."; if dc build && dc up -d --no-build && gesund; then docker image rm gnista-builder:vorher gnista-pruefer:vorher >/dev/null 2>&1 || true; docker image prune -f >/dev/null; sag "Auf dem neuesten Stand."; else
@@ -71,7 +70,7 @@ aktualisieren() {
 case "${1:-}" in
   einrichten) einrichten ;; passwort) passwort ;; claude) claude_zugang ;; starten) starten ;; pruefen) pruefen ;; sichern) sichern ;; aktualisieren) aktualisieren ;;
   stoppen) wurzel stoppen; dc stop; sag "Angehalten. Nach einem Neustart der Maschine bleibt er aus, bis du ./heim.sh starten eingibst." ;;
-  protokoll) wurzel protokoll; dc logs --tail 80 ;; wiederherstellen) shift; wiederherstellen "$@" ;; adresse) shift; adresse "$@" ;; ole) shift; ole "$@" ;;
+  protokoll) wurzel protokoll; dc logs --tail 80 ;; wiederherstellen) shift; wiederherstellen "$@" ;; adresse) shift; adresse "$@" ;;
   *) cat <<'T'
 ./heim.sh einrichten       zum ersten Mal aufsetzen
 ./heim.sh claude           Claude verbinden (einmal im Jahr)
@@ -81,8 +80,7 @@ case "${1:-}" in
 ./heim.sh sichern          sofort sichern (passiert sonst jede Nacht um 3 Uhr)
 ./heim.sh wiederherstellen DATEI
 ./heim.sh aktualisieren    neue Version holen, bei Fehlern kommt die alte zurück
-./heim.sh adresse builder.home.arpa vorschau.home.arpa   wenn Oles Tor HTTPS macht
-./heim.sh ole https://ole.home.arpa 192.168.2.21         für „Zu Ole schicken“
+./heim.sh adresse builder.home.arpa vorschau.home.arpa   wenn ein Tor davor HTTPS macht
 T
   ;;
 esac

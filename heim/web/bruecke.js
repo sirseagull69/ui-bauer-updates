@@ -108,8 +108,6 @@
     <div class="rw"><span>Claude<small id="srvClaude">Wird geprüft …</small></span><button class="kn" id="srvTest" type="button">Ausprobieren</button></div>
     <div class="rw"><span>Prüfung im Browser<small id="srvPruef"></small></span></div>
     <div class="rw"><span>Sicherung<small id="srvSich"></small></span><button class="kn" id="srvSichern" type="button">Jetzt sichern</button></div>
-    <div class="rw"><span>Aus der Windows-App übernehmen<small>Dort unter Einstellungen, Verlauf: „Alles exportieren“. Zweimal einlesen verdoppelt nichts.</small></span><button class="kn" id="srvLes" type="button">Datei wählen</button><input id="srvDatei" type="file" accept=".json,application/json" hidden></div><div class="rw" id="srvErg" hidden></div>
-    <details class="wert" name="wert" id="oleNeu" hidden><summary><span>Schlüssel von Ole<small id="oleS"></small></span><b></b></summary><div class="wahl"><label class="feld"><input id="oleF" type="password" autocomplete="off" spellcheck="false" aria-label="Schlüssel von Ole"></label><button class="kn" id="oleOk" type="button">Speichern</button><button class="kn" id="oleWeg" type="button">Schlüssel löschen</button></div></details></div>
+    <div class="rw"><span>Aus der Windows-App übernehmen<small>Dort unter Einstellungen, Verlauf: „Alles exportieren“. Zweimal einlesen verdoppelt nichts.</small></span><button class="kn" id="srvLes" type="button">Datei wählen</button><input id="srvDatei" type="file" accept=".json,application/json" hidden></div><div class="rw" id="srvErg" hidden></div></div>
     <h2>Angemeldete Geräte</h2><div class="karte" id="srvGer"></div>`; document.querySelector('.secs').append(sec);
-  const ole = document.createElement('button'); ole.className = 'kn'; ole.id = 'zuOle'; ole.type = 'button'; ole.hidden = true; ole.textContent = 'Zu Ole schicken'; $('stellen').after(ole);
 })();

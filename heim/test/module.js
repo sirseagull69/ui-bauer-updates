@@ -1,7 +1,7 @@
 // Prüft die Bausteine des Servers einzeln, ohne Browser und ohne Claude. Dauert wenige Sekunden: node heim/test/module.js
 const assert = require('assert'), fs = require('fs'), os = require('os'), path = require('path'), net = require('net'), http = require('http');
 const T = fs.mkdtempSync(path.join(os.tmpdir(), 'heim-m-')), ordner = n => { const d = path.join(T, n); fs.mkdirSync(d, { recursive: true }); return d; };
-const { createVerlauf } = require('../builder/verlauf'), { createAnmeldung, passwortSetzen } = require('../builder/anmeldung'), { createSpeicher, VOLL } = require('../builder/speicher'), { createTuer, privat } = require('../builder/tuer'), { createSicherung } = require('../builder/sicherung'), { createOle } = require('../builder/ole'), { createClaude } = require('../builder/claude'), { createLaeufe } = require('../builder/laeufe'), { schreiben, lesen, geheim } = require('../builder/ablage');
+const { createVerlauf } = require('../builder/verlauf'), { createAnmeldung, passwortSetzen } = require('../builder/anmeldung'), { createSpeicher, VOLL } = require('../builder/speicher'), { createTuer, privat } = require('../builder/tuer'), { createSicherung } = require('../builder/sicherung'), { createClaude } = require('../builder/claude'), { createLaeufe } = require('../builder/laeufe'), { schreiben, lesen, geheim } = require('../builder/ablage');
 const warte = ms => new Promise(r => setTimeout(r, ms)), P1 = 'data:image/webp;base64,AAAA', tests = [];
 const test = (n, f) => tests.push([n, f]);
 
@@ -41,10 +41,10 @@ test('Läufe: einer nach dem anderen, Speichermangel beendet mit Rettung, Neusta
   schreiben(path.join(d, 'rettung.json'), JSON.stringify({ id: 'lzrett', ask: 'x', bilder: [], entwuerfe: [{ nr: 1, name: 'R', html: '<p>r' }] })); createLaeufe({ ordner: d, verlauf: v, speicher: createSpeicher(), bauen: async () => {} }); assert.equal(v.holen('lzrett').eintrag.name, 'R');
   assert.throws(() => l.starten('lauf4', 'edit', { ziel: 'lzrett', html: 'veraltet', wish: 'w' }), x => x.status === 409);
 });
-test('Tür: nur Claude, Wikimedia, Vercel und Ole, nie ins Heimnetz', async () => {
-  const dnsda = { 'api.anthropic.com': '160.79.104.10', 'upload.wikimedia.org': '192.168.2.1', 'x.vercel.app': '76.76.21.21', 'ole.home.arpa': '192.168.2.21' }, t = createTuer({ ole: { host: 'ole.home.arpa', port: 443 }, aufloesen: async h => dnsda[h] || '1.1.1.1' });
-  assert(await t.ziel('api.anthropic.com', 443)); assert(await t.ziel('x.vercel.app', 443)); assert(await t.ziel('ole.home.arpa', 443));
-  for (const [h, p] of [['upload.wikimedia.org', 443], ['api.anthropic.com', 80], ['ole.home.arpa', 8420], ['192.168.2.21', 443], ['example.com', 443], ['api.anthropic.com.evil.de', 443], ['a.b.vercel.app', 443], ['127.0.0.1', 443]]) assert.equal(await t.ziel(h, p), null, h);
+test('Tür: nur Claude, Wikimedia, Vercel, nie ins Heimnetz', async () => {
+  const dnsda = { 'api.anthropic.com': '160.79.104.10', 'upload.wikimedia.org': '192.168.2.1', 'x.vercel.app': '76.76.21.21', 'ole.home.arpa': '192.168.2.21' }, t = createTuer({ aufloesen: async h => dnsda[h] || '1.1.1.1' });
+  assert(await t.ziel('api.anthropic.com', 443)); assert(await t.ziel('x.vercel.app', 443));
+  for (const [h, p] of [['upload.wikimedia.org', 443], ['api.anthropic.com', 80], ['ole.home.arpa', 443], ['192.168.2.21', 443], ['example.com', 443], ['api.anthropic.com.evil.de', 443], ['a.b.vercel.app', 443], ['127.0.0.1', 443]]) assert.equal(await t.ziel(h, p), null, h);
   for (const ip of ['192.168.2.21', '10.1.1.1', '172.17.0.1', '127.0.0.1', '169.254.1.1', '::1', 'fe80::1', 'fd00::1', '::ffff:192.168.2.1', 'quatsch']) assert(privat(ip), ip); assert(!privat('1.1.1.1'));
   await new Promise(r => t.server.listen(0, '127.0.0.1', r)); const zeile = await new Promise(ja => { const s = net.connect(t.server.address().port, '127.0.0.1', () => s.write('CONNECT 192.168.2.1:443 HTTP/1.1\r\nHost: x\r\n\r\n')); s.on('data', x => ja(String(x))); }); assert(/ 403 /.test(zeile)); t.server.close(); t.server.closeAllConnections();
 });
@@ -60,9 +60,5 @@ test('Claude: kein fremder Zugang in der Umgebung, Schlüssel nur an den einen P
 test('Abbrechen beendet Claude samt Kindprozessen', async () => {
   const b = ordner('bin'), f = T + '/kind.pid'; fs.writeFileSync(b + '/claude', '#!/bin/sh\nsleep 300 &\necho $! > ' + f + '\nwait\n', { mode: 0o755 }); const alt = process.env.PATH; process.env.PATH = b + ':' + alt; const { runClaude } = require('../../runner'); fs.writeFileSync(T + '/s', 'x'); const r = runClaude({ input: 'x', sysFile: T + '/s', cwd: T }); for (let i = 0; i < 40 && !fs.existsSync(f); i++) await warte(50); process.env.PATH = alt; const pid = Number(fs.readFileSync(f)); r.kill(); await r.promise; await warte(200);
   let lebt = true; try { lebt = !/^State:\s+Z/m.test(fs.readFileSync('/proc/' + pid + '/status', 'utf8')); } catch (e) { lebt = false; } assert(!lebt);
-});
-test('Ole: neue Website, dann neue Fassung, falscher Schlüssel', async () => {
-  const seiten = {}, s = http.createServer(async (q, a) => { let t = ''; for await (const d of q) t += d; const j = (c, x) => { a.writeHead(c, { 'content-type': 'application/json' }); a.end(JSON.stringify(x)); }; if (q.headers.authorization !== 'Bearer nur-hochladen-123456') return j(401, {}); if (q.url.endsWith('/status')) return j(200, {}); const id = q.url.split('/').pop(), neu = !seiten[id]; seiten[id] = (seiten[id] || 0) + 1; j(200, { url: 'http://ole/' + id, fassung: seiten[id], neu }); }); await new Promise(r => s.listen(0, '127.0.0.1', r));
-  const g = geheim(ordner('ol'), 'ole'), o = createOle(Object.assign({ adresse: 'http://127.0.0.1:' + s.address().port, fetch }, g)); assert(/lehnt/.test((await o.verbinden('falscher-schluessel-1')).error)); assert.deepEqual(await o.verbinden('nur-hochladen-123456'), {}); const x = { kennung: 'k1', name: 'A', html: '<p>' }; assert.equal((await o.hoch(x)).neu, true); assert.deepEqual((({ fassung, neu }) => [fassung, neu])(await o.hoch(x)), [2, false]); s.close(); s.closeAllConnections(); assert(/nicht erreichbar/.test((await o.hoch(x)).error));
 });
 (async () => { let schlecht = 0; for (const [n, f] of tests) try { await f(); console.log('ok     ' + n); } catch (e) { schlecht++; console.log('FEHLER ' + n + '\n' + (e.stack || JSON.stringify(e))); } fs.rmSync(T, { recursive: true, force: true }); console.log(schlecht ? schlecht + ' von ' + tests.length + ' fehlgeschlagen' : 'Alle ' + tests.length + ' bestanden'); process.exit(schlecht ? 1 : 0); })();

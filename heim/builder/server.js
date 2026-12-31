@@ -3,7 +3,7 @@
 const http = require('http'), fs = require('fs'), path = require('path'), { randomBytes } = require('crypto'), { WebSocketServer } = require('ws');
 const WURZEL = path.join(__dirname, '..', '..'), q = n => require(path.join(WURZEL, n)), WEB = path.join(__dirname, '..', 'web');
 const { createEngine, SYSTEM } = q('engine'), { einbetten, daten: schriftDaten } = q('schriften'), { createOnline } = q('online'), { createTurbo } = q('turbo'), { createAntworten, SYSTEM: ANTWORT_SYSTEM } = q('antworten'), { fotos, teile } = q('fotos');
-const { schreiben, lesen, geheim } = require('./ablage'), { createVerlauf, KENNUNG } = require('./verlauf'), { createAnmeldung } = require('./anmeldung'), { createPruefer } = require('./pruefer'), { createSpeicher } = require('./speicher'), { createClaude } = require('./claude'), { createLaeufe } = require('./laeufe'), { createOle } = require('./ole'), { createSicherung } = require('./sicherung');
+const { schreiben, lesen, geheim } = require('./ablage'), { createVerlauf, KENNUNG } = require('./verlauf'), { createAnmeldung } = require('./anmeldung'), { createPruefer } = require('./pruefer'), { createSpeicher } = require('./speicher'), { createClaude } = require('./claude'), { createLaeufe } = require('./laeufe'), { createSicherung } = require('./sicherung');
 const klar = (t, status) => Object.assign(new Error(t), { klar: true, status });
 
 function createServer(o) {
@@ -18,7 +18,7 @@ function createServer(o) {
   const wer = createAnmeldung(o.geheim, { weg: id => offen.forEach(w => { if (w.sitzung === id) w.close(4001); }) });
   const sysFile = path.join(o.arbeit, 'system-prompt.txt'), frageSys = path.join(o.arbeit, 'antwort-prompt.txt'), cwd = path.join(o.arbeit, 'leer'); fs.mkdirSync(cwd, { recursive: true }); fs.writeFileSync(sysFile, SYSTEM); fs.writeFileSync(frageSys, ANTWORT_SYSTEM);
   const claude = createClaude(o.geheim), pruefer = o.pruefer || createPruefer(o.socket), speicher = o.speicher || createSpeicher(), vercel = geheim(o.geheim, 'vercel'), turbo = createTurbo(geheim(o.geheim, 'turbo'));
-  const online = createOnline(Object.assign({ fetch }, vercel)), ole = createOle(Object.assign({ adresse: o.ole, fetch }, geheim(o.geheim, 'ole'))), ZAEHL = path.join(o.daten, 'antworten.json');
+  const online = createOnline(Object.assign({ fetch }, vercel)), ZAEHL = path.join(o.daten, 'antworten.json');
   const antworten = createAntworten({ ask: x => claude.lauf(Object.assign({ sysFile: frageSys, cwd }, x)), laden: () => lesen(ZAEHL), sichern: l => schreiben(ZAEHL, JSON.stringify(l)) });
   const sicherung = createSicherung({ daten: o.daten, geheim: o.geheim, zielVerlauf: o.sicherungVerlauf, zielSchluessel: o.sicherungSchluessel, vorher: () => verlauf.aufraeumen() });
   teile.fetch = (url, x) => fetch(url, Object.assign({ redirect: 'error' }, x)); teile.klein = roh => pruefer.klein(roh);
@@ -42,7 +42,6 @@ function createServer(o) {
     'antworten.fragen': x => antworten.fragen(x), 'antworten.stand': () => antworten.stand(), 'antworten.halt': () => { antworten.halt(); return {}; },
     'online.status': () => online.status(), 'online.verbinden': x => online.verbinden(String(x)), 'online.trennen': () => online.trennen(), 'online.hoch': x => online.hoch({ name: String(x.name), html: String(x.html), projekt: x.projekt ? String(x.projekt) : '' }), 'online.weg': x => online.weg(String(x)),
     'turbo.status': () => turbo.status(), 'turbo.verbinden': x => turbo.verbinden(String(x)), 'turbo.trennen': () => turbo.trennen(), 'turbo.grenze': x => turbo.grenze(Number(x)),
-    'ole.status': () => ole.status(), 'ole.verbinden': x => ole.verbinden(String(x)), 'ole.trennen': () => ole.trennen(), 'ole.hoch': x => ole.hoch(x || {}),
     server: async (x, s) => ({ version: o.version, claude: claude.status(), pruefer: await pruefer.gesund(), geraete: wer.geraete(s.id), sicherung: sicherung.status(), entwuerfe: verlauf.zahl(), frei: Math.round(speicher.frei()) }),
     claudeTesten: () => claude.testen(sysFile), sichern: () => sicherung.machen(), abmelden: (x, s) => { wer.abmelden(x && x.id ? String(x.id) : s.id); return {}; }
   };
@@ -122,7 +121,7 @@ module.exports = { createServer };
 
 if (require.main === module) {
   const e = process.env, version = require(path.join(WURZEL, 'package.json')).version;
-  const s = createServer({ version, adresse: e.ADRESSE || 'http://localhost:8480', vorschau: e.VORSCHAU || 'http://127.0.0.1:8480', hinterTor: e.HINTER_TOR === 'ja', ole: e.OLE_ADRESSE || '', daten: e.DATEN || '/daten', geheim: e.GEHEIM || '/geheim', arbeit: e.ARBEIT || '/tmp/gnista', socket: e.PRUEFER_SOCKET || '/verbindung/pruefer.sock', sicherungVerlauf: e.SICHERUNG_VERLAUF || '/sicherung-verlauf', sicherungSchluessel: e.SICHERUNG_SCHLUESSEL || '/sicherung-schluessel',
+  const s = createServer({ version, adresse: e.ADRESSE || 'http://localhost:8480', vorschau: e.VORSCHAU || 'http://127.0.0.1:8480', hinterTor: e.HINTER_TOR === 'ja', daten: e.DATEN || '/daten', geheim: e.GEHEIM || '/geheim', arbeit: e.ARBEIT || '/tmp/gnista', socket: e.PRUEFER_SOCKET || '/verbindung/pruefer.sock', sicherungVerlauf: e.SICHERUNG_VERLAUF || '/sicherung-verlauf', sicherungSchluessel: e.SICHERUNG_SCHLUESSEL || '/sicherung-schluessel',
     grenzen: { claude: Number(e.FREI_CLAUDE_MB) || 600, pruefen: Number(e.FREI_PRUEFEN_MB) || 1000, not: Number(e.FREI_NOT_MB) || 250 } });
   s.server.listen(Number(e.PORT) || 8480, e.LAUSCHEN || '127.0.0.1', () => console.log('Gnista Builder ' + version + ' bereit unter ' + (e.ADRESSE || 'http://localhost:8480')));
   for (const n of ['SIGTERM', 'SIGINT']) process.on(n, () => { s.ende(); setTimeout(() => process.exit(0), 500); });

@@ -22,8 +22,6 @@ services:
       ADRESSE: ${ADRESSE:-http://localhost:8480}
       VORSCHAU: ${VORSCHAU:-http://127.0.0.1:8480}
       HINTER_TOR: ${HINTER_TOR:-nein}
-      OLE_ADRESSE: ${OLE_ADRESSE:-}
-      NODE_EXTRA_CA_CERTS: ${OLE_ZERTIFIKAT:-}
       NODE_USE_ENV_PROXY: "1"
       HTTPS_PROXY: http://tuer:3128
       HTTP_PROXY: http://tuer:3128
@@ -63,7 +61,7 @@ services:
     pids_limit: 400
     oom_score_adj: 700
 
-  # Der einzige Weg hinein (nur von dieser Maschine aus) und hinaus (nur zu Claude, Wikimedia, Vercel und Ole)
+  # Der einzige Weg hinein (nur von dieser Maschine aus) und hinaus (nur zu Claude, Wikimedia und Vercel)
   tuer:
     <<: *streng
     image: gnista-builder:heim
@@ -72,14 +70,12 @@ services:
     healthcheck: { disable: true }
     networks: [innen, aussen]
     ports: ["127.0.0.1:8480:8480"]
-    extra_hosts: ["${OLE_NAME:-ole.invalid}:${OLE_IP:-127.0.0.1}"]
-    environment: { OLE_ADRESSE: "${OLE_ADRESSE:-}" }
     mem_limit: 128m
     memswap_limit: 128m
     pids_limit: 60
 
 networks:
-  # Ohne eigene Adresse der Maschine darin: Sonst käme man von hier an Leitwarte, Ole und Valv
+  # Ohne eigene Adresse der Maschine darin: Sonst käme man von hier an die anderen Dienste der Maschine
   innen: { internal: true, driver_opts: { com.docker.network.bridge.inhibit_ipv4: "true" } }
   aussen: {}
 volumes:

@@ -1,6 +1,6 @@
-// Auf der Maschine laufen auch Leitwarte, Ole und Valv. Hier wird gewartet, bis genug Speicher frei ist, und notfalls verständlich abgebrochen.
+// Auf der Maschine laufen auch andere Dienste. Hier wird gewartet, bis genug Speicher frei ist, und notfalls verständlich abgebrochen.
 const fs = require('fs');
-const VOLL = 'Der Server hat gerade zu wenig freien Speicher. Der Bau wurde beendet, damit Leitwarte, Ole und Valv weiterlaufen. Versuch es später noch mal.';
+const VOLL = 'Der Server hat gerade zu wenig freien Speicher. Der Bau wurde beendet, damit alles andere auf der Maschine weiterläuft. Versuch es später noch mal.';
 // In einem Container zeigt /proc/meminfo den freien Speicher der ganzen Maschine
 const freiMb = () => { try { return Number(/^MemAvailable:\s+(\d+)/m.exec(fs.readFileSync('/proc/meminfo', 'utf8'))[1]) / 1024; } catch (e) { return Infinity; } };
 function createSpeicher({ frei = freiMb, takt = 3000, hoechstens = 10 * 60e3 } = {}) {
