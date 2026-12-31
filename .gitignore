@@ -10,3 +10,5 @@ server/.env.neu
 heim/daten/
 heim/geheim/
 heim/sicherungen/
+heim/.env.neu
+heim/daten.vorher-*/

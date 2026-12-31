@@ -13,3 +13,5 @@ function createSicherung({ daten, geheim, zielVerlauf, zielSchluessel, vorher = 
   return { machen, faellig, starten: () => { const sehen = () => { if (faellig()) machen(); }; setTimeout(sehen, 60e3).unref(); setInterval(sehen, 10 * 60e3).unref(); }, status: () => ({ letzte: letzte() || null, fehler, stunde }) };
 }
 module.exports = { createSicherung };
+// ./heim.sh sichern
+if (require.main === module) { const e = process.env; createSicherung({ daten: '/daten', geheim: '/geheim', zielVerlauf: e.SICHERUNG_VERLAUF || '/sicherung-verlauf', zielSchluessel: e.SICHERUNG_SCHLUESSEL || '/sicherung-schluessel' }).machen().then(r => { if (r.error) { console.error(r.error); process.exit(1); } console.log('Gesichert.'); }); }

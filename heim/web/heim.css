@@ -11,4 +11,5 @@
 /* Handy: Zeilen untereinander, große Form auch am Start, kein Text auf den Linien */
 @media(max-width:960px){#vBuild #startF{display:block;order:-1;width:100%;margin:0;height:clamp(0px,100dvh - 580px,340px)}#vBuild #start{align-content:center;gap:16px}}
 @media(max-width:620px){#secSrv .rw{flex-wrap:wrap}#secSrv .rw>span{flex:1 1 100%}#leiste .act{white-space:nowrap;font-size:14px}#szene:has(.sch) #plan p.leise~p.leise{display:none}#szene:has(.sch) #plan p.leise{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}#szene:has(.sch) #plan{translate:0 -80%}}
+#ask:placeholder-shown{text-overflow:ellipsis}
 .tor svg{display:block;width:64px;height:64px}

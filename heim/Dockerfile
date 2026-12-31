@@ -13,6 +13,7 @@ COPY heim/builder/package.json heim/builder/package-lock.json ./
 RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
 COPY package.json index.html engine.js punkte.js styles.js schriften.js antworten.js turbo.js online.js runner.js fotos.js schutz.js ./
 COPY fonts ./fonts
+COPY schriften ./schriften
 COPY build/icon.png ./build/icon.png
 COPY heim/builder ./heim/builder
 COPY heim/web ./heim/web
