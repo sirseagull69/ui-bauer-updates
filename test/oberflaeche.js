@@ -2,6 +2,7 @@
 // electron test/oberflaeche.js : Umgebung ZIEL = Ordner für Bilder und bericht.json, AUFTRAG, AENDERUNG. Eigene Daten, die installierte App bleibt unberührt
 const { app, BrowserWindow } = require('electron'), fs = require('fs'), path = require('path'), os = require('os');
 const ziel = process.env.ZIEL || path.join(os.tmpdir(), 'gnista-oberflaeche'), daten = fs.mkdtempSync(path.join(os.tmpdir(), 'gnista-ui-')); fs.mkdirSync(ziel, { recursive: true }); app.setPath('userData', daten);
+app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion'); app.commandLine.appendSwitch('disable-backgrounding-occluded-windows'); app.commandLine.appendSwitch('disable-renderer-backgrounding'); // sonst zeigen die Bilder bei verdecktem Fenster den vorigen Stand
 app.setAppPath(path.join(__dirname, '..')); require('../main.js');
 const AUFTRAG = process.env.AUFTRAG || 'Website für eine Fahrradwerkstatt in Leipzig, die zeigt, wie lange eine Reparatur gerade dauert', AENDERUNG = process.env.AENDERUNG || 'Mach die Überschrift kürzer';
 const warte = ms => new Promise(r => setTimeout(r, ms)), B = { fehler: [], schritte: [] }, t0 = Date.now(), s = () => Math.round((Date.now() - t0) / 1000);
