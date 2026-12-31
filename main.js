@@ -153,6 +153,12 @@ app.whenReady().then(() => {
     if (r.canceled || !r.filePath) return {};
     try { await fs.promises.writeFile(r.filePath, String(html), 'utf8'); return { file: path.basename(r.filePath) }; } catch (x) { return { error: 'Speichern hat nicht geklappt: ' + (x.code || x.message) }; }
   });
+  // Umzug auf den Heimserver: alle Entwürfe als eine Datei. Die Oberfläche kennt keine Schlüssel, also stehen auch keine darin
+  annehmen('bauer:exportieren', async (e, text) => {
+    const r = await dialog.showSaveDialog(win, { title: 'Alles exportieren', defaultPath: path.join(app.getPath('documents'), 'Gnista-Export-' + new Date().toISOString().slice(0, 10) + '.json'), filters: [{ name: 'Gnista-Export', extensions: ['json'] }] });
+    if (r.canceled || !r.filePath) return {};
+    try { await fs.promises.writeFile(r.filePath, String(text), 'utf8'); return { file: path.basename(r.filePath) }; } catch (x) { return { error: 'Exportieren hat nicht geklappt: ' + (x.code || x.message) }; }
+  });
   // Echte Antworten für gebaute Chat-Apps in der Vorschau: eigener Auftrag, kein Turbo, kein Guthaben
   const frageSys = path.join(dir, 'antwort-prompt.txt'), zaehler = path.join(dir, 'antworten.json'); fs.writeFileSync(frageSys, ANTWORT_SYSTEM, 'utf8');
   const antworten = createAntworten({ ask: o => runClaude(Object.assign({ sysFile: frageSys, cwd: workDir }, o)), laden: () => JSON.parse(fs.readFileSync(zaehler, 'utf8')), sichern: l => fs.writeFileSync(zaehler, JSON.stringify(l), 'utf8') });

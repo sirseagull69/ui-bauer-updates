@@ -7,3 +7,6 @@ server/tunnel/
 server/sicherungen/
 server/.sicherung*
 server/.env.neu
+heim/daten/
+heim/geheim/
+heim/sicherungen/

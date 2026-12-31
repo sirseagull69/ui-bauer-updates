@@ -1,0 +1,5 @@
+const f = document.getElementById('f'), p = document.getElementById('p'), k = document.getElementById('k'), m = document.getElementById('m'); let uhr = 0;
+const warten = s => { clearInterval(uhr); const bis = Date.now() + s * 1000, zeig = () => { const r = Math.ceil((bis - Date.now()) / 1000); k.disabled = r > 0; m.textContent = r > 0 ? 'Zu viele falsche Versuche. Weiter in ' + (r > 90 ? Math.ceil(r / 60) + ' Minuten.' : r + ' Sekunden.') : ''; if (r <= 0) clearInterval(uhr); }; zeig(); uhr = setInterval(zeig, 500); };
+f.addEventListener('submit', async e => { e.preventDefault(); k.disabled = true; m.textContent = '';
+  try { const r = await fetch('/anmelden', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ passwort: p.value }) }), x = await r.json(); if (x.ok) return location.replace('/' + location.hash); p.value = ''; k.disabled = false; if (x.warten) warten(x.warten); else m.textContent = x.error || 'Das hat nicht geklappt.'; p.focus(); }
+  catch (x) { k.disabled = false; m.textContent = 'Der Server ist nicht erreichbar.'; } });

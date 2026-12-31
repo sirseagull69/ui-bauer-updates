@@ -123,6 +123,7 @@ form{position:sticky;bottom:14px;z-index:6;padding:12px;border-radius:40px;backg
     <details class="wert" name="wert" id="sCode"><summary><span>Code-Format<small>Gilt für „Code kopieren“.</small></span><b></b></summary><div class="wahl"></div></details>
     <div class="rw" id="rwFotos" hidden><span>Passende Fotos suchen<small>Bei Wikimedia Commons. Dorthin gehen nur die Suchwörter.</small></span><button class="sw" id="swFotos" type="button" aria-label="Passende Fotos suchen"><i></i></button></div></div></section>
   <section class="sec" id="secVer"><button class="kn hell zur" type="button">Alle Einstellungen</button><h2>Verlauf</h2><div class="karte"><div class="rw"><span>Verlauf speichern<small>Nur auf diesem Gerät.</small></span><button class="sw" id="swHist" type="button" aria-label="Verlauf speichern"><i></i></button></div>
+    <div class="rw" id="rwExp" hidden><span>Alles exportieren<small>Eine Datei mit Entwürfen, alten Fassungen, Bildern und Einstellungen. Ohne Schlüssel, hier bleibt alles, wie es ist.</small></span><button class="kn" id="exp" type="button">Als Datei speichern</button></div>
     <div class="rw"><span>Alles löschen<small>Seiten, die online sind, bleiben online.</small></span><button class="kn" id="wipe" type="button">Zum Löschen halten</button></div></div></section>
   <section class="sec" id="secOnl"><button class="kn hell zur" type="button">Alle Einstellungen</button><h2>Online stellen</h2><div class="karte"><details class="wert" name="wert" id="onlNeu"><summary><span>Schlüssel von Vercel<small id="onlS"></small></span><b></b></summary><div class="wahl"><label class="feld"><input id="onlF" type="password" autocomplete="off" spellcheck="false" aria-label="Schlüssel von Vercel"></label><button class="kn" id="onlOk" type="button">Speichern</button></div></details>
     <div class="rw" id="rwAlle"><span>Deine Seiten</span><button class="kn" id="onlAlle" type="button">Bei Vercel ansehen</button></div>
@@ -157,12 +158,14 @@ const RULES = 'Du bist ein preisgekrönter UI-Designer und Frontend-Entwickler. 
 
 const $ = id => document.getElementById(id);
 const KEY = 'ui-bauer.v2', OLD = 'ui-bauer.v1';
+// Auf dem Heimserver liegt der Verlauf nicht im Browser, sondern dort (heim/web/bruecke.js). In der Windows-App gibt es LAGER nicht, alles bleibt wie es war
+const LAGER = window.bauer && window.bauer.lager, HOECHSTENS = LAGER ? 1e5 : 12, DORT = LAGER ? 'auf deinem Server' : 'auf diesem PC';
 // Gespeichertes kann beschädigt sein oder aus einer alten Version stammen. Ein kaputter Eintrag darf nicht den ganzen Start verhindern: Was fehlt, wird ergänzt, ohne Seite fällt er weg
 const liste = x => Array.isArray(x) ? x : [], seite = x => !!x && typeof x === 'object' && typeof x.html === 'string' && !!x.html;
-function heil(b){ if (!seite(b) || b.id == null) return null; const s = x => { x.issues = liste(x.issues).map(String); if (!x.checks || typeof x.checks !== 'object') delete x.checks; x.old = liste(x.old).filter(seite); return x; }; s(b); b.id = String(b.id); b.ask = String(b.ask || b.name || 'Oberfläche'); b.alts = liste(b.alts).filter(seite).map(s); b.bilder = liste(b.bilder).map(String); if (!b.online || typeof b.online.url !== 'string') delete b.online; return b; }
+function heil(b){ if (!(seite(b) || b && LAGER && b.fern === true) || b.id == null) return null; const s = x => { x.issues = liste(x.issues).map(String); if (!x.checks || typeof x.checks !== 'object') delete x.checks; x.old = liste(x.old).filter(seite); return x; }; s(b); b.id = String(b.id); b.ask = String(b.ask || b.name || 'Oberfläche'); b.alts = liste(b.alts).filter(seite).map(s); b.bilder = liste(b.bilder).map(String); if (!b.online || typeof b.online.url !== 'string') delete b.online; return b; }
 let D = {builds:[], set:{device:'desktop', theme:'light', code:'html', anim:true, hist:true}, wiped:false};
 try {
-  const s = JSON.parse(localStorage.getItem(KEY));
+  const s = LAGER ? LAGER.start() : JSON.parse(localStorage.getItem(KEY));
   if (s && s.set){ const S = D.set; D = s; D.set = Object.assign(S, typeof s.set === 'object' ? s.set : {}); if (!['desktop','phone'].includes(S.device)) S.device = 'desktop'; if (!['light','dark','auto'].includes(S.theme)) S.theme = 'light'; D.builds = liste(D.builds).map(heil).filter(Boolean); }
   else { // Fassungen aus der ersten Version übernehmen
     const o = JSON.parse(localStorage.getItem(OLD));
@@ -181,6 +184,7 @@ const rettungWeg = () => { rettung = null; try { localStorage.removeItem(RETTUNG
 const retten = () => { try { localStorage.setItem(RETTUNG, JSON.stringify(rettung)); } catch(e){} };
 function alsEintrag(r){ const [erster, ...rest] = r.entwuerfe; return Object.assign({id:r.id, art:r.art, stil:r.stil, bilder:r.bilder, ask:r.ask, alts:rest.map(x => Object.assign({issues:[]}, x)), issues:[]}, erster); }
 function save(){
+  if (LAGER) return LAGER.sichern(D.builds.filter(b => !b.temp && !b.example), D.set, D.wiped);
   const put = list => { try { localStorage.setItem(KEY, JSON.stringify({builds:list, set:D.set, wiped:D.wiped})); return true; } catch(e){ return false; } };
   let list = D.builds.filter(b => !b.temp).slice(0,12); if (put(list)) return;
   // Speicher voll: erst Nebenentwürfe und alte Stände der ältesten Einträge weglassen, dann die ältesten Einträge
@@ -188,7 +192,7 @@ function save(){
   for (let i = list.length - 1; i >= 0; i--){ delete list[i].alts; delete list[i].old; if (put(list)) return; }
   while (list.length > 1){ list.pop(); if (put(list)) return; }
 }
-try { const r = JSON.parse(localStorage.getItem(RETTUNG));
+try { const r = LAGER ? null : JSON.parse(localStorage.getItem(RETTUNG));
   if (r && r.entwuerfe && r.entwuerfe.length && !D.builds.some(b => b.id === r.id)){ D.builds.unshift(alsEintrag(r)); D.builds.length = Math.min(D.builds.length, 12); save(); rettung = r; }
 } catch(e){}
 const gerettet = !!rettung; rettungWeg();
@@ -224,8 +228,9 @@ let SCHRIFT = []; const schriftCss = s => '@font-face{font-family:"' + s.name + 
 if (window.bauer && window.bauer.schriften) window.bauer.schriften().then(l => { SCHRIFT = Array.isArray(l) ? l : []; }).catch(() => {});
 const mitSchrift = html => { if (!SCHRIFT.length || html.includes('data-gnista-schrift')) return html; const css = SCHRIFT.filter(s => new RegExp('(?:font(?:-family)?|--[\\w-]+)\\s*:(?:[^;}]*[\\s,"\'])?' + s.name + '[\\s,;"\'}!]', 'i').test(html)).map(schriftCss).join(''); return css ? html.replace(/<head(\s[^>]*)?>/i, m => m + '<style data-gnista-schrift>' + css + '</style>') : html; };
 const fuellen = (html, ids) => mitSchrift(ids && ids.length ? html.replace(/(?:\.?\/)?\bbild-(\d+)\.webp/g, (m,n) => { const b = BILD.get(ids[n - 1]); return b ? b.voll : m; }) : html);
+const bildSichern = b => LAGER ? LAGER.bild(b) : bdbTx(s => s.put(b));
 const bdbTx = f => { if (bdb) try { f(bdb.transaction('b', 'readwrite').objectStore('b')); } catch(e){} };
-try { const q = indexedDB.open('gnista-bilder', 1); q.onupgradeneeded = () => q.result.createObjectStore('b', {keyPath:'id'});
+if (!LAGER) try { const q = indexedDB.open('gnista-bilder', 1); q.onupgradeneeded = () => q.result.createObjectStore('b', {keyPath:'id'});
   q.onsuccess = () => { bdb = q.result; const a = bdb.transaction('b').objectStore('b').getAll(); a.onsuccess = () => { const used = new Set([].concat(...D.builds.map(bilderVon))); // Verwaistes aufräumen
     a.result.forEach(b => used.has(b.id) ? BILD.set(b.id, b) : bdbTx(s => s.delete(b.id))); if (phase === 'done') render(true); }; }; } catch(e){}
 // Verkleinern: einmal für die Seite, einmal klein zum Ansehen und Prüfen
@@ -345,7 +350,7 @@ function renderHist(){
     del.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
     del.disabled = !!busy; del.onclick = () => { if (busy) return; const vor = {builds:D.builds.slice(), cur, phase, wiped:D.wiped}, was = b.id === cur; D.builds = D.builds.filter(x => x !== b); if (!D.builds.length) D.wiped = true;
       if (was){ cur = D.builds[0] ? D.builds[0].id : null; phase = cur ? 'done' : 'idle'; msg(''); } save(); render(was);
-      meldung(b.online ? 'Gelöscht. Die Seite bleibt online.' : 'Gelöscht.', () => { const neuere = D.builds.filter(x => !vor.builds.includes(x)); D.builds = neuere.concat(vor.builds.filter(x => x === b || D.builds.includes(x))).slice(0, 12); D.wiped = vor.wiped; if (was && !neuere.length){ cur = vor.cur; phase = vor.phase; } save(); render(was); }); };
+      meldung(b.online ? 'Gelöscht. Die Seite bleibt online.' : 'Gelöscht.', () => { const neuere = D.builds.filter(x => !vor.builds.includes(x)); D.builds = neuere.concat(vor.builds.filter(x => x === b || D.builds.includes(x))).slice(0, HOECHSTENS); D.wiped = vor.wiped; if (was && !neuere.length){ cur = vor.cur; phase = vor.phase; } save(); render(was); }); };
     li.append(bt, del); ol.append(li); });
   $('histEmpty').hidden = D.builds.length > 0; if (!D.builds.length) requestAnimationFrame(leerBild);
 }
@@ -388,7 +393,7 @@ function heroLoop(jetzt){
 $('ask').addEventListener('input', () => { if (!$('start').hidden && !ruhig() && !(heroT - wellen[wellen.length - 1] < .45)) wellen = wellen.concat(heroT).slice(-4); }); // Tippen schickt eine sanfte Welle durch
 const FRAGEN = ['Für wen?','Was zählt?','Welcher Stil?','Welche Farben?','Was kann weg?'];
 const FAST = ['Planen','Entwurf bauen','Im Browser prüfen','Nachbessern'];
-const WARTEN = {netz:'*Keine Verbindung* zu Claude. Neuer Versuch läuft.', last:'*Claude ist überlastet.* Neuer Versuch läuft.'};
+const WARTEN = {netz:'*Keine Verbindung* zu Claude. Neuer Versuch läuft.', last:'*Claude ist überlastet.* Neuer Versuch läuft.', schlange:'*Ein anderer Bau* läuft noch. Deiner kommt danach.', speicher:'*Der Server ist gerade voll.* Es geht weiter, sobald Speicher frei ist.'};
 let schrittP = 0, dauer = {p:-1, von:0, l:[]}, wartet = '', szK = 0, lauf = '', modell = '', figs = [], anim = 0, pstep = 0, plan = null, haupt = 0, gewaehlt = false, szZ = 0, szSig = '';
 // Aus den Farben, die Claude wählt, wird eine Familie: die erste kräftige in fünf Stufen, die nächste ist der Akzent. Reines Grau bliebe tot.
 const mischen = (h, k) => '#' + [1,3,5].map(i => Math.round(parseInt(h.slice(i, i + 2), 16)*(1 - k) + 255*k).toString(16).padStart(2, '0')).join('');
@@ -585,7 +590,18 @@ function renderGen(){
   punkteZeigen();
   if (!anim) anim = requestAnimationFrame(draw);
 }
+// Nur auf dem Heimserver: Die Liste kommt ohne Seiten, die holt erst das Öffnen
+async function fernHolen(b){ try { const v = await LAGER.holen(b.id); v.bilder.forEach(x => BILD.set(x.id, x)); const h = heil(v.eintrag); if (!h) throw 0; delete b.fern; Object.assign(b, h); }
+  catch(e){ if (build() === b){ cur = null; phase = 'idle'; note = ['Der Entwurf ließ sich nicht laden', 'Prüf die Verbindung zum Server.']; } } if (!busy && (build() === b || phase === 'idle')) render(true); }
+// Auf einem anderen Gerät ist etwas dazugekommen, geändert oder gelöscht worden
+function verlaufNeu(neue, geaendert, weg){ if (busy) return false; const da = build(); D.builds = D.builds.filter(b => b === da || !weg.includes(b.id));
+  neue.map(heil).filter(Boolean).forEach(b => { if (!D.builds.some(x => x.id === b.id)) D.builds.unshift(b); });
+  geaendert.forEach(id => { const b = D.builds.find(x => x.id === id); if (b) b.fern = true; }); if (D.builds.some(b => !b.example)) D.builds = D.builds.filter(b => !b.example || b === da); render(!!da && geaendert.includes(da.id)); return true; }
+// Einen Bau wieder ansehen, der auf dem Server weiterläuft
+async function wieder(L){ if (busy) return; if (L.kind === 'edit'){ const b = D.builds.find(x => x.id === L.ziel); if (!b) return; if (b.fern) await fernHolen(b); if (b.fern || busy) return; cur = b.id; phase = 'done'; }
+  (await LAGER.bilder(L.ids)).forEach(b => BILD.set(b.id, b)); if (busy) return; if (L.device) device = L.device; return run(L.ask, L.kind === 'edit', L.titel, L); }
 function render(reload){
+  if (LAGER && phase === 'done' && build() && build().fern) return fernHolen(build());
   const b = build(), gen = phase === 'gen', done = phase === 'done' && b;
   $('start').hidden = gen || !!done; $('bau').hidden = !gen; $('fertig').hidden = !done;
   $('bubble').textContent = ask; $('note').hidden = !note; if (note) $('note').textContent = note[0] + (note[1] ? ': ' + note[1] : '.');
@@ -638,9 +654,9 @@ function onEvent(m){
   if (m.stage === 'repair'){ line = m.issues + (m.issues === 1 ? ' Punkt wird' : ' Punkte werden') + ' nachgebessert.'; rows.forEach(x => { x.punkte = x.marke = x.neu = null; }); const k = rows.findIndex(x => x.state === 'ausgewählt'); if (k >= 0){ haupt = k; gewaehlt = false; } }
   if (phase === 'gen') renderGen();
 }
-async function make(kind, opts){
-  const id = Math.random().toString(36).slice(2); lauf = id; $('genug').disabled = false; $('genug').textContent = 'Reicht mir so'; busy.signal.addEventListener('abort', () => window.bauer.abort(id));
-  const r = await window.bauer.make(id, kind, Object.assign({model:eigenesModell(), turbo:turboAn()}, opts), onEvent); if (r.error) throw {message:r.error}; if (r.turbo) r.best.turbo = r.turbo.usd; return r;
+async function make(kind, opts, L){
+  const id = L ? L.id : Math.random().toString(36).slice(2); lauf = id; $('genug').disabled = false; $('genug').textContent = 'Reicht mir so'; busy.signal.addEventListener('abort', () => window.bauer.abort(id));
+  const r = await (L ? LAGER.weiter(id, onEvent) : window.bauer.make(id, kind, Object.assign({model:eigenesModell(), turbo:turboAn()}, opts), onEvent)); if (r.error) throw {message:r.error}; if (r.turbo) r.best.turbo = r.turbo.usd; return r;
 }
 // Wertzeile aus dem Gnista Look: zeigt, was gilt, und klappt zum Ändern an Ort und Stelle auf
 function auswahl(el, l, wert, tun){ const w = el.lastElementChild; if (!w.firstChild) l.forEach(x => { const k = document.createElement('button'); k.type = 'button'; k.className = 'pill'; k.textContent = x[1]; w.append(k); }); [...w.children].forEach((k, i) => { k.setAttribute('aria-pressed', l[i][0] === wert); k.onclick = () => tun(l[i][0]); }); el.querySelector('summary b').textContent = (l.find(x => x[0] === wert) || l[0])[1]; }
@@ -664,11 +680,11 @@ function renderSet(){
   steht('secBau', art($('sDev')) + (window.bauer ? ', Modell ' + art($('sModel')).replace('Automatisch', 'automatisch') : ''));
   steht('secVer', !S.hist ? 'Wird nicht gespeichert' : zahl ? zahl + ' gespeichert' : 'Noch leer');
   steht('secAll', 'Aussehen ' + art($('sAuss')).toLowerCase() + ', Vorschau ' + art($('sTheme')).toLowerCase() + (S.anim ? '' : ', ohne Animationen'));
-  if (ONL) ONL.status().then(s => { const da = s.verbunden, n = $('onlNeu'); document.querySelector('[data-s=secOnl]').parentNode.hidden = false; $('rwWeg').hidden = $('rwAlle').hidden = !da; if (n.dataset.da !== String(da)){ n.dataset.da = da; n.open = !da; } n.querySelector('summary b').textContent = da ? 'Verbunden' : 'Fehlt'; steht('secOnl', da ? 'Mit Vercel verbunden' : 'Noch nicht verbunden'); $('onlS').textContent = da ? 'Liegt verschlüsselt auf diesem PC.' : 'Einmal einfügen, dann geht es mit einem Klick.'; $('onlF').placeholder = da ? 'Neuen Schlüssel einfügen' : 'Schlüssel einfügen'; });
+  if (ONL) ONL.status().then(s => { const da = s.verbunden, n = $('onlNeu'); document.querySelector('[data-s=secOnl]').parentNode.hidden = false; $('rwWeg').hidden = $('rwAlle').hidden = !da; if (n.dataset.da !== String(da)){ n.dataset.da = da; n.open = !da; } n.querySelector('summary b').textContent = da ? 'Verbunden' : 'Fehlt'; steht('secOnl', da ? 'Mit Vercel verbunden' : 'Noch nicht verbunden'); $('onlS').textContent = da ? 'Liegt verschlüsselt ' + DORT + '.' : 'Einmal einfügen, dann geht es mit einem Klick.'; $('onlF').placeholder = da ? 'Neuen Schlüssel einfügen' : 'Schlüssel einfügen'; });
   $('onlOk').onclick = async () => { const v = $('onlF').value.trim(); if (!v) return $('onlF').focus(); $('onlOk').disabled = true; const r = await ONL.verbinden(v); $('onlOk').disabled = false; if (r.error){ $('onlS').textContent = r.error; return; } $('onlF').value = ''; renderSet(); };
   $('onlAlle').onclick = () => window.open('https://vercel.com/dashboard'); 
   if (TUR) TUR.status().then(s => { const n = $('turNeu'), neuDa = TURBO.da !== s.verbunden; TURBO.da = s.verbunden; document.querySelector('[data-s=secTur]').parentNode.hidden = false; $('rwTur').hidden = $('turMax').hidden = $('rwTurWeg').hidden = !s.verbunden;
-    if (n.dataset.da !== String(s.verbunden)){ n.dataset.da = s.verbunden; n.open = !s.verbunden; } n.querySelector('summary b').textContent = s.verbunden ? 'Gespeichert' : 'Fehlt'; $('turS').textContent = s.verbunden ? 'Liegt verschlüsselt auf diesem PC.' : 'Nur hier eintragen, nie in einen Chat.'; $('turF').placeholder = s.verbunden ? 'Neuen Schlüssel einfügen' : 'Schlüssel einfügen';
+    if (n.dataset.da !== String(s.verbunden)){ n.dataset.da = s.verbunden; n.open = !s.verbunden; } n.querySelector('summary b').textContent = s.verbunden ? 'Gespeichert' : 'Fehlt'; $('turS').textContent = s.verbunden ? 'Liegt verschlüsselt ' + DORT + '.' : 'Nur hier eintragen, nie in einen Chat.'; $('turF').placeholder = s.verbunden ? 'Neuen Schlüssel einfügen' : 'Schlüssel einfügen';
     $('swTur').setAttribute('aria-pressed', turboAn()); steht('secTur', !s.verbunden ? 'Noch kein Schlüssel' : turboAn() ? 'An, bisher ' + dollar(s.summe) : 'Aus'); $('turSum').textContent = 'Bisher etwa ' + dollar(s.summe) + ' ausgegeben. Ab der Grenze baut wieder das normale Claude Code.';
     auswahl($('turMax'), s.grenzen.map(g => [g, g + ' $']), s.grenze, async v => { const r = await TUR.grenze(v); if (r.error) meldung(r.error); renderSet(); }); if (neuDa) render(); });
   $('swTur').onclick = $('turbo').onclick = () => set('turbo', !turboAn()); $('turHol').onclick = () => window.open('https://platform.claude.com/settings/keys');
@@ -698,29 +714,30 @@ function auftritt(von){ const F = $('frame'), C = $('card'), n = F.getBoundingCl
   C.classList.add('auf'); [...C.children].forEach((e,i) => e.style.setProperty('--k', i)); setTimeout(() => C.classList.remove('auf'), 1700); }
 const MAXTEXT = 60000; // darüber wird die Oberfläche zäh, und Claude verliert den Faden
 const ZURUECK = /^(bitte )?((mach|mache|nimm) )?((es|das|alles|(die )?(letzte )?änderung) )?(bitte )?(wieder )?(rückgängig|zurück|undo)( machen| nehmen)?( bitte)?[.!]*$/i;
-async function run(text, change, titel){
+async function run(text, change, titel, L){ // L: ein Bau, der auf dem Heimserver schon läuft und hier wieder angesehen wird
   if (busy || !text) return; if (!titel && text.length > MAXTEXT) return hinweis('Das ist zu lang: ' + text.length.toLocaleString('de-DE') + ' Zeichen, höchstens ' + MAXTEXT.toLocaleString('de-DE') + ' gehen. Kürz den Text.');
   // „Mach es rückgängig“ als Wunsch: den gespeicherten Stand nehmen. Claude kennt ihn nicht und würde etwas Neues erfinden
-  if (change && !titel && !stelle && !neu.length && ZURUECK.test(text.trim())){ const b = build(); if (b && b.old && b.old.length){ $('undo').click(); $('ask').value = ''; $('ask').dispatchEvent(new Event('input')); } else msg('Es gibt nichts zurückzunehmen.'); return; }
+  if (change && !L && !titel && !stelle && !neu.length && ZURUECK.test(text.trim())){ const b = build(); if (b && b.old && b.old.length){ $('undo').click(); $('ask').value = ''; $('ask').dispatchEvent(new Event('input')); } else msg('Es gibt nichts zurückzunehmen.'); return; }
   editing = !!change; figs.forEach(f => { if (f.fen){ f.fen.remove(); f.sch.remove(); } }); figs = []; szSig = ''; plan = null; haupt = 0; gewaehlt = false; $('plan').textContent = ''; line = ''; wartet = ''; pstep = 0; dauer = {p:-1, von:0, l:[]}; $('leiste').textContent = ''; $('leiste').dataset.n = ''; const target = change ? build() : null; rows = target ? [{nr:target.nr || 1, name:target.name || 'Deine Oberfläche', chars:1, part:target.html, state:'wird geändert'}] : [];
-  const prev = {cur, phase}, mit = titel ? [] : neu, wo = titel || !change ? null : stelle, ids = (target ? bilderVon(target) : []).concat(mit.map(b => b.id)); mit.forEach(b => BILD.set(b.id, b)); genBilder = ids; heroZ = 0; if (zeigt) zeigen(false);
+  const prev = {cur, phase}, mit = titel || L ? [] : neu, wo = titel || L || !change ? null : stelle, ids = L ? L.ids.slice() : (target ? bilderVon(target) : []).concat(mit.map(b => b.id)); mit.forEach(b => BILD.set(b.id, b)); genBilder = ids; heroZ = 0; if (zeigt) zeigen(false);
   const bilder = ids.map((id,k) => [BILD.get(id), k + 1]).filter(x => x[0]).map(([b,k]) => ({name:b.name, w:b.w, h:b.h, type:b.klein.slice(5, b.klein.indexOf(';')), data:b.klein.slice(b.klein.indexOf(',') + 1), stock:!!b.quelle, neu:mit.includes(b) || !!(titel && target && !new RegExp('\\bbild-' + k + '\\.webp').test(target.html))}));
-  const behalten = () => { if (!titel){ neu = []; stelle = null; } if (D.set.hist) ids.map(id => BILD.get(id)).filter(b => b && (mit.includes(b) || b.quelle)).forEach(b => bdbTx(s => s.put(b))); };
+  const behalten = () => { if (!titel && !L){ neu = []; stelle = null; } if (D.set.hist && !LAGER) ids.map(id => BILD.get(id)).filter(b => b && (mit.includes(b) || b.quelle)).forEach(bildSichern); };
   modell = ''; turboStand = null; if (!$('start').hidden && !ruhig() && !busy){ busy = {abort(){}}; $('start').classList.add('los'); const q = $('startF').getBoundingClientRect(); if (q.width) woher = {x:q.left + heroX(q.width), y:q.top + q.height/2, R:heroR(q.width, q.height)}; await new Promise(f => setTimeout(f, 280)); $('start').classList.remove('los'); }
-  note = null; ask = titel || text; phase = 'gen'; t0 = Date.now(); msg(''); $('ask').value = ''; feld(); location.hash = 'bauen';
-  rettungWeg(); if (PRO && !change && D.set.hist) rettung = {id:Date.now().toString(36), ask:text, bilder:ids, entwuerfe:[]};
+  note = null; ask = titel || text; phase = 'gen'; t0 = Date.now() - (L ? L.seit : 0); msg(''); $('ask').value = ''; feld(); location.hash = 'bauen';
+  rettungWeg(); if (PRO && !LAGER && !change && D.set.hist) rettung = {id:Date.now().toString(36), ask:text, bilder:ids, entwuerfe:[]};
   busy = new AbortController(); $('updNow').disabled = $('updBtn').disabled = true; render();
   try {
+    if (LAGER && mit.length) await Promise.all(mit.map(bildSichern)); // vor dem Bau: Danach darf das Handy weg sein
     if (target){ // vorhandene Oberfläche ändern
       if (wo) await wo.warte;
-      const r = await make('edit', {nr:target.nr || 1, art:target.art, stil:target.stil, device, theme, ask:target.ask, wish:text, html:target.html, offen:target.issues, bilder, stelle:wo && {pfad:wo.pfad, html:wo.html, punkt:wo.punkt, bild:wo.bild}}); target.bilder = ids; behalten();
+      const r = await make('edit', {ziel:target.id, ids, titel, nr:target.nr || 1, art:target.art, stil:target.stil, device, theme, ask:target.ask, wish:text, html:target.html, offen:target.issues, bilder, stelle:wo && {pfad:wo.pfad, html:wo.html, punkt:wo.punkt, bild:wo.bild}}, L); target.bilder = ids; behalten();
       target.old = [{html:target.html, checks:target.checks, issues:target.issues}].concat(target.old || []).slice(0,5);
       Object.assign(target, {html:r.best.html, checks:r.best.checks, issues:r.best.issues, turbo:(target.turbo || 0) + (r.best.turbo || 0), conv:null, example:false}); phase = 'done'; save(); render(true); RAHMEN.wel.push(rahmenT); meldung('Geändert.', () => { if (build() === target) $('undo').click(); }); return;
     }
     if (PRO){
-      const r = await make('build', {ask:text, device, theme, style:D.set.style || 'auto', fotos:D.set.fotos !== false, mode:D.set.mode || 'strong', recent:D.builds.map(b => b.name).filter(Boolean).slice(0,6), bilder}); behalten();
-      const b = Object.assign({id:Date.now().toString(36), art:r.art, vorgefuehrt:r.vorgefuehrt, zeiten:r.zeiten, stil:r.stil, bilder:ids, ask:text, temp:!D.set.hist, alts:r.others}, r.best);
-      D.builds.unshift(b); if (D.builds.length > 12) D.builds.pop();
+      const r = await make('build', {ids, ask:text, device, theme, style:D.set.style || 'auto', fotos:D.set.fotos !== false, mode:D.set.mode || 'strong', recent:D.builds.map(b => b.name).filter(Boolean).slice(0,6), bilder}, L); behalten();
+      const b = Object.assign({id:r.id || Date.now().toString(36), art:r.art, vorgefuehrt:r.vorgefuehrt, zeiten:r.zeiten, stil:r.stil, bilder:ids, ask:text, temp:!D.set.hist, alts:r.others}, r.best);
+      D.builds = D.builds.filter(x => x.id !== b.id); D.builds.unshift(b); if (D.builds.length > HOECHSTENS) D.builds.pop();
       cur = b.id; const von = figs[haupt] && figs[haupt].fen && figs[haupt].q > .9 ? figs[haupt].fen.getBoundingClientRect() : null; phase = 'done'; save(); render(true); auftritt(von); msg(r.hint ? 'Nicht fertig nachgebessert: ' + r.hint : r.ohneFotos ? (D.set.fotos === false ? 'Ohne Fotos gebaut: Die Fotosuche ist in den Einstellungen aus.' : 'Ohne Fotos gebaut: Die Suche hat nichts Passendes gefunden. Du kannst eigene Bilder dazulegen.') : r.ohneUrteil ? 'Claude konnte die Entwürfe diesmal nicht bewerten. Gewählt wurde nur nach den Messwerten.' : b.why ? (b.score < 88 ? 'Noch Luft nach oben: ' : '') + b.why : (D.set.hist ? '' : 'Nicht im Verlauf gespeichert.')); return;
     }
     const sample = await getSample();
@@ -731,13 +748,13 @@ async function run(text, change, titel){
     const html = clean(r.text || '');
     if (!/<html|<body|<!DOCTYPE/i.test(html)) throw {message:'Die Antwort war kein HTML. Beschreib die Oberfläche etwas genauer.'};
     const b = {id:Date.now().toString(36), ask:text, html, temp:!D.set.hist};
-    D.builds.unshift(b); if (D.builds.length > 12) D.builds.pop();
+    D.builds.unshift(b); if (D.builds.length > HOECHSTENS) D.builds.pop();
     cur = b.id; phase = 'done'; save(); render(true);
     msg(r.truncated ? 'Abgeschnitten: Die Oberfläche war zu groß für eine Antwort. Beschreib sie kleiner.' : (D.set.hist ? '' : 'Nicht im Verlauf gespeichert.'), r.truncated);
   } catch(e){
     const stopped = busy.signal.aborted;
     const rest = rettung && rettung.entwuerfe.length ? alsEintrag(rettung) : null;
-    if (rest){ D.builds.unshift(rest); if (D.builds.length > 12) D.builds.pop(); save(); }
+    if (rest){ D.builds.unshift(rest); if (D.builds.length > HOECHSTENS) D.builds.pop(); save(); }
     cur = prev.cur; phase = prev.phase === 'done' && build() ? 'done' : 'idle'; render(true);
     if (phase === 'idle') note = stopped ? ['Abgebrochen', ''] : ['Das hat nicht geklappt', ERR[e && e.code] || (e && e.message) || 'Versuch es noch mal.'];
     else msg(stopped ? 'Abgebrochen.' : (ERR[e && e.code] || (e && e.message) || 'Das hat nicht geklappt. Versuch es noch mal.'), !stopped);
@@ -778,6 +795,12 @@ $('copy').onclick = async () => {
   } catch(e){ msg(ERR[e && e.code] || (e && e.message) || 'Übersetzen hat nicht geklappt.', true); }
   $('copy').disabled = false; render();
 };
+// Umzug auf den Heimserver: alles in eine Datei. Liest nur, löscht nichts
+function exportDaten(version){ const verlauf = D.builds.filter(b => !b.temp && !b.example), ids = [...new Set([].concat(...verlauf.map(bilderVon)))], bilder = ids.map(id => BILD.get(id)).filter(Boolean);
+  const alte = b => (b.old || []).length + (b.alts || []).reduce((n, a) => n + 1 + (a.old || []).length, 0);
+  return {art:'gnista-export', fassung:1, version, am:new Date().toISOString(), anzahl:{entwuerfe:verlauf.length, fassungen:verlauf.reduce((n, b) => n + alte(b), 0), bilder:bilder.length, fehlendeBilder:ids.length - bilder.length}, einstellungen:D.set, verlauf, bilder}; }
+$('rwExp').hidden = !(window.bauer && window.bauer.exportieren);
+$('exp').onclick = async () => { $('exp').disabled = true; try { const x = exportDaten((await window.bauer.info()).version), n = x.anzahl, r = await window.bauer.exportieren(JSON.stringify(x)); if (r.error) meldung(r.error); else if (r.file) meldung('Gespeichert als „' + r.file + '“: ' + n.entwuerfe + (n.entwuerfe === 1 ? ' Entwurf, ' : ' Entwürfe, ') + n.fassungen + ' weitere Fassungen, ' + n.bilder + (n.bilder === 1 ? ' Bild.' : ' Bilder.') + (n.fehlendeBilder ? ' Nicht mehr da: ' + n.fehlendeBilder + ' Bilder.' : '')); } catch(e){ meldung('Exportieren hat nicht geklappt.'); } $('exp').disabled = false; };
 $('save').hidden = !(window.bauer && window.bauer.save);
 $('save').onclick = async () => { const b = build(); if (!b) return; const r = await window.bauer.save(b.name || 'Oberfläche', fuellen(b.html, bilderVon(b))); if (r.error) msg(r.error, true); else if (r.file) { geschafft($('save')); meldung('Gespeichert als „' + r.file + '“.'); }; };
 // Online stellen über Vercel: einmal verbinden, Namen bestätigen, fertig
@@ -795,7 +818,7 @@ async function onlineStart(){ const b = build(); if (!b || busy) return; if (b.o
 // Steht auch gleich wieder da, wenn Vercel den gespeicherten Schlüssel ablehnt
 function onlineKey(b, grund){ const f = eingabe('', 'Schlüssel von Vercel'); zeigbar(f.firstChild); f.firstChild.placeholder = 'Schlüssel einfügen';
   const los = knopf('Verbinden', 'or', async () => { los.disabled = true; const r = await ONL.verbinden(f.firstChild.value.trim()); los.disabled = false; if (r.error) return onlineKey(b, r.error); onlineName(b); });
-  onlineBlatt(grund ? 'Anderer *Schlüssel*' : 'Einmal *verbinden*', 'Erstelle bei Vercel einen Schlüssel. Wähl bei „Scope“ dein Konto und „All Projects“. Er bleibt verschlüsselt auf deinem PC.', knopf('Schlüssel bei Vercel holen', '', () => window.open('https://vercel.com/account/tokens')), f, los, knopf('Abbrechen', 'hell', onlineZu)); if (grund){ const p = document.createElement('p'); p.className = 'nein'; p.setAttribute('role', 'alert'); p.textContent = grund; $('online').children[0].after(p); } }
+  onlineBlatt(grund ? 'Anderer *Schlüssel*' : 'Einmal *verbinden*', 'Erstelle bei Vercel einen Schlüssel. Wähl bei „Scope“ dein Konto und „All Projects“. Er bleibt verschlüsselt ' + (LAGER ? DORT : 'auf deinem PC') + '.', knopf('Schlüssel bei Vercel holen', '', () => window.open('https://vercel.com/account/tokens')), f, los, knopf('Abbrechen', 'hell', onlineZu)); if (grund){ const p = document.createElement('p'); p.className = 'nein'; p.setAttribute('role', 'alert'); p.textContent = grund; $('online').children[0].after(p); } }
 function onlineName(b){ const f = eingabe(adresse(b.name) || 'meine-seite', 'Adresse der Seite', '.vercel.app');
   onlineBlatt('Online stellen', 'Nur du kannst die Seite öffnen, angemeldet bei Vercel. Formulare verschicken noch nichts.', f, knopf('Jetzt online stellen', 'or', () => onlineHoch(b, adresse(f.firstChild.value) || 'meine-seite')), knopf('Anderer Schlüssel', 'hell', () => onlineKey(b)), knopf('Abbrechen', 'hell', onlineZu)); }
 async function onlineHoch(b, name){ if (onLauf) return; onLauf = b; const stand = b.html, cv = document.createElement('canvas'); cv.id = 'onM'; cv.setAttribute('aria-hidden', 'true'); onlineBlatt(b.online ? 'Wird *aktualisiert …*' : 'Geht *online …*', b.online ? b.online.url.replace('https://', '') : name + '.vercel.app'); $('online').prepend(cv); const t0 = performance.now();
@@ -821,7 +844,7 @@ if (window.bauer && window.bauer.info) (async () => { // nur in der PC-App: Vers
   const restart = () => window.bauer.installUpdate();
   $('updBtn').onclick = () => { if (ready) restart(); else { $('updState').textContent = 'Suche nach Updates …'; window.bauer.checkUpdate(); } };
   $('updNow').onclick = restart;
-  if (!info.updates){ $('updState').textContent = 'Entwicklungsmodus: Updates gibt es nur in der installierten App.'; $('updBtn').disabled = true; }
+  if (!info.updates){ $('updState').textContent = info.hinweis || 'Entwicklungsmodus: Updates gibt es nur in der installierten App.'; $('updBtn').disabled = true; }
   window.bauer.onUpdate(u => {
     const t = {checking:'Suche nach Updates …', none:'Du hast die neueste Version.', downloading:'Update wird geladen … ' + (u.percent || 0) + ' %',
       ready:'Version ' + (u.version || '') + ' ist geladen und wird beim nächsten Start installiert.', error:'Update-Prüfung fehlgeschlagen: ' + (u.message || '')}[u.state];

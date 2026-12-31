@@ -1,0 +1,8 @@
+/* Nur, was es in der Windows-App nicht gibt: Anmeldung und der Bereich „Server“. Farben und Formen kommen aus index.html */
+@font-face{font-family:"Google Sans Flex";src:url(/fonts/gsf.woff2) format("woff2");font-weight:1 1000}
+.tor{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;background:#fff6f0;color:#231512;font:17px/1.45 "Google Sans Flex",system-ui,sans-serif;font-variation-settings:"ROND" 100}
+.tor main{width:min(400px,100% - 40px);padding:24px 0}.tor h1{margin:18px 0 28px;font-size:clamp(40px,11vw,56px);font-weight:250;line-height:1;letter-spacing:-.05em}.tor h1 b{font-weight:750}
+.tor form{display:grid;gap:10px}.tor label{font-weight:600}.tor input{min-width:0;width:100%;box-sizing:border-box;height:56px;padding:0 20px;border:2px solid #a5705c;border-radius:18px;background:#fff;color:inherit;font:inherit}
+.tor button{height:56px;border:0;border-radius:28px;background:#c64000;color:#fff;font:inherit;font-weight:600;cursor:pointer}.tor button:hover{background:#a93600}.tor button:disabled{opacity:.5;cursor:default}.tor :focus-visible{outline:3px solid #231512;outline-offset:3px}.tor p{min-height:1.5em;margin:4px 0 0;color:#b3261e;font-weight:560}
+#srvImp{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}#srvImp th,#srvImp td{padding:8px 12px 8px 0;text-align:left;font-weight:400}#srvImp th{color:var(--mu,#6e4a3d)}#srvImp td:not(:first-child),#srvImp th:not(:first-child){text-align:right}
+#getrennt{position:fixed;left:50%;top:14px;z-index:60;translate:-50% 0;padding:10px 20px;border-radius:22px;background:var(--ink);color:var(--flaeche);font-weight:560;white-space:nowrap}

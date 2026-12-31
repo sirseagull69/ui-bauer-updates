@@ -1,0 +1,18 @@
+#!/usr/bin/env node
+// Schein-Claude-Code: antwortet wie der Ablauf es erwartet, aber mit fertigen Texten. Zeigt nebenbei, was es an Umgebung bekommt.
+const fs = require('fs'), aus = m => process.stdout.write(JSON.stringify(m) + '\n'), warte = ms => new Promise(r => setTimeout(r, ms)), MS = Number(process.env.SCHEIN_MS) || 60;
+if (process.argv[2] === '--version') { console.log('schein'); process.exit(0); }
+const seite = (n, farbe) => `<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${n}</title><style>:root{--g:#fff;--t:#222}html[data-theme=dark]{--g:#111;--t:#eee}body{margin:0;padding:40px;background:var(--g);color:var(--t);font:18px system-ui}h1{font-size:80px;margin:0 0 20px;color:${farbe}}button{font:inherit;padding:14px 24px}</style></head><body><h1>${n}</h1><p id="p">Ein kurzer Text über das Angebot dieser Seite, lang genug zum Prüfen.</p><button onclick="p.textContent='Geklickt '+(++z)">Zähle hoch</button><script>let z=0</script></body></html>`;
+let t = ''; process.stdin.on('data', d => { t += d; }).on('end', async () => {
+  if (process.env.SCHEIN_LOG) fs.appendFileSync(process.env.SCHEIN_LOG, JSON.stringify({ env: Object.keys(process.env).filter(k => /ANTHROPIC|CLAUDE/.test(k)), args: process.argv.slice(2), pid: process.pid, token: (process.env.CLAUDE_CODE_OAUTH_TOKEN || '').length }) + '\n');
+  if (t.startsWith('{')) t = JSON.parse(t).message.content.filter(c => c.type === 'text').map(c => c.text).join('\n');
+  aus({ type: 'system', subtype: 'init', model: 'claude-schein-1', tools: [] });
+  const fehler = process.env.SCHEIN === 'login'; if (fehler) return aus({ type: 'result', subtype: 'success', is_error: true, result: 'Please run /login' });
+  let a; if (/^Plane/.test(t)) a = JSON.stringify({ titel: 'Test', art: 'app', nutzer: 'Für alle', aufgabe: 'Testen', richtungen: ['Alpha', 'Beta', 'Gamma'].map(name => ({ name, idee: 'Eine Idee', besonders: 'Etwas', farben: '#c64000 #ffc83d' })) });
+  else if (/^Baue/.test(t)) { const n = /Beta/.test(t) ? 'Beta' : /Gamma/.test(t) ? 'Gamma' : 'Alpha'; a = seite(n, '#a93600'); }
+  else if (/Design-Direktor\. Bewerte/.test(t)) a = JSON.stringify({ entwuerfe: [1, 2, 3].map(nr => ({ nr, punkte: 90 + nr, grund: 'Klar', fehler: [] })) });
+  else if (/^Ändere/.test(t)) a = '<<<<<<< SUCHEN\nEin kurzer Text\n=======\nEin geänderter Text\n>>>>>>> ERSETZEN';
+  else a = '{}';
+  for (let i = 0; i < a.length; i += 200) { aus({ type: 'stream_event', event: { type: 'content_block_delta', delta: { type: 'text_delta', text: a.slice(i, i + 200) } } }); await warte(MS); }
+  aus({ type: 'result', subtype: 'success', is_error: false, result: a });
+});

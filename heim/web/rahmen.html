@@ -1,0 +1,10 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><script>(() => {
+  const BUILDER = __BUILDER__;
+  // Das Netz sperrt die Inhaltsregel dieser Adresse. WebRTC kennt sie nicht, deshalb fällt es hier ganz weg, bevor die Seite kommt
+  for (const n of ['RTCPeerConnection', 'webkitRTCPeerConnection', 'RTCDataChannel', 'RTCIceTransport', 'RTCDtlsTransport', 'RTCSctpTransport', 'WebTransport', 'WebSocketStream']) try { Object.defineProperty(window, n, { value: undefined, writable: false, configurable: false }); } catch (e) {}
+  for (const n of ['contentWindow', 'contentDocument']) for (const T of [window.HTMLIFrameElement, window.HTMLFrameElement, window.HTMLObjectElement]) if (T && n in T.prototype) Object.defineProperty(T.prototype, n, { get: () => null, configurable: false });
+  addEventListener('message', function los(e) {
+    if (e.source !== parent || e.origin !== BUILDER || !e.data || typeof e.data.gnistaSeite !== 'string') return;
+    removeEventListener('message', los); e.stopImmediatePropagation(); const t = e.data.gnistaSeite; document.open(); document.write(t); document.close();
+  });
+})()</script></head><body></body></html>

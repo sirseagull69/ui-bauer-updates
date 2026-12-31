@@ -34,7 +34,7 @@ function klartext(t) {
 }
 const STILL = 6 * 60 * 1000; // so lange darf Claude Code gar nichts melden
 
-function once({ input, images, model, effort, sysFile, cwd, onText, onThink, onModel, onNutzung, onWarten, ohne, frist }) {
+function once({ input, images, model, effort, sysFile, cwd, onText, onThink, onModel, onNutzung, onWarten, ohne, frist, umgebung }) {
   const args = schalter(ohne); if (!args) return { promise: Promise.resolve({ error: ALT }), kill: () => {} };
   const pics = images && images.length;
   if (pics) args.push('--input-format', 'stream-json');
@@ -46,7 +46,8 @@ function once({ input, images, model, effort, sysFile, cwd, onText, onThink, onM
     let wache, ablauf; const finish = v => { if (!done) { done = true; clearTimeout(wache); clearTimeout(ablauf); if (wartet) onWarten(''); resolve(v); } }; end = finish;
     const lebt = () => { clearTimeout(wache); if (!done) wache = setTimeout(() => { finish({ error: 'Claude hat sechs Minuten lang nicht geantwortet. Versuch es noch mal.' }); kill(); }, STILL); }; lebt();
     if (frist) ablauf = setTimeout(() => { finish({ error: 'Dieser Schritt hat zu lange gedauert.' }); kill(); }, frist); // feste Obergrenze, auch wenn noch etwas kommt
-    try { child = spawn('claude ' + args.join(' '), { shell: true, cwd, windowsHide: true, env: Object.assign({}, process.env, SAUBER, { NoDefaultCurrentDirectoryInExePath: '1' }, effort ? { CLAUDE_CODE_EFFORT_LEVEL: effort } : {}) }); }
+    // umgebung: Anmeldung auf dem Heimserver, geht nur an diesen einen Prozess
+    try { child = spawn('claude ' + args.join(' '), { shell: true, cwd, windowsHide: true, detached: process.platform !== 'win32', env: Object.assign({}, process.env, SAUBER, { NoDefaultCurrentDirectoryInExePath: '1' }, effort ? { CLAUDE_CODE_EFFORT_LEVEL: effort } : {}, umgebung) }); }
     catch (e) { return finish({ error: 'Claude Code ließ sich nicht starten: ' + e.message }); }
     const line = l => {
       if (!l.trim()) return;
@@ -86,7 +87,7 @@ function once({ input, images, model, effort, sysFile, cwd, onText, onThink, onM
   const kill = () => {
     killed = true; end({ error: 'Abgebrochen.', aborted: true }); if (!child || !child.pid) return;
     if (process.platform === 'win32') execFile('taskkill', ['/pid', String(child.pid), '/T', '/F'], () => {});
-    else { try { child.kill('SIGTERM'); } catch (e) {} }
+    else { const alle = s => { try { process.kill(-child.pid, s); } catch (e) {} }; alle('SIGTERM'); setTimeout(() => alle('SIGKILL'), 3000).unref(); } // die ganze Prozessgruppe, nicht nur die Shell davor
   };
   return { promise, kill };
 }
@@ -102,4 +103,4 @@ function runClaude(opts) {
   };
   return { promise: cur.promise.then(weiter), kill: () => { stopped = true; cur.kill(); } };
 }
-module.exports = { runClaude, klartext, schalter, unbekannt };
+module.exports = { runClaude, klartext, schalter, unbekannt, LOGIN };
