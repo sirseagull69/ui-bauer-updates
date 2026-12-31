@@ -1,0 +1,25 @@
+// Von Hand, kostet Claude-Kontingent: baut in der echten Oberfläche einen Auftrag, ändert ihn und macht dabei Bilder.
+// electron test/oberflaeche.js : Umgebung ZIEL = Ordner für Bilder und bericht.json, AUFTRAG, AENDERUNG. Eigene Daten, die installierte App bleibt unberührt
+const { app, BrowserWindow } = require('electron'), fs = require('fs'), path = require('path'), os = require('os');
+const ziel = process.env.ZIEL || path.join(os.tmpdir(), 'gnista-oberflaeche'), daten = fs.mkdtempSync(path.join(os.tmpdir(), 'gnista-ui-')); fs.mkdirSync(ziel, { recursive: true }); app.setPath('userData', daten);
+app.setAppPath(path.join(__dirname, '..')); require('../main.js');
+const AUFTRAG = process.env.AUFTRAG || 'Website für eine Fahrradwerkstatt in Leipzig, die zeigt, wie lange eine Reparatur gerade dauert', AENDERUNG = process.env.AENDERUNG || 'Mach die Überschrift kürzer';
+const warte = ms => new Promise(r => setTimeout(r, ms)), B = { fehler: [], schritte: [] }, t0 = Date.now(), s = () => Math.round((Date.now() - t0) / 1000);
+app.whenReady().then(async () => {
+  let w; while (!(w = BrowserWindow.getAllWindows()[0])) await warte(200); const c = w.webContents, js = x => c.executeJavaScript(x, true);
+  c.on('console-message', e => { if (e.level === 'error') B.fehler.push(String(e.message).slice(0, 300)); }); c.on('render-process-gone', (e, d) => B.fehler.push('Oberfläche weg: ' + d.reason));
+  const bild = async n => { fs.writeFileSync(path.join(ziel, n + '.png'), (await c.capturePage()).toPNG()); B.schritte.push(s() + ' s ' + n); console.log(s(), n); };
+  const tempo = () => js('new Promise(f=>{let n=0,z=0,lang=0;const a=performance.now(),l=j=>{if(z)lang=Math.max(lang,j-z);z=j;n++;j-a<3000?requestAnimationFrame(l):f({bilder:Math.round(n/3),laengste:Math.round(lang)})};requestAnimationFrame(l)})');
+  const tippen = t => js(`$('ask').value=${JSON.stringify(t)};$('ask').dispatchEvent(new Event('input',{bubbles:true}))`);
+  const fertig = async (name, max) => { let alt = '', n = 0; for (const bis = Date.now() + max; Date.now() < bis; await warte(1000)) { const [p, t, b] = await js(`[phase,$('titel').textContent,!!busy]`); if (!b) return p; if (t !== alt || n++ % 25 === 24) { alt = t; await warte(1500); if (await js('!!busy')) await bild(name + '-' + String(s()).padStart(3, '0')); } } B.fehler.push(name + ': Zeit abgelaufen'); return 'zu lang'; };
+  try {
+    w.maximize(); w.show(); await warte(4000); B.fenster = await js('[innerWidth,innerHeight,devicePixelRatio]'); await bild('1-start');
+    await tippen(AUFTRAG); await warte(700); B.tempoTippen = await tempo(); await bild('1-start-tippen');
+    await js(`$('f').requestSubmit()`); await warte(8000); B.tempoBauen = await tempo(); B.bau = await fertig('2-bau', 15 * 60e3); await warte(3500); await bild('3-ergebnis');
+    B.sekundenBau = s(); B.meldung = await js(`$('msg').textContent`); B.mass = await js(`(r=>[Math.round(r.width),Math.round(r.height)])($('frame').getBoundingClientRect())`); B.ueberlauf = await js('document.documentElement.scrollWidth-innerWidth');
+    if (B.bau !== 'done') B.fehler.push('Bau endet mit ' + B.bau + ': ' + await js(`$('note').textContent`));
+    if (B.bau === 'done') { await tippen(AENDERUNG); await js(`$('f').requestSubmit()`); await warte(2000); B.aenderung = await fertig('4-aenderung', 8 * 60e3); await warte(3500); await bild('5-geaendert');
+      await js(`D.set.aussehen='dark';aussehen()`); await warte(1500); await bild('6-dunkel'); }
+  } catch (e) { B.fehler.push(String(e && e.stack || e)); }
+  fs.writeFileSync(path.join(ziel, 'bericht.json'), JSON.stringify(B, null, 1)); console.log(JSON.stringify(B, null, 1)); app.exit(B.fehler.length ? 1 : 0);
+});
