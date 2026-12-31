@@ -95,7 +95,7 @@
     online: { status: () => ruf('online.status').catch(() => ({ verbunden: false })), verbinden: auf('online', 'verbinden'), trennen: auf('online', 'trennen'), hoch: auf('online', 'hoch'), weg: auf('online', 'weg') },
     turbo: { status: () => ruf('turbo.status').catch(() => ({ verbunden: false, grenzen: [], summe: 0 })), verbinden: auf('turbo', 'verbinden'), trennen: auf('turbo', 'trennen'), grenze: auf('turbo', 'grenze') },
     antworten: { fragen: x => ruf('antworten.fragen', x), stand: () => ruf('antworten.stand'), halt: () => { ruf('antworten.halt').catch(() => {}); } },
-    stelle, schriften: () => anfrage('GET', '/api/schriften'), aussehen: () => {},
+    stelle, schriften: () => anfrage('GET', '/api/schriften'), aussehen: (q, dunkel) => { try { localStorage.setItem('gnista-aussehen', dunkel ? 'dark' : 'light'); } catch (e) {} },
     info: async () => ({ version: G.version, updates: false, hinweis: 'Neue Versionen kommen auf dem Server mit ./heim.sh aktualisieren.' }), checkUpdate: () => {}, installUpdate: () => {}, onUpdate: () => {}
   };
   window.gnistaHeim = { ruf, mitFehler, anfrage, verbinden, G, sag };
