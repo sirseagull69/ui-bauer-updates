@@ -1,0 +1,6 @@
+{
+  "name": "gnista-pruefer",
+  "private": true,
+  "description": "Der Prüfer auf dem Heimserver: dasselbe Electron wie in der Windows-App",
+  "dependencies": { "electron": "45.7.0" }
+}

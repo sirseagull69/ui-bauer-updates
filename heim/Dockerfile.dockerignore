@@ -1,0 +1,11 @@
+**/node_modules
+.git
+release
+dist
+server
+test
+heim/daten
+heim/geheim
+heim/sicherungen
+heim/test
+heim/.env

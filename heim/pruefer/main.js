@@ -44,12 +44,20 @@ async function stelle({ html, w, h, px, py }) {
   } finally { inhalt = ''; if (!win.isDestroyed()) win.destroy(); }
 }
 
+// Läuft fremder Code wirklich in der Sandbox von Chromium? Ein Fenster steckt dann in einem eigenen Prozessraum und hat zusätzliche Filter
+let sandboxAn = null; async function sandbox() {
+  if (sandboxAn !== null) return sandboxAn; if (process.platform !== 'linux') return true; const win = new BrowserWindow({ show: false, webPreferences: { session: abgeschottet(), sandbox: true } });
+  try { await limit(win.loadURL('about:blank'), 10000); const st = p => fs.readFileSync('/proc/' + p + '/status', 'utf8'), z = (t, n) => (new RegExp('^' + n + ':\\s*(.*)$', 'm').exec(t) || [])[1] || '', ich = st('self'), er = st(win.webContents.getOSProcessId());
+    return sandboxAn = z(er, 'NSpid').split(/\s+/).length > z(ich, 'NSpid').split(/\s+/).length && Number(z(er, 'Seccomp_filters')) > Number(z(ich, 'Seccomp_filters')); }
+  catch (e) { return false; } finally { if (!win.isDestroyed()) win.destroy(); }
+}
+
 app.whenReady().then(() => {
   fs.rmSync(SOCKET, { force: true }); fs.mkdirSync(path.dirname(SOCKET), { recursive: true });
   const s = http.createServer(async (q, a) => {
     const json = x => { a.writeHead(200, { 'content-type': 'application/json' }); a.end(JSON.stringify(x)); };
     try {
-      if (q.method === 'GET' && q.url === '/gesund') return json({ ok: true });
+      if (q.method === 'GET' && q.url === '/gesund') return json({ ok: true, sandbox: await sandbox() });
       if (q.method !== 'POST') { a.writeHead(404); return a.end(); }
       const roh = await lesen(q);
       if (q.url === '/klein') return json(klein(roh));
