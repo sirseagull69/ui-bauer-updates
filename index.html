@@ -643,8 +643,8 @@ function onEvent(m){
   if (m.stage === 'repair'){ line = m.issues + (m.issues === 1 ? ' Punkt wird' : ' Punkte werden') + ' nachgebessert.'; rows.forEach(x => { x.punkte = x.marke = x.neu = null; }); const k = rows.findIndex(x => x.state === 'ausgewählt'); if (k >= 0){ haupt = k; gewaehlt = false; } }
   if (phase === 'gen') renderGen();
 }
-// Die Linien werden erst zum Fenster, wenn darin auch etwas steht. Menü und Stile allein geben einen leeren Rahmen
-const zuSehen = t => { const k = t.slice(Math.max(0, t.search(/<body[\s>]/i))).replace(/<(script|style|nav|svg)\b[\s\S]*?(<\/\1>|$)/gi, ''); return /<img\b[^>]*>/i.test(k) || k.replace(/<[^>]*(>|$)/g, ' ').replace(/\s+/g, ' ').trim().length >= 24; };
+// Die Linien werden erst zum Fenster, wenn darin auch etwas steht. Menü, Kopfzeile und Stile allein geben einen leeren Rahmen
+const zuSehen = t => { const k = t.slice(Math.max(0, t.search(/<body[\s>]/i))).replace(/<(script|style|nav|svg)\b[\s\S]*?(<\/\1>|$)/gi, '').replace(/<header\b[\s\S]*?(<\/header>|$)/gi, h => /<(h1|img)\b/i.test(h) ? h : ''); return /<img\b[^>]*>/i.test(k) || k.replace(/<[^>]*(>|$)/g, ' ').replace(/\s+/g, ' ').trim().length >= 24; };
 async function make(kind, opts){
   const id = Math.random().toString(36).slice(2); lauf = id; $('genug').disabled = false; $('genug').textContent = 'Reicht mir so'; busy.signal.addEventListener('abort', () => window.bauer.abort(id));
   const r = await window.bauer.make(id, kind, Object.assign({model:eigenesModell(), turbo:turboAn()}, opts), onEvent); if (r.error) throw {message:r.error}; if (r.turbo) r.best.turbo = r.turbo.usd; return r;
