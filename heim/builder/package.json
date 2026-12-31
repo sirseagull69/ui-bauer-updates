@@ -1,0 +1,6 @@
+{
+  "name": "gnista-heim",
+  "private": true,
+  "description": "Gnista Builder für den Heimserver",
+  "dependencies": { "@anthropic-ai/sdk": "^1.25.0", "ws": "^8.18.0" }
+}

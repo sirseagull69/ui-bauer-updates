@@ -1,0 +1,15 @@
+**/node_modules
+.git
+release
+dist
+server
+test
+heim/daten
+heim/geheim
+heim/https
+heim/https-stamm
+heim/zertifikat
+heim/sicherungen
+heim/test
+heim/.env
+heim/daten.vorher-*

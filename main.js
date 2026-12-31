@@ -41,7 +41,7 @@ function createWindow() {
   const st = loadState();
   win = new BrowserWindow({
     ...lage(st.bounds), minWidth: 420, minHeight: 560,
-    backgroundColor: '#fff6f0', title: 'Gnista Builder', autoHideMenuBar: true, show: false,
+    backgroundColor: '#fff8f2', title: 'Gnista Builder', autoHideMenuBar: true, show: false,
     icon: path.join(__dirname, 'build', 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true }
   });
@@ -136,7 +136,7 @@ app.whenReady().then(() => {
     finally { ac.abort(); runs.delete(id); balken(-1); }
   });
   // Titelleiste und Fenstergrund gehen mit der Oberfläche mit
-  hoeren('bauer:aussehen', (e, x) => { const q = x && x.quelle === 'dark' ? 'dark' : 'system'; if (nativeTheme.themeSource !== q) nativeTheme.themeSource = q; if (win && !win.isDestroyed()) win.setBackgroundColor(x && x.dunkel ? '#17100d' : '#fff6f0'); });
+  hoeren('bauer:aussehen', (e, x) => { const q = x && x.quelle === 'dark' ? 'dark' : 'system'; if (nativeTheme.themeSource !== q) nativeTheme.themeSource = q; if (win && !win.isDestroyed()) win.setBackgroundColor(x && x.dunkel ? '#210c05' : '#fff8f2'); });
   hoeren('bauer:enough', (e, id) => { const r = runs.get(id); if (r && r.enough) r.enough(); }); // Nachbessern überspringen, bisher Bester gilt
   hoeren('bauer:abort', (e, id) => { const r = runs.get(id); if (r) r.kill(); });
   annehmen('bauer:schriften', () => schriftDaten()); // mitgelieferte Schriften für Vorschau, Speichern und Online-Stellen
@@ -152,6 +152,12 @@ app.whenReady().then(() => {
     const r = await dialog.showSaveDialog(win, { title: 'Als Datei speichern', defaultPath: path.join(app.getPath('documents'), datei + '.html'), filters: [{ name: 'Webseite', extensions: ['html'] }] });
     if (r.canceled || !r.filePath) return {};
     try { await fs.promises.writeFile(r.filePath, String(html), 'utf8'); return { file: path.basename(r.filePath) }; } catch (x) { return { error: 'Speichern hat nicht geklappt: ' + (x.code || x.message) }; }
+  });
+  // Umzug auf den Heimserver: alle Entwürfe als eine Datei. Die Oberfläche kennt keine Schlüssel, also stehen auch keine darin
+  annehmen('bauer:exportieren', async (e, text) => {
+    const r = await dialog.showSaveDialog(win, { title: 'Alles exportieren', defaultPath: path.join(app.getPath('documents'), 'Gnista-Export-' + new Date().toISOString().slice(0, 10) + '.json'), filters: [{ name: 'Gnista-Export', extensions: ['json'] }] });
+    if (r.canceled || !r.filePath) return {};
+    try { await fs.promises.writeFile(r.filePath, String(text), 'utf8'); return { file: path.basename(r.filePath) }; } catch (x) { return { error: 'Exportieren hat nicht geklappt: ' + (x.code || x.message) }; }
   });
   // Echte Antworten für gebaute Chat-Apps in der Vorschau: eigener Auftrag, kein Turbo, kein Guthaben
   const frageSys = path.join(dir, 'antwort-prompt.txt'), zaehler = path.join(dir, 'antworten.json'); fs.writeFileSync(frageSys, ANTWORT_SYSTEM, 'utf8');

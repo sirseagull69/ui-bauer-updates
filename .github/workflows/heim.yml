@@ -1,0 +1,48 @@
+# Testet den Builder für den Heimserver. Veröffentlicht nichts.
+name: Heimserver
+on:
+  pull_request:
+    paths: ['heim/**', '*.js', 'index.html', 'package.json', '.github/workflows/heim.yml']
+permissions:
+  contents: read
+jobs:
+  # Dieselben Seiten, geprüft wie in der Windows-App
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx electron heim/test/vergleich.js app.json
+      - uses: actions/upload-artifact@v4
+        with: { name: app, path: app.json }
+  linux:
+    needs: windows
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci && npm ci --prefix heim/builder
+      - run: node heim/test/module.js
+      # Ubuntu sperrt die Sandbox von Chromium für neue Programme. Debian tut das nicht
+      - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Einrichten wie in der Anleitung
+        working-directory: heim
+        run: |
+          sudo mkdir -p geheim && head -c 24 /dev/urandom | base64 | sudo GEHEIM=$PWD/geheim $(which node) builder/passwort.js
+          sudo ./heim.sh einrichten
+          sudo ./heim.sh pruefen
+          sudo ./heim.sh sichern
+          sudo ./heim.sh https
+          sudo ./heim.sh pruefen
+      - uses: actions/download-artifact@v4
+        with: { name: app }
+      - name: Prüfer im Container gegen die App unter Windows
+        run: |
+          S=$(sudo docker volume inspect -f '{{.Mountpoint}}' gnista-builder_verbindung)/pruefer.sock
+          sudo SOCKET=$S $(which node) heim/test/vergleich.js server.json
+          node heim/test/vergleich.js --neben app.json server.json

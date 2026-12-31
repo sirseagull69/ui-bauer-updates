@@ -1,0 +1,6 @@
+# Nur nötig, wenn das HTTPS-Tor selbst in einem Container läuft und 127.0.0.1:8480 nicht erreicht. In .env dann TOR_NETZ=<Name seines Docker-Netzes> eintragen.
+# Das Tor erreicht den Builder darin unter gnista-builder:8480
+services:
+  tuer: { networks: { tor: { aliases: [gnista-builder] } } }
+networks:
+  tor: { external: true, name: "${TOR_NETZ}" }

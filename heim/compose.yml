@@ -1,0 +1,82 @@
+# Gnista Builder auf dem Heimserver. Starten mit ./heim.sh starten
+name: gnista-builder
+
+x-streng: &streng
+  restart: unless-stopped
+  init: true
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  logging: { driver: json-file, options: { max-size: 5m, max-file: "3" } }
+
+services:
+  # Oberfläche, Ablauf, Claude Code, Verlauf und Schlüssel. Hat selbst kein Netz nach draußen, nur zur Tür
+  builder:
+    <<: *streng
+    build: { context: .., dockerfile: heim/Dockerfile, target: builder }
+    image: gnista-builder:heim
+    networks: [innen]
+    depends_on: [tuer]
+    environment:
+      TZ: ${TZ:-Europe/Berlin}
+      ADRESSE: ${ADRESSE:-http://localhost:8480}
+      VORSCHAU: ${VORSCHAU:-http://127.0.0.1:8480}
+      HINTER_TOR: ${HINTER_TOR:-nein}
+      NODE_USE_ENV_PROXY: "1"
+      HTTPS_PROXY: http://tuer:3128
+      HTTP_PROXY: http://tuer:3128
+      NO_PROXY: localhost,127.0.0.1
+      FREI_CLAUDE_MB: ${FREI_CLAUDE_MB:-600}
+      FREI_PRUEFEN_MB: ${FREI_PRUEFEN_MB:-1000}
+      FREI_NOT_MB: ${FREI_NOT_MB:-250}
+    volumes:
+      - ./daten:/daten
+      - ./geheim:/geheim
+      - ./sicherungen/verlauf:/sicherung-verlauf
+      - ./sicherungen/schluessel:/sicherung-schluessel
+      - verbindung:/verbindung
+    tmpfs: ["/tmp:size=256m,mode=1777"]
+    mem_limit: 1g
+    memswap_limit: 1g
+    cpus: 3
+    cpu_shares: 512
+    pids_limit: 300
+    oom_score_adj: 600
+
+  # Führt fremden Seitencode aus. Kein Netz, keine Schlüssel, kein Verlauf: Aufträge kommen nur über die Socket-Datei
+  pruefer:
+    <<: *streng
+    build: { context: .., dockerfile: heim/Dockerfile, target: pruefer }
+    image: gnista-pruefer:heim
+    network_mode: none
+    security_opt: ["no-new-privileges:true", "seccomp=./seccomp.json"]
+    environment: { TZ: "${TZ:-Europe/Berlin}" }
+    volumes: ["verbindung:/verbindung"]
+    tmpfs: ["/tmp:size=512m,mode=1777"]
+    shm_size: 512m
+    mem_limit: 1536m
+    memswap_limit: 1536m
+    cpus: 3
+    cpu_shares: 512
+    pids_limit: 400
+    oom_score_adj: 700
+
+  # Der einzige Weg hinein (nur von dieser Maschine aus) und hinaus (nur zu Claude, Wikimedia und Vercel)
+  tuer:
+    <<: *streng
+    image: gnista-builder:heim
+    build: { context: .., dockerfile: heim/Dockerfile, target: builder }
+    command: ["node", "heim/builder/tuer.js"]
+    healthcheck: { disable: true }
+    networks: [innen, aussen]
+    ports: ["127.0.0.1:8480:8480"]
+    mem_limit: 128m
+    memswap_limit: 128m
+    pids_limit: 60
+
+networks:
+  # Ohne eigene Adresse der Maschine darin: Sonst käme man von hier an die anderen Dienste der Maschine
+  innen: { internal: true, driver_opts: { com.docker.network.bridge.inhibit_ipv4: "true" } }
+  aussen: {}
+volumes:
+  verbindung: {}
