@@ -37,6 +37,8 @@ jobs:
           sudo ./heim.sh einrichten
           sudo ./heim.sh pruefen
           sudo ./heim.sh sichern
+          sudo ./heim.sh https
+          sudo ./heim.sh pruefen
       - uses: actions/download-artifact@v4
         with: { name: app }
       - name: Prüfer im Container gegen die App unter Windows

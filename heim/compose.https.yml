@@ -1,0 +1,6 @@
+# HTTPS im Heimnetz, eingeschaltet mit ./heim.sh https. 0.0.0.0 heißt: nur IPv4, also hinter dem Router. Fremde Adressen weist die Tür zusätzlich ab
+services:
+  tuer:
+    environment: { HTTPS_ORDNER: /https }
+    ports: ["0.0.0.0:8443:8443", "0.0.0.0:8444:8444"]
+    volumes: ["./https:/https:ro"]

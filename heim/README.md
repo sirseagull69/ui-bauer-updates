@@ -12,7 +12,21 @@ Alles auf der Debian-Maschine eingeben, zum Beispiel über `ssh`. Passwörter un
 4. **Nachsehen:** `./heim.sh pruefen`. Überall soll ein Haken stehen.
 5. **Öffnen am PC:** Der Builder ist erst nur auf der Maschine selbst offen. Am PC ein Terminal öffnen, `ssh -L 8480:127.0.0.1:8480 DEIN-NAME@192.168.2.21` eingeben, das Fenster offen lassen und im Browser `http://localhost:8480` öffnen.
 
-Am Handy geht es erst, wenn etwas davor HTTPS macht (weiter unten).
+Schritt 5 brauchst du nur, bis das Heimnetz offen ist.
+
+## Am Handy öffnen
+
+Ohne HTTPS ginge dein Passwort offen durchs WLAN. Deshalb macht der Builder es selbst, mit einem eigenen Zertifikat, das du einmal je Gerät installierst.
+
+1. **Auf der Debian-Maschine:** `./heim.sh https`. Danach ist der Builder im Heimnetz unter `https://192.168.2.21:8443` offen, die Vorschau läuft unter 8444. Die Maschine braucht dafür im Router eine feste Adresse.
+2. **Zertifikat auf den PC holen** (PowerShell): `scp DEIN-NAME@192.168.2.21:gnista-builder/heim/zertifikat/gnista-builder.crt .` Der Ort hängt davon ab, wohin du geklont hast, das Skript zeigt ihn an. Die Datei ist nicht geheim. Hol sie trotzdem nur auf diesem Weg, damit dir niemand eine andere unterschiebt.
+3. **Am PC installieren:** in derselben PowerShell `certutil -user -addstore Root gnista-builder.crt`. Windows fragt nach und zeigt einen Fingerabdruck. Danach den Browser neu starten.
+4. **Am Android-Handy installieren:** Schick dir die Datei vom PC aufs Handy. In den Einstellungen nach „CA-Zertifikat“ suchen, „Trotzdem installieren“ wählen und die Datei antippen. Die Namen sind je nach Hersteller etwas anders. Android meldet danach, dass das Netzwerk überwacht werden könnte. Das steht bei jedem selbst installierten Zertifikat da.
+5. **Öffnen:** `https://192.168.2.21:8443`, am besten in Chrome, und dort „Zum Startbildschirm hinzufügen“.
+
+Das Zertifikat gilt nur für diese eine Adresse. Mit ihm kann niemand andere Seiten vortäuschen. Der Schlüssel dazu liegt in `https-stamm`, nur für den Verwalter lesbar und in keinem Container. Beim Starten erneuert das Skript das Zertifikat des Servers, wenn es bald abläuft, auf den Geräten ist dann nichts zu tun. Ändert sich die Adresse der Maschine, einmal `./heim.sh https NEUE-ADRESSE` und das neue Zertifikat installieren.
+
+Zurücknehmen: `./heim.sh https-aus`. Gib 8443 und 8444 nie im Router frei. Geräte mit einer Adresse von außerhalb weist der Builder zusätzlich ab.
 
 ## Alte Entwürfe mitnehmen
 
@@ -24,6 +38,7 @@ Am Handy geht es erst, wenn etwas davor HTTPS macht (weiter unten).
 | Befehl | Was er tut |
 | --- | --- |
 | `./heim.sh pruefen` | sieht nach, ob alles läuft und alles zu ist |
+| `./heim.sh https` / `https-aus` | im Heimnetz öffnen, auch fürs Handy, oder wieder nur auf der Maschine |
 | `./heim.sh passwort` | neues Passwort, alle Geräte melden sich neu an |
 | `./heim.sh claude` | neuer Schlüssel für Claude |
 | `./heim.sh sichern` | sofort sichern, sonst jede Nacht um 3 Uhr, 14 Stände bleiben |
@@ -33,9 +48,9 @@ Am Handy geht es erst, wenn etwas davor HTTPS macht (weiter unten).
 
 Die Sicherungen liegen auf derselben Maschine: `sicherungen/verlauf` und getrennt davon `sicherungen/schluessel`. Kopier den ersten Ordner ab und zu woandershin, sonst sind bei einer kaputten Platte beide weg.
 
-## Was das HTTPS-Tor können muss
+## Später ein eigenes HTTPS-Tor davor
 
-Danach `./heim.sh adresse builder.home.arpa vorschau.home.arpa` eingeben. Ohne HTTPS weigert sich der Builder, unter einem anderen Namen als localhost zu starten.
+Nur nötig, wenn einmal ein Tor mit eigenen Namen davor soll. Danach `./heim.sh adresse builder.home.arpa vorschau.home.arpa` eingeben. Ohne HTTPS weigert sich der Builder, unter einem anderen Namen als localhost zu starten.
 
 - **Zwei Namen**, zum Beispiel `builder.home.arpa` und `vorschau.home.arpa`. Die Vorschau zeigt fremden Seitencode und braucht deshalb ihren eigenen. Beide zeigen auf `127.0.0.1:8480`. Läuft das Tor in einem Container, siehe `compose.tor.yml`.
 - **HTTPS mit einem Zertifikat, dem PC und Handy vertrauen.** Für `home.arpa` stellt niemand öffentlich eins aus, das Tor braucht also ein eigenes Stammzertifikat, das einmal auf jedem Gerät installiert wird.
@@ -49,7 +64,7 @@ Danach `./heim.sh adresse builder.home.arpa vorschau.home.arpa` eingeben. Ohne H
 | --- | --- | --- | --- |
 | `builder` | Oberfläche, Anmeldung, Ablauf, Claude Code, Verlauf, Schlüssel | nur zur Tür | 1 GB |
 | `pruefer` | probiert gebaute Seiten in Electron aus, wie die Windows-App | keins, nur eine Socket-Datei | 1,5 GB |
-| `tuer` | reicht Anschluss 8480 herein und lässt nur Claude, Wikimedia und Vercel hinaus | beide Seiten | 128 MB |
+| `tuer` | reicht Anschluss 8480 und mit HTTPS 8443 und 8444 herein und lässt nur Claude, Wikimedia und Vercel hinaus | beide Seiten | 128 MB |
 
 Die Tür gibt es, weil Docker allein das Heimnetz nicht sperrt. Kein Container hat Verwalterrechte oder Zugriff auf Docker. Die Sandbox von Chromium bleibt an, dafür ist `seccomp.json` da: Es ist das Standardprofil von Docker, dazu dürfen `clone`, `unshare` und `chroot`. Geht die Sandbox nicht, startet der Prüfer nicht.
 
