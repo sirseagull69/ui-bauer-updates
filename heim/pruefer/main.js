@@ -4,7 +4,8 @@ const { app, BrowserWindow, nativeImage, session, protocol } = require('electron
 const http = require('http'), fs = require('fs'), path = require('path');
 const { inspect } = require('../../inspector'); // muss vor dem Start der App stehen
 const SOCKET = process.env.PRUEFER_SOCKET || '/verbindung/pruefer.sock', MAX = 60 * 1024 * 1024;
-app.disableHardwareAcceleration(); app.on('window-all-closed', () => {});
+// Ohne Grafikkarte rechnet SwiftShader 3D auf dem Prozessor. Chromium schaltet das nur noch auf Wunsch ein, ohne fehlt WebGL und jede 3D-Seite bekäme einen falschen Mangel
+app.commandLine.appendSwitch('enable-unsafe-swiftshader'); app.disableHardwareAcceleration(); app.on('window-all-closed', () => {});
 
 const lesen = q => new Promise((ja, nein) => { const t = []; let n = 0; q.on('data', d => { n += d.length; if (n > MAX) { q.destroy(); nein(new Error('zu groß')); } else t.push(d); }); q.on('end', () => ja(Buffer.concat(t))); q.on('error', nein); });
 const limit = (p, ms) => { let t; return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(new Error('timeout')), ms); })]).finally(() => clearTimeout(t)); };
