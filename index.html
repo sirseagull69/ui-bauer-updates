@@ -381,13 +381,17 @@ function strich(P){ const k = P.join() + dunkel; if (!STRICH.has(k)){ const G = 
 // o: Farben P, Linien n, gezeichnet da (0 bis 1), Wellen w
 const bluete = (c, x, y, R, t, o) => maleForm(c, {x, y, R, q:0, a:1, w:200, h:200, rund:45, ring:3, wel:o.w || [], P:o.P, n:o.n, da:o.da}, t);
 // Leinwand in Gerätepixeln vorbereiten
-function flaeche(cv, fein){ const W = cv.clientWidth, H = cv.clientHeight, d = Math.min(2, window.devicePixelRatio || 1)*(fein || 1); if (!W || !H) return null; const k = cv.getBoundingClientRect(), passt = !fein && d === window.devicePixelRatio && Math.abs(k.width - W) < 1 && Math.abs(k.height - H) < 1, B = passt ? Math.round(k.right*d) - Math.round(k.left*d) : Math.round(W*d), Z = passt ? Math.round(k.bottom*d) - Math.round(k.top*d) : Math.round(H*d); // genau so viele Punkte wie auf dem Bildschirm, sonst wird das Bild gestreckt und unscharf
-  if (cv.width !== B || cv.height !== Z){ cv.width = B; cv.height = Z; } const c = cv.getContext('2d'); c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, W, H); return {c, W, H}; }
+// Scharf auf jedem Bildschirm: die Leinwand hat genau so viele Punkte, wie der Bildschirm dort zeigt, auch bei 125 und 150 Prozent
+const PIXEL = new WeakMap(), pixelRo = window.ResizeObserver && new ResizeObserver(l => l.forEach(e => { const b = e.devicePixelContentBoxSize; if (b) PIXEL.set(e.target, [b[0].inlineSize, b[0].blockSize]); }));
+function flaeche(cv){ const W = cv.clientWidth, H = cv.clientHeight, dpr = window.devicePixelRatio || 1; if (!W || !H) return null;
+  if (pixelRo && !cv.gemessen){ cv.gemessen = true; pixelRo.observe(cv, {box:'device-pixel-content-box'}); }
+  const p = PIXEL.get(cv), px = p && Math.abs(p[0] - W*dpr) < 2 && Math.abs(p[1] - H*dpr) < 2 ? p : [Math.round(W*dpr), Math.round(H*dpr)], q = Math.min(1, 3/dpr), B = Math.round(px[0]*q), Z = Math.round(px[1]*q); if (cv.width !== B || cv.height !== Z){ cv.width = B; cv.height = Z; }
+  const c = cv.getContext('2d'); c.setTransform(dpr*q, 0, 0, dpr*q, 0, 0); c.clearRect(0, 0, W, H); return {c, W, H}; }
 const uhrT = jetzt => { heroT += heroZ ? Math.min(.05, (jetzt - heroZ)/1000) : 0; heroZ = jetzt; };
 const heroR = (W, H) => Math.min(W*.42, H*.42), heroX = W => W*.5; // ganz zu sehen
 function heroLoop(jetzt){
   if ($('start').hidden){ hero = 0; heroZ = heroDa = 0; heroSig = ''; wellen = []; return; } hero = requestAnimationFrame(heroLoop); const cv = $('startF'), P = farben();
-  wellen = wellen.filter(q => heroT - q < 2.2); const lebt = heroDa < 1 || wellen.length > 0, sig = [cv.clientWidth, cv.clientHeight, dunkel, P[0]].join(); if (!lebt && sig === heroSig){ heroZ = 0; return; } // Linien zeichnen sich einmal und liegen dann still
+  wellen = wellen.filter(q => heroT - q < 2.2); const lebt = heroDa < 1 || wellen.length > 0, sig = [cv.clientWidth, cv.clientHeight, PIXEL.get(cv), dunkel, P[0]].join(); if (!lebt && sig === heroSig){ heroZ = 0; return; } // Linien zeichnen sich einmal und liegen dann still
   const dt = heroZ ? Math.min(.05, (jetzt - heroZ)/1000) : 0; if (wellen.length) heroT += dt; heroZ = jetzt; heroDa = ruhig() ? 1 : Math.min(1, heroDa + dt/1.3);
   const f = flaeche(cv); if (f){ bluete(f.c, heroX(f.W), f.H/2, heroR(f.W, f.H), heroT, {P, w:wellen, da:heroDa}); heroSig = heroDa < 1 ? '' : sig; }
 }
@@ -406,7 +410,7 @@ function schichten(l, sonst){
 const UMRISS = []; for (let e = 0; e < 4; e++){ const S = [[1,1],[-1,1],[-1,-1],[1,-1]][e]; for (let i = 0; i <= 12; i++) UMRISS.push({s:S, w:(e + i/12)*Math.PI/2}); const N = [[1,1],[-1,1],[-1,-1],[1,-1]][(e + 1) % 4]; for (let i = 1; i < 26; i++) UMRISS.push({s:S, n:N, k:i/26, w:(e + 1)*Math.PI/2}); }
 function umriss(f, R, d, form, dreh){ // R = Größe als Blüte, d = Abstand vom Fensterrand, f.q = 0 Blüte … 1 Fenster
   let a = f.w/2 + d, b = f.h/2 + d, X = f.x, Y = f.y; const q = f.q, aus = [];
-  if (f.punkt){ const auf = v => (Math.round(v*f.punkt - f.halb) + f.halb)/f.punkt, l = auf(X - a), o = auf(Y - b), re = auf(X + a), u = auf(Y + b); X = (l + re)/2; Y = (o + u)/2; a = (re - l)/2; b = (u - o)/2; } // ruhende Rahmen liegen genau auf den Bildschirmpunkten
+  if (f.punkt){ const k = f.punkt, weg = Math.round(d*k) + f.halb, l = (Math.round((X - f.w/2)*k) - weg)/k, o = (Math.round((Y - f.h/2)*k) - weg)/k, re = (Math.round((X + f.w/2)*k) + weg)/k, u = (Math.round((Y + f.h/2)*k) + weg)/k; X = (l + re)/2; Y = (o + u)/2; a = (re - l)/2; b = (u - o)/2; } // ruhende Rahmen liegen genau auf den Bildschirmpunkten
   const r = Math.min(f.rund + d, a, b);
   for (const u of UMRISS){ let x = u.s[0]*(a - r) + r*Math.cos(u.w), y = u.s[1]*(b - r) + r*Math.sin(u.w); if (u.n){ x += (u.n[0] - u.s[0])*(a - r)*u.k; y += (u.n[1] - u.s[1])*(b - r)*u.k; }
     const w = Math.atan2(y/b, x/a), s = form(w - dreh);
@@ -417,8 +421,8 @@ function umriss(f, R, d, form, dreh){ // R = Größe als Blüte, d = Abstand vom
 function maleForm(c, f, t){
   const ANZ = (f.n || 7) - ((f.n || 7) - 4)*f.q, p = t/2.6*4, k0 = Math.floor(p), ziel = strich(f.P), dicht = f.R/7, zwei = klemm((dicht - 7)/4), vier = klemm((dicht - 17)/8), innen = klemm(1 - f.q*2.2), da = f.da === undefined ? 1 : f.da;
   f.F = f.F ? f.F.map((v, i) => v + (ziel[i] - v)*.08) : ziel; const farbe = 'rgb(' + f.F.map(Math.round).join() + ')';
-  c.strokeStyle = farbe; c.lineJoin = 'round'; c.lineWidth = f.R < 40 && f.q < .5 ? 1.6 : 1.4;
-  if (f.fest){ const s = c.getTransform().a, b = Math.max(1, Math.round(1.4*s)); c.lineWidth = b/s; f.punkt = s; f.halb = b % 2/2; } else f.punkt = 0;
+  c.strokeStyle = farbe; c.lineJoin = 'round'; const m = c.getTransform(); c.lineWidth = Math.max(1.3/m.a, f.q > .5 ? 1.4 : f.R < 40 ? 1.6 : f.R < 150 ? 1.45 : 1.35);
+  if (f.fest){ const b = Math.max(1, Math.round(1.4*m.a)); c.lineWidth = b/m.a; f.punkt = m.a; f.halb = b % 2/2; } else f.punkt = 0;
   for (let i = Math.ceil(ANZ*4); i >= 0; i--){ const alter = (i + p - k0)/4, id = k0 - i, g = alter/ANZ; if (g > 1) continue; const a = f.a*(id % 4 === 0 ? 1 : (id % 2 === 0 ? zwei : vier)*innen)*klemm((ANZ - alter)/1.3)*klemm(alter/.5)*klemm((da*1.2 - g)/.2); if (a < .02) continue;
     const F = t/7.5 - alter*.085 + 40, u = Math.floor(F) % 5, v = (u + 1) % 5, m = weich(klemm((F % 1 - .1)/.8)), stark = Math.min(1, .25 + .85*g); let puls = 0;
     f.wel.forEach(q => { const l = (t - q)*.62, d = (g - l)/.17; puls += Math.exp(-d*d)*klemm(1 - l/1.25); });
@@ -451,9 +455,11 @@ function meldung(text, zurueck){
 let rahmenLauf = 0, rahmenZ = 0, rahmenT = 20; const RAHMEN = {q:1, a:1, R:0, rund:30, wel:[]};
 function rahmen(jetzt){
   rahmenLauf = 0; if (phase !== 'done' || $('fertig').hidden || $('vBuild').hidden){ rahmenZ = 0; return; } if (!ruhig()) rahmenLauf = requestAnimationFrame(rahmen);
-  const n = $('frame'), cv = $('rahmen'); RAHMEN.wel = RAHMEN.wel.filter(q => rahmenT - q < 2.2); const sig = [cv.clientWidth, cv.clientHeight, n.offsetLeft, n.offsetTop, n.offsetWidth, n.offsetHeight, dunkel, RAHMEN.P[0]].join(), F = RAHMEN.F, fern = F && strich(RAHMEN.P).some((v, i) => Math.abs(v - F[i]) > 1);
+  const n = $('frame'), cv = $('rahmen'); RAHMEN.wel = RAHMEN.wel.filter(q => rahmenT - q < 2.2);
+  const e = cv.offsetParent.getBoundingClientRect(), d = window.devicePixelRatio || 1, auf = v => Math.round(v*d)/d, sx = auf(e.left - 20) - e.left, sy = auf(e.top - 20) - e.top, lage = 'inset:auto;left:' + sx.toFixed(4) + 'px;top:' + sy.toFixed(4) + 'px;width:' + auf(e.width + 40).toFixed(4) + 'px;height:' + auf(e.height + 40).toFixed(4) + 'px'; if (RAHMEN.lage !== lage) cv.style.cssText = RAHMEN.lage = lage; // die Leinwand beginnt genau auf einem Bildschirmpunkt
+  const sig = [lage, cv.clientWidth, cv.clientHeight, PIXEL.get(cv), n.offsetLeft, n.offsetTop, n.offsetWidth, n.offsetHeight, dunkel, RAHMEN.P[0]].join(), F = RAHMEN.F, fern = F && strich(RAHMEN.P).some((v, i) => Math.abs(v - F[i]) > 1);
   if (n.classList.contains('big') || !RAHMEN.wel.length && !fern && sig === RAHMEN.sig){ rahmenZ = 0; return; } const dt = rahmenZ ? Math.min(.08, (jetzt - rahmenZ)/1000) : 0; rahmenZ = jetzt; if (RAHMEN.wel.length) rahmenT += dt; const f = flaeche(cv); if (!f) return;
-  RAHMEN.sig = sig; Object.assign(RAHMEN, {x:n.offsetLeft + 20 + n.offsetWidth/2, y:n.offsetTop + 20 + n.offsetHeight/2, w:n.offsetWidth, h:n.offsetHeight, ring:22, fest:!RAHMEN.wel.length}); maleForm(f.c, RAHMEN, rahmenT);
+  RAHMEN.sig = sig; Object.assign(RAHMEN, {x:n.offsetLeft - sx + n.offsetWidth/2, y:n.offsetTop - sy + n.offsetHeight/2, w:n.offsetWidth, h:n.offsetHeight, ring:22, fest:!RAHMEN.wel.length}); maleForm(f.c, RAHMEN, rahmenT);
 }
 function rahmenZeigen(b){ const P = familie(b.nr).rand; if (RAHMEN.P !== P){ RAHMEN.P = P; if (RAHMEN.id !== b.id || ruhig()) RAHMEN.F = null; RAHMEN.sig = ''; } RAHMEN.id = b.id; cancelAnimationFrame(rahmenLauf); rahmenLauf = requestAnimationFrame(rahmen); }
 const GR = () => device === 'phone' ? [390, 760] : [1280, 800];
