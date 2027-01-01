@@ -9,8 +9,7 @@ const OLE = document.documentElement.dataset.ole;
 const ANDERER = UB ? OLE : 'Valv';
 /* Läuft das hier auf dem PC oder auf dem Server? Danach richten sich Adressen und ein paar Sätze */
 const AM_SERVER = document.documentElement.dataset.ort === 'server', ENDE = '.' + document.documentElement.dataset.endung, WEB = document.documentElement.dataset.schema + '://', je = (pc, server) => AM_SERVER ? server : pc;
-document.body.dataset.welt = UB ? 'indigo' : 'glut';
-const WELT = UB ? 'indigowelt' : 'glutwelt', FORM = UB ? 2 : 3, REIHE = UB ? 'var(--daten-2)' : 'var(--glutwelt-1)';
+const REIHE = 'var(--reihe)';
 const SCHRITTE = [['Code holen',20],['Bauen',65],['Prüfen',88],['Online stellen',100]];
 /* Die Verbindung zur Leitung. S ist immer das, was dort wirklich steht, dazu ein paar Dinge, die nur diese Ansicht betreffen */
 const MIN = 60000, STD = 60*MIN, TAG = 24*STD, GB = 1e9;
@@ -46,7 +45,7 @@ function nimm(j){
   S.gezaehlt = j.gezaehlt; S.wach = j.wach || []; S.platz = j.platz; S.nas = j.nas; S.fremd = j.fremd || []; S.weg = j.weg || []; S.passiert = j.passiert; S.getan = j.getan; S.bereit = j.bereit; LINK.smedja = j.links.smedja; LINK.valv = j.links.valv;
 }
 /* Nur neu zeichnen, wenn sich wirklich etwas geändert hat */
-const bild = () => JSON.stringify([S.projekte.map(p => [p.id, p.name, p.db, p.app, p.aus, p.mb, p.vars, p.heim, p.sicher, p.tabellen, p.leute, p.wege, p.offen, p.server && [p.server.eigen, p.server.mb, p.server.platte, p.server.voll]]), (S.staende || []).map(s => [s.id, s.stand]), S.adressen, S.passiert, S.getan, S.bereit, S.nas, S.fremd, S.weg, S.sperre, S.umzug]);
+const bild = () => JSON.stringify([S.projekte.map(p => [p.id, p.name, p.db, p.app, p.aus, p.mb, p.vars, p.heim, p.sicher, p.tabellen, p.leute, p.wege, p.offen, p.server && [p.server.eigen, p.server.mb, p.server.platte, p.server.voll]]), (S.staende || []).map(s => [s.id, s.stand, s.foto?.breit, !!s.wartet]), S.adressen, S.passiert, S.getan, S.bereit, S.nas, S.fremd, S.weg, S.sperre, S.umzug]);
 let naechste = 0, zuletzt = Date.now(), netz = null;
 /* Antwortet der Server nicht, kommt ein Streifen unter den Kopf, der Inhalt bleibt stehen. Der Baustein spricht vom Internet, hier geht es aber um den eigenen Server */
 function netzBinden(){
@@ -60,7 +59,7 @@ for (const e of ['pointerdown', 'keydown']) addEventListener(e, x => { if (e ===
 for (const e of ['pointerup', 'pointercancel', 'keyup', 'blur']) addEventListener(e, los1, true);
 function zeichne(){ if (main.gStand?.haelt?.()) return false; if (faellig && !druck && S.auftakt < 0 && !document.querySelector('dialog[open]') && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '') && ort !== 'logs' && (!inTabellen() || !S.db.reiter)){ zeig(true); return true; } return false; }
 async function nachsehen(){
-  clearTimeout(naechste); const vorher = bild(), alt = new Map((S.staende || []).map(s => [s.id, s.stand]));
+  clearTimeout(naechste); const vorher = bild(), alt = new Map((S.staende || []).map(s => [s.id, s.stand, s.foto?.breit, !!s.wartet]));
   if (!document.hidden) try { nimm(await rufe('GET', '/api/stand')); zuletzt = Date.now(); netz?.setzen(true); } catch { netz?.setzen(false); }
   const neu = (S.staende || []).filter(s => alt.get(s.id) === 'laeuft' && s.stand !== 'laeuft');
   if (bild() !== vorher) faellig = true; if (zeichne()); else if (main.gStand) main.gStand();
@@ -85,7 +84,7 @@ const reiterBinden = (p, teil) => { const da = REITER.findIndex(x => x[0] === te
 const teilJetzt = () => ort.split('/')[1] || '', inTabellen = () => UB && ort.startsWith('d-') && !teilJetzt();
 const seite = (id, teil) => (UB ? 'd-' : 'p-') + id + (teil ? '/' + teil : '');
 const ICON = p => '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">' + p + '</svg>';
-let S, ort = '', formen = [];
+let S, ort = '';
 
 /* Kleine Helfer */
 const pr = id => S.projekte.find(p => p.id === id), st = id => S.staende.find(s => s.id === id);
@@ -106,39 +105,56 @@ const markeVon = s => s.stand === 'online' && pr(s.p)?.aus ? '<span class="g-mar
 const inMB = n => n < 1024 ? n + ' MB' : zahl(n/1024, n % 1024 ? 1 : 0) + ' GB';
 const vom = p => S.staende.filter(s => s.p === p.id).sort((a, b) => b.wann - a.wann);
 const zustand = p => { const l = vom(p); return !l.length ? 'leer' : l.some(s => s.stand === 'laeuft') ? 'laeuft' : l.some(s => s.stand === 'online') ? p.aus ? 'aus' : 'online' : 'fehler'; };
-const form = (el, o) => { formen.push(el); return Gnista.form(el, o); };
-const kleineFormen = wo => wo.querySelectorAll('.g-form[data-p]').forEach(e => { const p = pr(e.dataset.p); form(e, {anzahl:3, voll:3, form:p.form, farben:WELT, takt:p.last ? 7 - p.last : 0}); });
+/* Was im Fenster einer App zu sehen ist: das Bild, das Ole nach dem Bauen gemacht hat. Gibt es noch keins, eine ruhige Fläche mit dem Namen */
+const ansicht = (p, s, breit) => '<div class="seite' + (breit ? ' breit' : '') + '" aria-hidden="true">' + (s?.foto ? '<img class="echt" src="' + esc(breit ? s.foto.breit : s.foto.schmal) + '" alt="" decoding="async" draggable="false">' : '<div class="s-neu"><h4>' + esc(p.name) + '</h4><p>' + (!s ? 'Noch leer' : s.stand === 'laeuft' ? 'Hier entsteht etwas Neues.' : esc(s.text)) + '</p></div>') + '</div>';
+const laufend = p => { const l = vom(p); return l.find(s => s.stand === 'online') || l[0]; };
+/* Kleines Bild eines Projekts, sonst sein Anfangsbuchstabe */
+const mini = (p, s) => { const f = !UB && p && (s ? s.foto : laufend(p)?.foto); return f ? '<img class="mini" src="' + esc(f.schmal) + '" alt="" width="44" height="44" decoding="async">' : '<span class="mini wort" aria-hidden="true">' + (p ? esc([...p.name][0].toUpperCase()) : '<i></i>') + '</span>'; };
+/* Bei ein oder zwei Apps ist am Computer Platz für breite Fenster */
+const wenige = () => S.projekte.length < 3 && innerWidth > 760;
 const pillen = (l, wert, name) => l.map(([w, t]) => '<button class="g-pille" data-' + name + '="' + esc(w) + '" aria-pressed="' + (w === wert) + '">' + esc(t) + '</button>').join('');
 /* Eine Zeile, die ihren Wert zeigt und sich zum Ändern aufklappt */
 const wertzeile = (titel, klein, wert, innen) => '<details class="g-wert" name="werte"><summary><span>' + titel + (klein ? '<small>' + klein + '</small>' : '') + '</span><b>' + wert + '</b></summary><div class="g-reihe" role="group" aria-label="' + titel + '">' + innen + '</div></details>';
 const zurueck = (h, t) => '<a class="zurueck" href="#' + h + '">' + ICON('<path d="M14 6l-6 6 6 6"/>') + esc(t) + '</a>';
-const fassungen = l => '<ol class="g-fassungen">' + l.map(s => fassung(s, true)).join('') + '</ol>';
-const fassung = (s, ohne) => { const p = pr(s.p); return '<li><a href="#stand-' + s.id + '"><span class="g-form" data-p="' + p.id + '"></span><span>' + esc(ohne ? s.text : p.name) + (ohne ? '' : '<small>' + esc(s.text) + '</small>') + '</span>' + markeVon(s) + '<time>' + seit(s.wann) + '</time></a></li>'; };
+const fassungen = l => '<ol class="fassungen">' + l.map(s => fassung(s, true)).join('') + '</ol>';
+const fassung = (s, ohne) => { const p = pr(s.p); return '<li><a href="#stand-' + s.id + '"><span class="blick">' + ansicht(p, s) + '</span><span>' + esc(ohne ? s.text : p.name) + (ohne ? '' : '<small>' + esc(s.text) + '</small>') + '</span>' + markeVon(s) + '<time>' + seit(s.wann) + '</time></a></li>'; };
 const klick = (wo, name, tun) => wo.querySelectorAll('[data-' + name + ']').forEach(b => b.onclick = () => tun(b.dataset[name], b));
 
-/* Der Anfang jeder Seite: Überschrift über die ganze Breite, darunter eine einzige große Form und daneben, was man wissen und tun kann.
-   o: art gross (Start), klein (Arbeitsseiten) oder form (ein bestimmtes Projekt), titel, unter, tun (Knöpfe), zurueck, mehr, rechts (neben der Überschrift), neben (rechte Spalte) */
-let szene = '';
-/* Auf dem farbigen Grund ist der wichtigste Knopf weiß und der zweite aus Glas */
-const aufFarbe = t => t.replaceAll('"g-knopf glut"', '"g-knopf weiss"').replaceAll('"g-knopf hell"', '"g-knopf glas"');
-/* Berge in Ole: ein Berg je Projekt, so hoch wie viel los war. Ohne Aufrufe stehen ruhige Hügel da */
-const berge = () => { const l = S.projekte.filter(p => summe(p) > 40).sort((a, b) => summe(b) - summe(a)).slice(0, 4).map(p => STUNDEN().map(x => p.tag[x])); return l.length > 2 ? l : null; };
+/* Die Bühne: Licht von unten, davor das Echte. Ole: die Apps stehen als Fenster im Licht, je höher, desto mehr Besuch. Valv: ein Gewölbe, ein Fach je Datenbank.
+   Das Licht ist ein stehender Verlauf in CSS. Nichts malt dauernd, deshalb bleibt es am Handy flüssig.
+   o: art gross (Start), klein (Arbeitsseiten) oder form (ein Ding groß), titel, unter, tun (Knöpfe), zurueck, mehr, schau (das Bild), bau (wächst gerade) */
+let szene = '', szeneOrt = '';
+const aufLicht = t => t.replaceAll('"g-knopf glut"', '"g-knopf weiss"').replaceAll('"g-knopf hell"', '"g-knopf glas"');
 function buehne(o){
-  const B = $('buehne'), K = $('kulisse'), art = o.art || 'klein', neu = art === 'bau' ? 'bau' : art === 'form' ? 'form' : art === 'gross' ? document.body.classList.contains('auftakt') ? 'auftakt' : 'start' : 'heim'; B.className = (art === 'gross' ? 'start' : o.flach ?? art === 'klein' ? 'flach' : art);
-  if (neu !== szene || art === 'form' || art === 'bau'){
-    if (K.gKulisse) K.gKulisse.weg(); K.querySelectorAll('.g-form').forEach(e => { if (e.gForm) e.gForm.weg(); }); K.className = ''; K.innerHTML = ''; szene = neu;
-    if (art === 'bau'){ K.className = 'g-kulisse'; K.dataset.welt = UB ? 'indigo' : 'glut'; K.removeAttribute('aria-hidden'); $('ansage').innerHTML = o.zurueck; return void o.bau(K); }
-    K.setAttribute('aria-hidden', true);
-    if (art === 'gross'){ K.className = 'g-kulisse' + (neu === 'start' ? ' klein' : ''); K.dataset.welt = UB ? 'indigo' : 'glut'; Gnista.kulisse(K, UB ? {art:'gewoelbe', boegen:5} : {art:'berge', reihen:berge()}); }
-    else { K.innerHTML = '<div class="g-form" id="gross"></div>'; if (art !== 'form') Gnista.form($('gross'), {anzahl:6, voll:6, form:FORM, farben:WELT, takt:5, wandel:true}); }
-  }
-  $('ansage').innerHTML = '<div class="oben">' + (o.zurueck || '') + '<h1>' + o.titel + '</h1>' + (o.rechts || '') + '</div><div class="text">' + (o.unter === undefined ? '' : '<p id="unter">' + o.unter + '</p>') + (o.mehr || '') + (o.tun ? '<div class="g-reihe">' + aufFarbe(o.tun) + '</div>' : '') + '</div>';
+  $('buehne').className = (o.art || 'klein') + (o.bau ? ' bau' : '') + (o.schau ? '' : ' leer');
+  $('ansage').innerHTML = (o.zurueck || '') + '<h1>' + o.titel + '</h1>' + (o.unter === undefined ? '' : '<p id="unter">' + o.unter + '</p>') + (o.mehr || '') + (o.tun ? '<div class="g-reihe">' + aufLicht(o.tun) + '</div>' : '');
+  /* Dasselbe Bild bleibt stehen. Ändert es sich auf derselben Seite, kommt es ohne Auftritt und dort, wohin man geschoben hat */
+  const s = o.schau || ''; if (s === szene) return; const da = szene && szeneOrt === ort, alt = $('schau').querySelector('.reihe')?.scrollLeft; szene = s; szeneOrt = ort; $('schau').innerHTML = s; $('schau').className = da ? 'steht' : '';
+  const r = $('schau').querySelector('.reihe'), m = r?.querySelector('.mitte'); if (r) r.scrollLeft = da && alt !== undefined ? alt : m ? m.offsetLeft - (r.clientWidth - m.offsetWidth)/2 : 0;
 }
-/* Projekte und Datenbanken als große farbige Flächen, die ganze Fläche führt hin. Grund und Form behält jedes Ding, solange die Reihenfolge gleich bleibt */
-const plakate = (satz, wert, marke) => '<div class="g-plakate">' + S.projekte.map((p, i) => { const [n, wort] = wert(p); return '<a class="g-plakat ton' + (i % 5 || (i ? 5 : 0)) + '" href="#' + seite(p.id) + '" data-id="' + p.id + '" data-form="' + p.form + '" data-takt="' + (7 - (p.last || 1)) + '"><h3>' + esc(p.name) + '</h3><p>' + satz(p) + '</p>' + (marke(p) || '') + '<div class="wert"><b>' + n + '</b><span>' + wort + '</span></div></a>'; }).join('') + '</div>';
-const plakateBinden = wert => { Gnista.plakate(main); main.querySelectorAll('.g-plakat>.g-form').forEach(e => formen.push(e)); return () => main.querySelectorAll('.g-plakat').forEach(e => { const p = pr(e.dataset.id); if (!p) return; const [n, wort] = wert(p); e.querySelector('.wert b').textContent = n; e.querySelector('.wert span').textContent = wort; }); };
-const zeitstrahl = l => l.length ? '<ol class="g-zeit gross">' + l.map(([w, p, t, s, h]) => '<li><time>' + esc(w) + '</time><span class="g-form"' + (pr(p) ? ' data-p="' + p + '"' : ' data-alle') + '></span><span>' + (h ? '<a href="#' + h + '">' + esc(t) + '</a>' : esc(t)) + '<small>' + esc(s) + '</small></span></li>').join('') + '</ol>' : '<p class="g-leise">Noch nichts.</p>';
-const teile = f => S.projekte.map(p => ({name:p.name, wert:f(p), farbe:farbe(p)}));
+/* Das Größte in die Mitte, der Rest abwechselnd daneben */
+const turm = (l, wert) => { const r = []; [...l].sort((a, b) => wert(b) - wert(a)).forEach((x, i) => i % 2 ? r.unshift(x) : r.push(x)); return r; };
+const oben = wert => [...S.projekte].sort((a, b) => wert(b) - wert(a))[0];
+/* Oben im Fenster steht, wie viel los war, oder was gerade anders ist */
+const aufFenster = p => { const z = zustand(p); return (S.umzug?.apps || []).some(a => a.id === p.id && a.stand === 'wartet') ? 'Muss neu gebaut werden' : z === 'leer' ? 'Noch leer' : z === 'aus' ? 'Angehalten' : z === 'laeuft' ? vom(p).find(s => s.stand === 'laeuft').wartet ? 'Gleich dran' : 'Wird gebaut' : z === 'fehler' ? 'Ging nicht' : wenige() ? stueck(summe(p), 'Aufruf', 'Aufrufe') : zahl(summe(p)); };
+const fensterName = p => p.name + ', ' + (zustand(p) === 'online' ? stueck(summe(p), 'Aufruf', 'Aufrufe') + ' in 24 Stunden' : aufFenster(p));
+const hoehe = p => { const max = Math.max(...S.projekte.map(summe)); return (S.projekte.length < 2 ? 1 : max ? .56 + .44*Math.sqrt(summe(p)/max) : .8).toFixed(3); };
+const skyline = () => { const breit = wenige(), vorn = oben(summe); return '<div class="reihe' + (breit ? ' wenig' : '') + '">' + turm(S.projekte, summe).map((p, i) => '<a class="fenster' + (p === vorn ? ' mitte' : '') + (p.aus ? ' aus' : '') + '" data-id="' + p.id + '" href="#p-' + p.id + '" style="--h:' + hoehe(p) + ';--i:' + i + '" aria-label="' + esc(fensterName(p)) + '"><span class="leiste"><b>' + esc(p.name) + '</b><i>' + aufFenster(p) + '</i></span>' + ansicht(p, laufend(p), breit) + '</a>').join('') + '</div>'; };
+/* Neue Zahlen kommen in die Fenster, ohne dass etwas neu aufgebaut wird */
+const fensterLive = () => $('schau').querySelectorAll('.fenster').forEach(e => { const p = pr(e.dataset.id); if (!p) return; const i = e.querySelector('.leiste i'), t = aufFenster(p); if (i.textContent !== t){ i.textContent = t; e.setAttribute('aria-label', fensterName(p)); } if (e.style.getPropertyValue('--h') !== hoehe(p)) e.style.setProperty('--h', hoehe(p)); });
+/* Ein Fach im Gewölbe. Auf den Zetteln stehen die ersten drei Tabellen */
+const fach = (p, zettel) => '<i class="leeres">' + (zettel ? p.tabellen.slice(0, 3).map((t, i) => '<em style="--k:' + i + '">' + esc(t.name) + '</em>').join('') : '') + '</i>';
+const fachWort = p => p.server.voll ? 'Voll' : !p.sicher.length ? 'Noch nicht gesichert' : stueck(zeilen(p), 'Eintrag', 'Einträge');
+const gewoelbe = () => { const vorn = oben(zeilen); return '<div class="reihe boegen' + (wenige() ? ' wenig' : '') + '">' + turm(S.projekte, zeilen).map((p, i) => '<a class="fach' + (p === vorn ? ' mitte' : '') + '" data-id="' + p.id + '" href="#d-' + p.id + '" style="--i:' + i + '">' + fach(p, true) + '<span><b>' + esc(p.name) + '</b><small>' + fachWort(p) + '</small></span></a>').join('') + '</div>'; };
+/* Die App groß: am Computer breit, dazu dieselbe Seite am Handy */
+const schaufenster = (p, innen, handy) => '<div class="geraete" id="gross"><div class="rechner' + (p.aus ? ' aus' : '') + '"><span class="leiste"><i></i><i></i><i></i><b>' + esc(adresse(p)) + '</b></span>' + innen + '</div>' + (handy ? '<div class="handy' + (p.aus ? ' aus' : '') + '">' + handy + '</div>' : '') + '</div>';
+/* Große Zahlen frei auf der Seite: [Zahl, Einheit, Satz]. Neue Werte kommen hinein, ohne neu zu zeichnen */
+const zahlen = l => '<div class="zahlen" id="zahlen">' + l.map(([b, i, t]) => '<div><b>' + b + '</b><i>' + i + '</i><span>' + t + '</span></div>').join('') + '</div>';
+const zahlenLive = l => l.forEach(([...w], i) => { const e = $('zahlen')?.children[i]; if (e) w.forEach((t, k) => { if (e.children[k].textContent !== String(t)) e.children[k].textContent = t; }); });
+const verlauf = l => l.length ? '<ol class="verlauf">' + l.map(([w, p, t, s, h, f]) => '<li><time>' + esc(w) + '</time>' + mini(pr(p), f) + '<span>' + (h ? '<a href="#' + h + '">' + esc(t) + '</a>' : esc(t)) + '<small>' + esc(s) + '</small></span></li>').join('') + '</ol>' : '<p class="g-leise">Noch nichts.</p>';
+/* Wer braucht wie viel: [Projekt, Menge] und was noch frei ist */
+const platz = (l, frei) => '<div class="platz" aria-hidden="true">' + l.filter(x => x[1] > 0).map(([p, n]) => '<i style="background:' + farbe(p) + ';flex:' + n + ' 1 0"></i>').join('') + '<i class="frei" style="flex:' + Math.max(1, frei) + ' 1 0"></i></div><p class="g-legende">' + l.map(([p, n]) => '<span><i class="kreis" style="background:' + farbe(p) + '"></i>' + esc(p.name) + ' ' + (n ? groesse(n) : p.aus ? 'angehalten' : 'noch nichts') + '</span>').join('') + '<span>Frei ' + groesse(frei) + '</span></p>';
+const platzLive = (l, frei) => { const e = $('band'), t = platz(l, frei); if (e && e.gAlt !== t) e.innerHTML = e.gAlt = t; };
 
 /* Das Dashboard der Startseite. Jede Zahl ist gemessen, was es noch nicht gibt, steht ehrlich da */
 const TAGE = ['So','Mo','Di','Mi','Do','Fr','Sa'];
@@ -165,7 +181,7 @@ function dashBinden(wort){
   if ($('graph')) g = Gnista.graph($('graph'), {name:wort, hoehe:200, zeiten:h.map(x => String(x).padStart(2, '0') + ':00'), reihen:l.map((p, i) => ({name:l.length > 1 ? p.name : wort, farbe:l.length > 1 ? LINIEN[i] : REIHE, werte:reihe24(p)}))});
   const raster = () => { const n = woche(), k = JSON.stringify(n); if (k === alt) return; alt = k; if (n.max) Gnista.wann($('wann'), n.w, {tage:n.namen}); };
   if ($('wann')) raster();
-  kleineFormen(main); let ganz = S.projekte.reduce((a, p) => a + summe(p), 0);
+  let ganz = S.projekte.reduce((a, p) => a + summe(p), 0);
   /* Zahlen laufen weiter, ohne dass die Seite neu gezeichnet wird. Kommt jemand Neues in den Graphen, wird sie es doch */
   return () => { const n = S.projekte.reduce((a, p) => a + summe(p), 0); if ([hatKurve(), hatWoche()].join() !== da || vorn3().map(p => p.id).sort().join() !== wer.split(',').sort().join()){ faellig = true; return zeichne(); } if (n === ganz) return; ganz = n; const h = STUNDEN(); if (g) g.werte(h.map(x => String(x).padStart(2, '0') + ':00'), l.map(p => reihe24(pr(p.id)))); if ($('wann')) raster(); };
 }
@@ -185,7 +201,7 @@ const AUFTAKT = UB ? [
   [OLE + ' und <b>Valv.</b>', 'Eine Website ohne Login braucht nur ' + OLE + '.', PAAR]];
 function auftakt(){
   const i = S.auftakt, [titel, unter, l] = AUFTAKT[i], letzte = i === AUFTAKT.length - 1; document.body.classList.add('auftakt'); main.innerHTML = '';
-  buehne({art:'gross', titel, unter:unter || undefined, mehr:l ? '<ol class="erklaert' + (l.length === 2 ? ' zwei' : '') + '">' + l.map(([a, b, c]) => '<li><i>' + a + '</i><span><b>' + b + '</b>' + c + '</span></li>').join('') + '</ol>' : '',
+  buehne({art:'gross' + (l ? ' liste' : ''), titel, unter:unter || undefined, schau:!S.projekte.length ? '' : UB ? gewoelbe() : skyline(), mehr:l ? '<ol class="erklaert' + (l.length === 2 ? ' zwei' : '') + '">' + l.map(([a, b, c]) => '<li><i>' + a + '</i><span><b>' + b + '</b>' + c + '</span></li>').join('') + '</ol>' : '',
     tun:'<button class="g-knopf glut" id="weiter">' + (letzte ? UB ? 'Erste Datenbank anlegen' : 'Erste App online bringen' : 'Weiter') + '</button><button class="g-knopf hell" id="lassen">' + (letzte ? 'Erst mal umschauen' : 'Überspringen') + '</button><span class="punkte" role="img" aria-label="Seite ' + (i + 1) + ' von ' + AUFTAKT.length + '">' + AUFTAKT.map((_, k) => '<i' + (k === i ? ' class="an"' : '') + '></i>').join('') + '</span>'});
   const zu = tun => { merken(); S.auftakt = -1; danach = tun; ort = '-'; if (tun && location.hash.slice(1) !== BEREICHE[0][0]) location.hash = BEREICHE[0][0]; else zeig(); };
   $('weiter').onclick = () => { if (letzte) return zu(UB ? neueDatenbank : neuesProjekt); S.auftakt++; zeig(); einblenden(); const h = $('ansage').querySelector('h1'); h.tabIndex = -1; h.focus({preventScroll:true}); };
@@ -206,27 +222,23 @@ const ERSTE = UB ? [
   ['anlegen','App online bringen','Wähl den Ordner aus, den Rest macht ' + OLE + '.','Loslegen', () => neuesProjekt()],
   ['adresse','Adresse geben','Eine zweite, die du dir gut merken kannst, zum Beispiel fahrrad' + ENDE,'Adresse verbinden', () => geh('adressen', () => S.projekte.length ? neueAdresse() : neuesProjekt())],
   ['verbinden','Daten speichern','Nur wenn sich deine App etwas merken soll. Das übernimmt Valv.','Mit Valv verbinden', () => { const p = ohne() || S.projekte[0]; p ? geh('p-' + p.id, zumKnoten) : neuesProjekt(); }]];
-const erste = () => S.getan.weg ? '' : '<section class="g-erste gross"><header><h2>Deine <b>ersten Schritte</b></h2><button class="g-knopf leise" id="erstweg">Ausblenden</button></header><ol>' + ERSTE.map(([k, t, s, b]) => '<li' + (S.getan[k] ? ' class="fertig"' : '') + '><h3>' + t + '</h3><p>' + s + '</p><button class="g-knopf weiss">' + b + '</button></li>').join('') + '</ol></section>';
+const erste = () => { if (S.getan.weg) return ''; const dran = ERSTE.findIndex(x => !S.getan[x[0]]); return '<section class="erste"><header><h2>' + (dran < 0 ? 'Alles <b>geschafft.</b>' : 'Deine <b>ersten Schritte</b>') + '</h2><button class="g-knopf leise" id="erstweg">Ausblenden</button></header><ol>' + ERSTE.map(([k, t, s, b], i) => '<li class="' + (S.getan[k] ? 'fertig' : i === dran ? 'dran' : '') + '"' + (i === dran ? ' aria-current="step"' : '') + '><i>' + (S.getan[k] ? ICON('<path d="M4.500 12.500l5 5L19.500 7"/>') : i + 1) + '</i><h3>' + t + (S.getan[k] ? '<span class="nur-ton">, erledigt</span>' : '') + '</h3><p>' + s + '</p>' + (i === dran ? '<button class="g-knopf weiss" data-erst="' + i + '">' + b + '</button>' : S.getan[k] ? '' : '<button class="g-knopf leise" data-erst="' + i + '">' + b + '</button>') + '</li>').join('') + '</ol></section>'; };
 /* Gibt es schon etwas, stehen die offenen Schritte ganz unten */
 const ersteUnten = () => ERSTE.some(x => !S.getan[x[0]]) ? erste() : '';
-const ersteBinden = () => { const e = main.querySelector('.g-erste'); if (e) Gnista.ersteSchritte(e, {tun:i => ERSTE[i][4]()}); if ($('erstweg')) $('erstweg').onclick = () => { S.getan.weg = true; tu('getan', {k:'weg', wert:true}).catch(() => {}); zeig(); Gnista.meldung('Ausgeblendet. Unter „Einstellungen“ holst du sie mit „Kurz erklärt“ zurück.', {zurueck:() => { S.getan.weg = false; tu('getan', {k:'weg', wert:false}).catch(() => {}); zeig(); }}); }; };
+const ersteBinden = () => { klick(main, 'erst', i => ERSTE[i][4]()); if ($('erstweg')) $('erstweg').onclick = () => { S.getan.weg = true; tu('getan', {k:'weg', wert:true}).catch(() => {}); zeig(); Gnista.meldung('Ausgeblendet. Unter „Einstellungen“ holst du sie mit „Kurz erklärt“ zurück.', {zurueck:() => { S.getan.weg = false; tu('getan', {k:'weg', wert:false}).catch(() => {}); zeig(); }}); }; };
 
 /* Projekte */
 function projekte(){
   const n = S.projekte.length, fest = S.projekte.filter(p => S.staende.some(s => s.p === p.id && s.stand === 'online')), ruht = fest.filter(p => p.aus), da = fest.length - ruht.length, bau = S.staende.filter(s => s.stand === 'laeuft').sort((a, b) => !!a.wartet - !!b.wartet || a.wann - b.wann), neubau = new Set((S.umzug?.apps || []).filter(a => a.stand === 'wartet').map(a => a.id)), kaputt = S.projekte.filter(p => !neubau.has(p.id)).map(p => vom(p)[0]).filter(s => s && s.stand === 'fehler');
   const satz = bau.length ? 'Es wird <b>gebaut.</b>' : !n ? 'Noch ist <b>Platz.</b>' : da ? kaputt.length && da + ruht.length < n ? 'Fast alles <b>läuft.</b>' : 'Alles <b>läuft.</b>' : ruht.length ? 'Gerade <b>still.</b>' : 'Noch nichts <b>online.</b>', online = (da === 1 ? 'Ein Projekt ist online.' : (da || 'Keine') + ' Projekte sind online.') + (ruht.length ? ruht.length === 1 ? ' „' + esc(ruht[0].name) + '“ ist angehalten.' : ' ' + ruht.length + ' sind angehalten.' : '');
   const unter = bau.length ? '„' + esc(pr(bau[0].p).name) + '“ bekommt gerade eine neue Fassung.' + (bau.length > 1 ? bau.length === 2 ? ' Eine weitere wartet, bis sie dran ist.' : ' ' + (bau.length - 1) + ' weitere warten, bis sie dran sind.' : '') + (da ? ' Alles andere läuft weiter.' : '') : !n ? 'Bring deine erste App online. Sie läuft dann auf deinem ' + je('PC, und nur du kannst sie öffnen.', 'Server und ist nur in deinem Heimnetz zu sehen.') : kaputt.length ? online + ' Bei „' + esc(pr(kaputt[0].p).name) + '“ ging der letzte Versuch nicht' + (S.staende.some(s => s.p === kaputt[0].p && s.stand === 'online') ? ', die Fassung davor läuft weiter.' : '.') : online;
-  const heute = summe;
-  buehne({art:'gross', flach:!!n, titel:satz, unter, tun:'<button class="g-knopf glut" id="neu">App online bringen</button>' + (bau.length ? '<a class="g-knopf hell" href="#stand-' + bau[0].id + '">Zuschauen</a>' : kaputt.length ? '<a class="g-knopf hell" href="#stand-' + kaputt[0].id + '">Fehler ansehen</a>' : '')});
-  const neue = S.staende.filter(s => Date.now() - s.wann < 7*TAG && ['online','frueher'].includes(s.stand)).length;
-  const zahlen = () => { const r = S.projekte.reduce((a, p) => a + heute(p), 0); return [[zahl(r), '', r === 1 ? 'Aufruf in 24 Stunden' : 'Aufrufe in 24 Stunden'], S.speicher.ganz ? [zahl(S.speicher.frei/GB, 1), 'GB', 'Arbeitsspeicher frei'] : ['…', '', 'Arbeitsspeicher, wird gleich gemessen'], [zahl(neue), '', neue === 1 ? 'neue Fassung in sieben Tagen' : 'neue Fassungen in sieben Tagen']]; };
-  const satzVon = p => { const z = zustand(p); return z === 'leer' ? 'Noch leer' : esc(adresse(p)); }, wert = p => { const x = heute(p); return [zahl(x), x === 1 ? 'Aufruf in 24 Stunden' : 'Aufrufe in 24 Stunden']; };
-  /* Eine Marke gibt es nur, wenn etwas anders ist als gewohnt */
-  const markeVonP = p => { const z = zustand(p); return neubau.has(p.id) ? '<span class="g-marke">Wartet auf Neubau</span>' : z === 'online' && !kaputt.includes(vom(p)[0]) ? '' : z === 'aus' ? '<span class="g-marke">Angehalten</span>' : z === 'leer' ? '' : z === 'online' ? '<span class="g-marke gefahr">Letzter Versuch ging nicht</span>' : marke(z); };
-  main.innerHTML = (S.sperre ? '<p class="g-hinweis wichtig">' + esc(S.sperre) + '</p>' : '') + (umzugOffen() ? umzugTeil() : '') + (n ? '' : erste()) + (n ? plakate(satzVon, wert, markeVonP) + '<div class="g-zahlen" id="zahlen">' + zahlen().map(([b, i, t]) => '<div><b>' + b + '</b>' + (i ? '<i>' + i + '</i>' : '') + '<span>' + t + '</span></div>').join('') + '</div><div class="g-paar"><section><h2>Zuletzt <b>passiert</b></h2>' + zeitstrahl([...S.staende].sort((a, b) => b.wann - a.wann).slice(0, 4).map(s => [wannKurz(s.wann), s.p, pr(s.p).name, s.text + (s.stand === 'fehler' ? ', ging nicht' : ''), 'stand-' + s.id])) + '</section><section><h2>Wer braucht <b>wie viel?</b></h2><div id="band"></div><p class="g-leise">Arbeitsspeicher auf deinem ' + je('PC', 'Server') + '.</p></section></div>' + (hatKurve() || hatWoche() ? '<div class="g-dash">' + graphTeil('Aufrufe, letzte 24 Stunden', hatWoche() ? 'w7' : 'w12') + wannTeil(hatKurve() ? 'w5' : 'w12') + '</div>' : '') : '') + (umzugOffen() ? '' : umzugTeil()) + (n ? ersteUnten() : '');
+  const hoch = n > 1 && !bau.length && !kaputt.length && !ruht.length && new Set(S.projekte.map(summe)).size > 1 ? ' Je höher das Fenster, desto mehr war in den letzten 24 Stunden los.' : '';
+  buehne({art:'gross', titel:satz, unter:unter + hoch, schau:n ? skyline() : '', tun:'<button class="g-knopf glut" id="neu">App online bringen</button>' + (bau.length ? '<a class="g-knopf hell" href="#stand-' + bau[0].id + '">Zuschauen</a>' : kaputt.length ? '<a class="g-knopf hell" href="#stand-' + kaputt[0].id + '">Fehler ansehen</a>' : '')});
+  const neue = S.staende.filter(s => Date.now() - s.wann < 7*TAG && ['online','frueher'].includes(s.stand)).length, ram = () => [S.projekte.map(p => [p, p.ram*GB]), S.speicher.frei];
+  const werte = () => { const r = S.projekte.reduce((a, p) => a + summe(p), 0); return [[zahl(r), '', r === 1 ? 'Aufruf in 24 Stunden' : 'Aufrufe in 24 Stunden'], S.speicher.ganz ? [zahl(S.speicher.frei/GB, 1), 'GB', 'Arbeitsspeicher frei'] : ['…', '', 'Arbeitsspeicher, wird gleich gemessen'], [zahl(neue), '', neue === 1 ? 'neue Fassung in sieben Tagen' : 'neue Fassungen in sieben Tagen']]; };
+  main.innerHTML = (S.sperre ? '<p class="g-hinweis wichtig">' + esc(S.sperre) + '</p>' : '') + (umzugOffen() ? umzugTeil() : '') + (n ? '' : erste()) + (n ? zahlen(werte()) + '<div class="paar"><section><h2>Zuletzt <b>passiert</b></h2>' + verlauf([...S.staende].sort((a, b) => b.wann - a.wann).slice(0, 5).map(s => [wannKurz(s.wann), s.p, pr(s.p).name, s.text + (s.stand === 'fehler' ? ', ging nicht' : ''), 'stand-' + s.id, s])) + '</section><section><h2>Wer braucht <b>wie viel?</b></h2><div id="band"></div><p class="g-leise">Arbeitsspeicher auf deinem ' + je('PC', 'Server') + '.</p></section></div>' + (hatKurve() || hatWoche() ? '<div class="g-dash">' + graphTeil('Aufrufe, letzte 24 Stunden', hatWoche() ? 'w7' : 'w12') + wannTeil(hatKurve() ? 'w5' : 'w12') + '</div>' : '') : '') + (umzugOffen() ? '' : umzugTeil()) + (n ? ersteUnten() : '');
   umzugBinden(); ersteBinden(); $('neu').onclick = neuesProjekt; if (!n) return;
-  const flaechen = plakateBinden(wert), band = Gnista.platzband($('band'), {teile:teile(p => p.ram*GB), frei:S.speicher.frei, text:groesse}), live = dashBinden('Aufrufe');
-  main.gStand = () => { zahlen().forEach(([b, , t], i) => { const e = $('zahlen').children[i]; if (e.children[0].textContent !== b) e.children[0].textContent = b; if (e.lastChild.textContent !== t) e.lastChild.textContent = t; }); flaechen(); band.setzen(teile(p => p.ram*GB), S.speicher.frei); live(); };
+  platzLive(...ram()); const live = dashBinden('Aufrufe'); main.gStand = () => { zahlenLive(werte()); fensterLive(); platzLive(...ram()); live(); };
 }
 
 /* Nach dem Umzug auf den Server: Ist alles da, was muss neu gebaut werden, und stehen noch alte Adressen in den Daten? */
@@ -254,22 +266,22 @@ function umzugBinden(){
 
 /* Der eigene kleine Server eines Projekts: was er gerade braucht und wie viel er höchstens darf. Alles gemessen, alle zehn Sekunden neu */
 const LAST = new Map();
-const serverTeil = (dritte, b) => '<section class="' + b + '" id="lram"></section><section class="' + b + '" id="lcpu"></section><section class="g-kachel g-kennzahl ' + b + '" id="lplatz">' + dritte + '<span class="g-form"></span></section>';
+const serverTeil = (dritte, b) => '<section class="' + b + '" id="lram"></section><section class="' + b + '" id="lcpu"></section><section class="g-kachel g-kennzahl ' + b + '" id="lplatz">' + dritte + '</section>';
 const PLATZKACHEL = (titel, b, satz) => { const [n, e] = groesse(b).split(' '); return '<h2>' + titel + '</h2><p class="gross"><span>' + n + '</span> <small>' + e + '</small></p><p>' + satz + '</p>'; };
-function serverBinden(id, hol, farben){
+function serverBinden(id, hol){
   const jetzt = () => { const x = hol(pr(id)); return {ram:Math.round(x.ram/1048576), cpu:Math.min(100, Math.round(x.cpu/x.kerne)), max:x.max/1048576, kerne:x.kerne}; }, a = jetzt(), l = LAST.get(id) || LAST.set(id, {ram:[], cpu:[]}).get(id);
   const ramSatz = x => 'von höchstens ' + inMB(x.max), cpuSatz = x => (x.cpu < 60 ? 'Entspannt' : x.cpu < 85 ? 'Gut zu tun' : 'Am Anschlag') + ', höchstens ' + (x.kerne === 1 ? 'ein Kern' : x.kerne.toLocaleString('de-DE') + ' Kerne');
   const merke = x => { l.ram.push(x.ram); l.cpu.push(x.cpu); for (const k of [l.ram, l.cpu]) if (k.length > 30) k.shift(); }; if (!l.ram.length) merke(a);
-  const R = Gnista.auslastung($('lram'), {name:'Arbeitsspeicher', einheit:'MB', max:a.max || 1, werte:l.ram.concat(a.ram), farbe:REIHE, satz:ramSatz(a)}), C = Gnista.auslastung($('lcpu'), {name:'Prozessor', werte:l.cpu.concat(a.cpu), farbe:REIHE, satz:cpuSatz(a)}); form($('lplatz').querySelector('.g-form'), {farben, form:2, takt:6});
+  const R = Gnista.auslastung($('lram'), {name:'Arbeitsspeicher', einheit:'MB', max:a.max || 1, werte:l.ram.concat(a.ram), farbe:REIHE, satz:ramSatz(a)}), C = Gnista.auslastung($('lcpu'), {name:'Prozessor', werte:l.cpu.concat(a.cpu), farbe:REIHE, satz:cpuSatz(a)});
   return () => { const x = jetzt(); merke(x); R.neu(x.ram, ramSatz(x)); C.neu(x.cpu, cpuSatz(x)); };
 }
 
 /* Ein Projekt */
 function projekt(p, teil){
   const l = vom(p), jetzt = l.find(s => s.stand === 'online'), bau = l.find(s => s.stand === 'laeuft');
-  buehne({art:'form', flach:true, zurueck:zurueck('projekte', 'Alle Projekte'), titel:'<b>' + esc(p.name) + '</b>', unter:p.aus ? esc(adresse(p)) + '<br>Diese App ist angehalten und braucht keinen Arbeitsspeicher. Ihre Daten bleiben da.' : (jetzt ? adressLink(p) : esc(adresse(p))) , tun:(p.aus ? '<button class="g-knopf glut" id="schalter">App starten</button>' : '') + '<button class="g-knopf ' + (p.aus ? 'hell' : 'glut') + '" id="los"' + (bau ? ' disabled' : '') + '>Neue Fassung online stellen</button>' + (jetzt && !p.aus ? '<a class="g-knopf hell" id="seite" target="_blank" rel="noopener" href="' + WEB + esc(adresse(p)) + '/">Seite öffnen</a>' : '')}); grosseForm(p, {});
+  buehne({art:'form', schau:schaufenster(p, ansicht(p, jetzt || l[0], true), ansicht(p, jetzt || l[0])), zurueck:zurueck('projekte', 'Alle Projekte'), titel:'<b>' + esc(p.name) + '</b>', unter:p.aus ? esc(adresse(p)) + '<br>Diese App ist angehalten und braucht keinen Arbeitsspeicher. Ihre Daten bleiben da.' : (jetzt ? adressLink(p) : esc(adresse(p))) , tun:(p.aus ? '<button class="g-knopf glut" id="schalter">App starten</button>' : '') + '<button class="g-knopf ' + (p.aus ? 'hell' : 'glut') + '" id="los"' + (bau ? ' disabled' : '') + '>Neue Fassung online stellen</button>' + (jetzt && !p.aus ? '<a class="g-knopf hell" id="seite" target="_blank" rel="noopener" href="' + WEB + esc(adresse(p)) + '/">Seite öffnen</a>' : '')});
   const adr = S.adressen.filter(a => a.p === p.id), vorn = l.slice(0, 4), TEIL = {
-    '':() => '<div class="g-dash">' + kennzahl('kruf', p.aus ? 'Angehalten' : 'Aufrufe', zahl(summe(p)), '', summe(p) ? 'in den letzten 24 Stunden' : 'Noch nichts los', '<div class="g-mini"></div>', jetzt && !p.aus ? 'w3' : 'w12') + (jetzt && !p.aus ? serverTeil(PLATZKACHEL('Selbst abgelegt', p.abgelegt || 0, p.abgelegt === null ? 'Wird gleich gemessen.' : 'Weg bei der nächsten Fassung. Was bleiben soll, gehört in ' + ANDERER + '.'), 'w3') : '')
+    '':() => '<div class="g-dash">' + kennzahl('kruf', 'Aufrufe', zahl(summe(p)), '', summe(p) ? 'in den letzten 24 Stunden' : 'Noch nichts los', '<div class="g-mini"></div>', jetzt && !p.aus ? 'w3' : 'w12') + (jetzt && !p.aus ? serverTeil(PLATZKACHEL('Selbst abgelegt', p.abgelegt || 0, p.abgelegt === null ? 'Wird gleich gemessen.' : 'Weg bei der nächsten Fassung. Was bleiben soll, gehört in ' + ANDERER + '.'), 'w3') : '')
       + '<section class="g-kachel w7"><h2>Letzte Fassungen</h2>' + (vorn.length ? fassungen(vorn) : '<p class="g-leise">Noch keine.</p>') + (l.length > 4 ? '<a class="g-knopf leise" style="align-self:start;margin-top:12px" href="#' + seite(p.id, 'fassungen') + '">Alle ' + l.length + ' ansehen</a>' : '') + '</section>'
       + '<section class="g-karte w5"><h2>Gehört dazu</h2><div class="g-zeile"><span style="overflow-wrap:anywhere">' + (adr.length > 1 ? 'Adressen' : 'Adresse') + '<small>' + adr.map(a => esc(a.name + S.hinten)).join('<br>') + '</small></span><a class="g-knopf leise" href="#adressen">Ändern</a></div><div class="g-zeile"><span>Meldungen<small>Was die App gerade tut. Klemmt etwas, schau hier zuerst.</small></span><button class="g-knopf leise" id="meld">Ansehen</button></div><div class="g-zeile"><span>' + (p.db ? 'Verbunden mit ' + ANDERER + '<small>Datenbank „' + esc(p.name) + '“</small>' : 'Speichert noch nichts<small>Soll sich deine App etwas merken? ' + ANDERER + ' legt eine Datenbank an und verbindet sie.</small>') + '</span><div class="g-reihe">' + (p.db ? hin('valv', ANDERER + ' öffnen') + '<button class="g-knopf leise" id="knoten">Trennen</button>' : '<button class="g-knopf leise" id="knoten">Mit ' + ANDERER + ' verbinden</button>') + '</div></div></section></div>',
     fassungen:() => '<div class="kopf-reihe"><p class="g-leise">Jede Änderung ist eine neue Fassung. Ging etwas schief, tipp auf eine ältere und hol sie zurück.</p>' + alteKnopf([p]) + '</div>' + fassungen(l) + (p.geloescht ? '<p class="g-leise geloescht">' + (p.geloescht === 1 ? 'Eine Fassung ist gelöscht' : p.geloescht + ' Fassungen sind gelöscht') + ' und noch einen Tag lang da. <button class="textknopf" id="altewieder">Zurückholen</button></p>' : ''),
@@ -278,9 +290,9 @@ function projekt(p, teil){
     + (p.app ? wertzeile('Arbeitsspeicher', 'So viel darf die App höchstens nehmen.' + (p.ram && !p.aus ? ' Gerade braucht sie ' + groesse(p.ram*GB) + '.' : '') + ' Gib ihr nur mehr, wenn sie von selbst neu startet.', inMB(p.mb), pillen(S.stufen.map(n => [String(n), inMB(n)]), String(p.mb), 'mb')) : '')
     + (AM_SERVER ? '<div class="g-zeile"><span>Geräte im Heimnetz<small>' + (S.sperre ? esc(S.sperre) : p.heim.length ? 'Diese App darf zu: ' + esc(p.heim.join(', ')) : 'Diese App kommt an keins heran, auch nicht an Router oder NAS.') + '</small></span><div class="g-reihe">' + p.heim.map(h => '<button class="g-knopf leise" data-heimweg="' + esc(h) + '">' + esc(h) + ' wieder sperren</button>').join('') + '<button class="g-knopf leise" id="heimneu">Eins erlauben</button></div></div>' : '')
     + '<div class="g-zeile"><span>Von selbst veröffentlichen<small>Sobald im Code etwas Neues liegt. Dafür braucht ' + OLE + ' GitHub.</small></span>' + SPAETER + '</div><div class="g-zeile"><span>Projekt löschen<small>Alle Fassungen verschwinden. Die Datenbank bleibt in ' + ANDERER + '.</small></span><button class="g-knopf" id="weg">Zum Löschen halten</button></div></section><section class="g-karte w5"><h2>Geheimnisse</h2><p class="g-leise">Passwörter und Schlüssel, die deine App braucht, die aber niemand sehen soll.</p>' + p.vars.map(([k, fest], i) => '<div class="g-zeile"><span style="overflow-wrap:anywhere">' + esc(k) + (fest ? '<small>Kommt von ' + ANDERER + '</small>' : '') + '<small data-wert>••••••••</small></span><div class="g-reihe"><button class="g-knopf leise" data-var="' + i + '">Zeigen</button>' + (fest ? '' : '<button class="g-knopf leise" data-varweg="' + i + '">Entfernen</button>') + '</div></div>').join('') + (p.vars.length ? '' : '<div class="g-zeile">Noch keine da.</div>') + '<button class="g-knopf leise" id="varneu" style="margin:10px 0 12px">Dazulegen</button></section></div>'};
-  main.innerHTML = reiterTeil(teil) + TEIL[teil](); reiterBinden(p, teil); kleineFormen(main);
+  main.innerHTML = reiterTeil(teil) + TEIL[teil](); reiterBinden(p, teil);
   if ($('meld')) $('meld').onclick = () => { S.logs.p = p.id; location.hash = 'logs'; };
-  if (!teil){ miniVon(p); const live = $('lram') ? serverBinden(p.id, x => ({ram:x.ram*GB, cpu:x.cpu, kerne:x.kerne, max:x.darf*1048576}), 'glutwelt') : () => {}; main.gStand = () => { const x = pr(p.id), n = summe(x); if ($('kruf').querySelector('.gross span').textContent !== zahl(n)) miniVon(x); setzKenn('kruf', zahl(n), n ? 'in den letzten 24 Stunden' : 'Noch nichts los'); live(); }; }
+  if (!teil){ miniVon(p); const live = $('lram') ? serverBinden(p.id, x => ({ram:x.ram*GB, cpu:x.cpu, kerne:x.kerne, max:x.darf*1048576})) : () => {}; main.gStand = () => { const x = pr(p.id), n = summe(x); if ($('kruf').querySelector('.gross span').textContent !== zahl(n)) miniVon(x); setzKenn('kruf', zahl(n), n ? 'in den letzten 24 Stunden' : 'Noch nichts los'); live(); }; }
   const schalte = k => mach(k, async () => { const aus = !p.aus; if (aus) await tu('app-aus', {id:p.id, aus}); else await vorhang({titel:'Wird <b>gestartet.</b>', text:'„' + p.name + '“ ist gleich wieder da.', schritte:['Einschalten','Antwort abwarten'], fertig:'Ist <b>wieder da.</b>'}, () => tu('app-aus', {id:p.id, aus})); zeig(true); if (aus) Gnista.meldung('„' + p.name + '“ ist angehalten.', {zurueck:() => mach(null, async () => { await tu('app-aus', {id:p.id, aus:false}); zeig(true); })}); });
   for (const k of ['schalter', 'schalter2']) if ($(k)) $(k).onclick = () => schalte($(k));
   klick(main, 'mb', (n, k) => mach(k, async () => { await tu('app-speicher', {id:p.id, mb:Number(n)}); zeig(true); Gnista.meldung('Die App darf jetzt höchstens ' + inMB(Number(n)) + ' nehmen.'); }));
@@ -292,17 +304,16 @@ function projekt(p, teil){
   if ($('varneu')) $('varneu').onclick = () => fenster('Was kommt <b>dazu?</b>', [['name','Name','','text'],['wert','Wert','','text']], 'Dazulegen', async w => { if (!w.name) return 'Der Name fehlt noch.'; await tu('app-geheimnis', {id:p.id, ...w}); zeig(true); });
   if ($('weg')) Gnista.halten($('weg'), () => mach($('weg'), async () => { await tu('app-weg', {id:p.id}); if (S.logs.p === p.id) S.logs.p = ''; location.hash = 'projekte'; Gnista.meldung('„' + p.name + '“ ist gelöscht.', {ms:12000, zurueck:() => mach(null, async () => { await tu('app-wieder', {id:p.id}); zeig(); })}); }));
 }
-const grosseForm = (p, o) => form($('gross'), Object.assign({anzahl:6, voll:6, form:p.form, farben:WELT, takt:4.5}, o));
 
-/* Vorhang: Eine große Form wächst, während etwas passiert, mindestens ein paar Sekunden. Geht es schief, ist er sofort weg */
+/* Vorhang: Das Licht steigt, während etwas passiert, mindestens ein paar Sekunden. Geht es schief, ist er sofort weg */
 async function vorhang(o, tun){
-  const v = document.createElement('div'); v.id = 'vorhang'; v.setAttribute('popover', 'manual'); v.setAttribute('role', 'status'); v.innerHTML = '<div class="g-form"></div><div><h2>' + o.titel + '</h2><p>' + esc(o.text) + '</p><ol class="stufen"></ol><button type="button" class="g-knopf hell">Überspringen</button></div>'; (dialog.open ? dialog : document.body).append(v); v.showPopover();
-  const f = v.firstChild, g = Gnista.form(f, {anzahl:6, voll:0, form:FORM, farben:WELT, takt:2.2, wandel:true}), knopf = v.querySelector('button'), N = o.schritte.length, takt = ruhig.matches ? 60 : 2500, warte = ms => new Promise(r => setTimeout(r, ms)); knopf.style.visibility = 'hidden'; let da = false, eile = false, x = 0, z = Date.now(), alt = -1, lagen = -1, uhr = 0;
+  const v = document.createElement('div'); v.id = 'vorhang'; v.setAttribute('popover', 'manual'); v.setAttribute('role', 'status'); v.innerHTML = '<i class="licht"></i><div><h2>' + o.titel + '</h2><p>' + esc(o.text) + '</p><ol class="stufen"></ol><button type="button" class="g-knopf glas">Überspringen</button></div>'; (dialog.open ? dialog : document.body).append(v); v.showPopover();
+  const knopf = v.querySelector('button'), N = o.schritte.length, takt = ruhig.matches ? 60 : 2500, warte = ms => new Promise(r => setTimeout(r, ms)); knopf.style.visibility = 'hidden'; let da = false, eile = false, x = 0, z = Date.now(), alt = -1, uhr = 0;
   /* Dauert es länger, steht da, was gerade passiert und seit wann */
   const seit0 = Date.now(), wort = v.querySelector('p'), melde = setInterval(async () => { if (da) return void (wort.textContent = o.text); let t = ''; try { t = (await (await fetch('/api/lage')).json()).text || ''; } catch {} const s = Math.round((Date.now() - seit0)/1000); if (da || s < N*takt/1000) return; wort.textContent = (t || 'Das dauert gerade länger als sonst.') + ' Läuft seit ' + (s < 90 ? s + ' Sekunden.' : Math.round(s/60) + ' Minuten.'); }, 1000);
-  const weg = () => { clearInterval(uhr); clearInterval(melde); if (f.gForm) f.gForm.weg(); v.remove(); };
-  const gezeigt = new Promise(gut => { knopf.onclick = () => { eile = true; gut(); }; const mal = () => { const jetzt = Date.now(); x = Math.min(da ? N : N - .02, x + (jetzt - z)/takt); z = jetzt; const k = Math.floor(x), n = Math.min(6, Math.floor(x/N*6 + .01)); if (n !== lagen) g.voll(lagen = n); if (k !== alt){ alt = k; v.querySelector('ol').innerHTML = o.schritte.map((t, i) => '<li class="' + (i < k ? 'fertig' : i === k ? 'jetzt' : '') + '">' + t + '</li>').join(''); } if (x >= N) gut(); }; mal(); uhr = setInterval(mal, 120); });
-  try { const r = await tun(); da = true; wort.textContent = o.text; knopf.style.visibility = ''; await gezeigt; clearInterval(uhr); if (!eile){ g.voll(6); knopf.style.visibility = 'hidden'; v.querySelector('h2').innerHTML = o.fertig; Gnista.geschafft(f, {weit:90}); await warte(ruhig.matches ? 700 : 1900); } if (!ruhig.matches) await v.animate([{opacity:1}, {opacity:0}], {duration:260, easing:'ease-out', fill:'forwards'}).finished; weg(); return r; } catch (e){ weg(); throw e; }
+  const weg = () => { clearInterval(uhr); clearInterval(melde); v.remove(); };
+  const gezeigt = new Promise(gut => { knopf.onclick = () => { eile = true; gut(); }; const mal = () => { const jetzt = Date.now(); x = Math.min(da ? N : N - .02, x + (jetzt - z)/takt); z = jetzt; const k = Math.floor(x); v.style.setProperty('--p', (x/N).toFixed(3)); if (k !== alt){ alt = k; v.querySelector('ol').innerHTML = o.schritte.map((t, i) => '<li class="' + (i < k ? 'fertig' : i === k ? 'jetzt' : '') + '">' + t + '</li>').join(''); } if (x >= N) gut(); }; mal(); uhr = setInterval(mal, 120); });
+  try { const r = await tun(); da = true; wort.textContent = o.text; knopf.style.visibility = ''; await gezeigt; clearInterval(uhr); if (!eile){ v.style.setProperty('--p', 1); knopf.style.visibility = 'hidden'; v.querySelector('h2').innerHTML = o.fertig; Gnista.geschafft(v.querySelector('h2'), {weit:90}); await warte(ruhig.matches ? 700 : 1900); } if (!ruhig.matches) await v.animate([{opacity:1}, {opacity:0}], {duration:260, easing:'ease-out', fill:'forwards'}).finished; weg(); return r; } catch (e){ weg(); throw e; }
 }
 
 /* Fenster mit Feldern: [name, Beschriftung, Wert, Art]. tun darf warten. Geht etwas nicht, steht es im Fenster */
@@ -425,11 +436,13 @@ function datenbanken(){
   const n = S.projekte.length, letzte = Math.max(0, ...S.projekte.map(p => p.sicher[0] || 0)), offen = S.projekte.filter(p => !p.sicher.length), alt = S.projekte.filter(p => p.sicher.length && Date.now() - p.sicher[0] > 2*TAG);
   const titel = !S.bereit.da ? 'Gleich <b>geht’s los.</b>' : !n ? 'Noch ist <b>Platz.</b>' : offen.length ? 'Noch nicht <b>gesichert.</b>' : alt.length ? 'Zeit zum <b>Sichern.</b>' : 'Alles <b>gesichert.</b>';
   const unter = !S.bereit.da ? S.bereit.text : !n ? 'Leg deine erste Datenbank an. Sie liegt auf deinem ' + je('PC', 'Server') + ', und nur du kommst heran.' : offen.length ? (offen.length === 1 ? 'Von „' + esc(offen[0].name) + '“ gibt' : 'Von ' + zahl(offen.length) + ' Datenbanken gibt') + ' es noch keine Kopie. Ein Klick auf „Jetzt sichern“ reicht.' : (n === 1 ? 'Eine Datenbank läuft.' : n + ' Datenbanken laufen.') + (letzte ? ' Letzte Sicherung: ' + seit(letzte).replace(/\.$/, '') + '.' : '');
-  buehne({art:'gross', flach:!!n, titel, unter, tun:'<button class="g-knopf glut" id="neu"' + (S.bereit.da ? '' : ' disabled') + '>Neue Datenbank</button>' + (n ? '<button class="g-knopf hell" id="sichern">Jetzt sichern</button>' : '')});
-  const wert = p => { const x = zeilen(p); return [zahl(x), x === 1 ? 'Eintrag' : 'Einträge']; }, satzVon = p => (p.tabellen.length ? stueck(p.tabellen.length, 'Tabelle', 'Tabellen') : 'Noch keine Tabelle') + (p.leute ? ', ' + stueck(p.leute, 'Person', 'Leute') : '');
+  buehne({art:'gross', titel, unter, schau:n ? gewoelbe() : '', tun:'<button class="g-knopf glut" id="neu"' + (S.bereit.da ? '' : ' disabled') + '>Neue Datenbank</button>' + (n ? '<button class="g-knopf hell" id="sichern">Jetzt sichern</button>' : '')});
+  /* Alles gemessen: was drin ist, wer sich anmelden kann und wie viel Platz belegt ist */
+  const belegt = () => [S.projekte.map(p => [p, p.bytes]), S.projekte.reduce((a, p) => a + Math.max(0, p.server.platte - p.bytes), 0)];
+  const werte = () => { const z = S.projekte.reduce((a, p) => a + zeilen(p), 0), l = S.projekte.reduce((a, p) => a + p.leute, 0), [b, e] = groesse(S.projekte.reduce((a, p) => a + p.bytes, 0)).split(' '); return [[zahl(z), '', z === 1 ? 'Eintrag in allen Tabellen' : 'Einträge in allen Tabellen'], [zahl(l), '', l === 1 ? 'Person kann sich anmelden' : 'Leute können sich anmelden'], [b, e, 'sind belegt']]; };
   const achtung = S.nas?.an && S.nas.grund ? 'Die zweite Kopie auf dem NAS klappt gerade nicht.' : S.fremd.length ? 'Im Ordner „Sicherungen“ liegt etwas, das zu keiner Datenbank hier gehört.' : '';
-  main.innerHTML = (achtung ? '<p class="g-hinweis wichtig" style="margin-bottom:14px">' + achtung + ' <a href="#sicherungen" style="color:inherit">Ansehen</a></p>' : '') + (n ? plakate(satzVon, wert, p => p.server.voll ? '<span class="g-marke gefahr">Voll</span>' : !p.sicher.length ? '<span class="g-marke">Noch nicht gesichert</span>' : '') + ersteUnten() : erste());
-  if (n){ const flaechen = plakateBinden(wert); main.gStand = flaechen; }
+  main.innerHTML = (achtung ? '<p class="g-hinweis wichtig" style="margin-bottom:14px">' + achtung + ' <a href="#sicherungen" style="color:inherit">Ansehen</a></p>' : '') + (n ? zahlen(werte()) + '<div class="paar"><section><h2>Zuletzt <b>passiert</b></h2>' + verlauf(S.passiert.slice(0, 5).map(([w, p, t, s]) => [wannKurz(w), p, t, s])) + '</section><section><h2>Wer braucht <b>wie viel?</b></h2><div id="band"></div><p class="g-leise">So viel Platz ist für deine ' + (n === 1 ? 'Datenbank' : 'Datenbanken') + ' eingeplant.</p></section></div>' + ersteUnten() : erste());
+  if (n){ platzLive(...belegt()); main.gStand = () => { zahlenLive(werte()); platzLive(...belegt()); $('schau').querySelectorAll('.fach').forEach(e => { const p = pr(e.dataset.id), k = e.querySelector('small'); if (p && k.textContent !== fachWort(p)) k.textContent = fachWort(p); }); }; }
   ersteBinden();
   $('neu').onclick = neueDatenbank; if (n) $('sichern').onclick = () => mach($('sichern'), () => sichern());
 }
@@ -464,10 +477,20 @@ function sicherungen(){
 function neueDatenbank(){ fenster('Was willst du <b>ablegen?</b>', [['name','Name','','text'],['verbinden','Gleich mit ' + ANDERER + ' verbinden',true,'janein']], 'Anlegen', async w => { const id = kurz(w.name); if (!id) return 'Ein Name fehlt noch.'; if (pr(id)) return 'Den Namen gibt es schon. Nimm einen anderen.'; const r = await vorhang({titel:'Wird <b>angelegt.</b>', text:'„' + w.name.trim() + '“ ist gleich fertig.', schritte:['Eigener kleiner Server','Tabellen','Logins und Dateien'], fertig:'Ist <b>da.</b>'}, () => tu('db-neu', w)); waehl(r.id); location.hash = 'd-' + r.id; }); }
 
 /* Valv: eine Datenbank */
+/* Davor liegen die neuesten Einträge der ersten Tabelle als Zettel. Spalten, die nach Passwort oder Schlüssel klingen, bleiben weg */
+const ZETTEL = new Map(), GEHEIM = /pass|pwd|kennwort|schl(ü|ue)ssel|token|secret|geheim|hash|api.?key|(^|_)(key|pin|code|salt)$/i;
+const offenesFach = p => '<div class="offenfach" id="gross"><div class="fach">' + fach(p) + '</div><ol class="zettel" id="zettel" aria-hidden="true">' + (ZETTEL.get(p.id)?.html || '') + '</ol></div>';
+async function zettelHolen(p){
+  const t = p.tabellen[0], marke = t ? t.name + ' ' + t.zeilen : ''; if (ZETTEL.get(p.id)?.marke === marke) return; let html = '';
+  if (t?.zeilen) try { const r = await tu('tab-zeilen', {id:p.id, tabelle:t.name, suche:'', ab:0}), Z = r.zeilen.slice(0, 3);
+    const da = r.spalten.map((s, i) => ({...s, i})).filter(s => !GEHEIM.test(s.name) && s.art !== 'janein' && (s.i || r.spalten.length === 1) && !Z.some(z => z[s.i] && typeof z[s.i] === 'object')), kopf = da.find(s => s.art === 'text') || da[0];
+    if (kopf) html = Z.map((z, i) => '<li style="--i:' + i + '"><b>' + (wertHtml(z[kopf.i], kopf.art) || 'Ohne Namen') + '</b>' + da.filter(s => s !== kopf).slice(0, 2).map(s => wertHtml(z[s.i], s.art)).filter(Boolean).join(', ') + '</li>').join(''); } catch { return; }
+  ZETTEL.set(p.id, {marke, html}); if ($('zettel') && ort.split('/')[0] === 'd-' + p.id){ $('zettel').innerHTML = html; szene = ''; }
+}
 function eineDatenbank(p, teil){
   const I = INHALT[teil || 'tabellen']; if (S.db.p !== p.id) waehl(p.id);
   const v = p.db ? p.app ? ['Verbunden mit ' + ANDERER, 'Deine App kennt Adresse und Schlüssel schon. Hier musst du nichts tun.', 'Trennen'] : ['Wartet auf ' + ANDERER, 'Bring dort eine App mit dem Namen „' + esc(p.name) + '“ online, dann verbinden sich beide von selbst.', 'Nicht mehr warten'] : ['Noch nicht verbunden', 'Verbinde sie, dann bekommt deine App in ' + ANDERER + ' Adresse und Schlüssel von selbst.', 'Verbinden'];
-  buehne({art:'form', flach:true, zurueck:zurueck('datenbanken', 'Alle Datenbanken'), titel:'<b>' + esc(p.name) + '</b>', unter:I ? I[0] : 'Sicherungen, Verbindung und Grenzen. Im Alltag brauchst du das nicht.', tun:I ? '<button class="g-knopf glut" id="erst">' + I[1] + '</button>' : ''}); grosseForm(p, {});
+  buehne({art:'form', schau:offenesFach(p), zurueck:zurueck('datenbanken', 'Alle Datenbanken'), titel:'<b>' + esc(p.name) + '</b>', unter:I ? I[0] : 'Sicherungen, Verbindung und Grenzen. Im Alltag brauchst du das nicht.', tun:I ? '<button class="g-knopf glut" id="erst">' + I[1] + '</button>' : ''}); zettelHolen(p);
   const voll = p.server.voll ? '<p class="g-hinweis wichtig" style="margin:0 0 14px">Der Platz ist voll. Lesen, Löschen und Anmelden gehen weiter, Neues wird abgelehnt. Lösch etwas oder gib ihr unter „Einstellungen“ mehr Platz.</p>' : '';
   if (I){ main.innerHTML = reiterTeil(teil) + voll + '<div id="feld"></div>'; reiterBinden(p, teil); $('erst').onclick = I[2]; return I[3](p, $('feld')); }
   const platz = () => groesse(pr(p.id).bytes) + ' sind belegt.';
@@ -485,13 +508,13 @@ function eineDatenbank(p, teil){
 /* Ole: Adressen */
 function adressen(){
   buehne({titel:'Wo ist es <b>zu finden?</b>', unter:'Die Adresse tippt man im Browser ein, um deine App zu öffnen. ' + je('Im Moment gehen alle nur auf diesem PC.', 'Alle gehen nur in deinem Heimnetz.'), tun:'<button class="g-knopf glut" id="neu">Adresse dazulegen</button>'});
-  main.innerHTML = '<section class="g-karte">' + S.adressen.map((a, i) => '<div class="g-zeile adresse"><span class="g-form" data-p="' + a.p + '"></span><span><a class="ziel" target="_blank" rel="noopener" href="' + WEB + esc(a.name + S.hinten) + '/">' + esc(a.name + S.hinten) + '</a><small>' + esc(pr(a.p).name) + '</small></span><span class="g-marke gut">' + je('Nur auf diesem PC', 'Nur im Heimnetz') + '</span>' + (a.fest ? '<span class="g-leise">Gehört dazu</span>' : '<button class="g-knopf leise" data-a="' + i + '">Entfernen</button>') + '</div>').join('') + (S.adressen.length ? '' : '<div class="g-zeile">Noch keine Adresse.</div>') + '</section><p class="g-hinweis" style="margin-top:14px">' + je('Eigene Adressen im Internet kommen später, wenn dein Server da ist.', 'Adressen im Internet gibt es hier absichtlich nicht.') + '</p>';
-  kleineFormen(main); $('neu').onclick = () => S.projekte.length ? neueAdresse() : neuesProjekt();
+  main.innerHTML = '<section class="g-karte">' + S.adressen.map((a, i) => '<div class="g-zeile adresse">' + mini(pr(a.p)) + '<span><a class="ziel" target="_blank" rel="noopener" href="' + WEB + esc(a.name + S.hinten) + '/">' + esc(a.name + S.hinten) + '</a><small>' + esc(pr(a.p).name) + '</small></span><span class="g-marke gut">' + je('Nur auf diesem PC', 'Nur im Heimnetz') + '</span>' + (a.fest ? '<span class="g-leise">Gehört dazu</span>' : '<button class="g-knopf leise" data-a="' + i + '">Entfernen</button>') + '</div>').join('') + (S.adressen.length ? '' : '<div class="g-zeile">Noch keine Adresse.</div>') + '</section><p class="g-hinweis" style="margin-top:14px">' + je('Eigene Adressen im Internet kommen später, wenn dein Server da ist.', 'Adressen im Internet gibt es hier absichtlich nicht.') + '</p>';
+  $('neu').onclick = () => S.projekte.length ? neueAdresse() : neuesProjekt();
   klick(main, 'a', (i, k) => mach(k, async () => { const a = S.adressen[i]; await tu('adresse-weg', {name:a.name}); zeig(true); Gnista.meldung(a.name + ' ist weg.', {zurueck:() => mach(null, async () => { await tu('adresse-neu', {name:a.name, id:a.p}); zeig(true); })}); }));
 }
 function neueAdresse(){ fenster('Welche <b>Adresse?</b>', [['name','Adresse, zum Beispiel fahrrad' + ENDE,'','text']], 'Dazulegen', async w => { if (!w.name.trim()) return 'Die Adresse fehlt noch.'; const r = await tu('adresse-neu', {name:w.name, id:$('ziel').value}); zeig(true); Gnista.meldung(r.name + ' führt jetzt zu deiner App.'); });
   const l = document.createElement('label'); l.innerHTML = 'Führt zu<select id="ziel">' + [...S.projekte].reverse().map(p => '<option value="' + p.id + '">' + esc(p.name) + '</option>').join('') + '</select>'; dialog.querySelector('.fehler').before(l); }
-const leer = (wo, t, s, k, tun) => { wo.innerHTML = '<div class="g-leer g-kachel" style="padding:44px 24px"><canvas></canvas><h2>' + t + '</h2><p>' + s + '</p><button class="g-knopf">' + k + '</button></div>'; Gnista.schichten(wo.querySelector('canvas'), {farben:WELT, form:FORM, tempo:.4}); wo.querySelector('button').onclick = tun; };
+const leer = (wo, t, s, k, tun) => { wo.innerHTML = '<div class="g-leer g-kachel" style="padding:44px 24px"><i class="lichtfleck" aria-hidden="true"></i><h2>' + t + '</h2><p>' + s + '</p><button class="g-knopf">' + k + '</button></div>'; wo.querySelector('button').onclick = tun; };
 function tabellen(p, wo){
   const T = p.tabellen, D = S.db; if (!T.length) return leer(wo, 'Noch <b>keine Tabellen.</b>', 'Leg eine an, zum Beispiel für Termine oder Bestellungen.', 'Tabelle anlegen', neueTabelle);
   if (!T.some(t => t.name === D.tabelle)) D.tabelle = T[0].name; const hier = D.tabelle, id = p.id; let t = null, ab = 0, nr = 0;
@@ -546,13 +569,19 @@ const schritt = s => s.stand === 'laeuft' ? SCHRITTE.findIndex(x => (s.prozent |
 function standSeite(s){
   const p = pr(s.p), id = s.id, los = s.stand === 'laeuft' || schautNoch(s), kaputt = s.stand === 'fehler', titel = los ? 'Wird <b>gebaut.</b>' : kaputt ? 'Ging <b>nicht.</b>' : s.stand === 'online' ? p.aus ? 'Ist <b>angehalten.</b>' : 'Ist <b>online.</b>' : 'War mal <b>online.</b>', davor = S.staende.some(x => x.p === s.p && x.stand === 'online');
   const unter = kaputt ? esc(s.grund || 'Etwas ist schiefgegangen.') + (davor ? ' Die Fassung davor läuft weiter.' : '') : los ? '' : s.stand === 'online' ? p.aus ? 'Die App ist angehalten. Auf der Seite von „' + esc(p.name) + '“ kannst du sie wieder starten.' : 'Das ist die Fassung, die man unter ' + adressLink(p) + ' sieht. In ' + sekunden(s.dauer) + ' gebaut.' : 'Diese Fassung liegt noch bereit und ist gleich wieder da.', raus = '<button class="g-knopf hell" id="fweg">Zum Löschen halten</button>', neu = '<button class="g-knopf glut" id="neuf">Neue Fassung online stellen</button><button class="g-knopf hell" id="nochmal">Nochmal versuchen</button>' + raus;
-  let bau = null; if (los) buehne({art:'bau', zurueck:zurueck('p-' + p.id, p.name), bau:K => { bau = Gnista.baustelle(K, {form:p.form, schritte:SCHRITTE.map(([name, bis]) => ({name, bis})), knopf:['Anhalten', () => stopp()]}); }}); else buehne({art:'form', flach:true, zurueck:zurueck('p-' + p.id, p.name), titel, unter, tun:kaputt ? neu : s.stand === 'frueher' ? '<button class="g-knopf glut" id="holen">Zurückholen</button>' + raus : '<button class="g-knopf glut" id="neuf">Neue Fassung online stellen</button>' + (p.aus ? '' : '<a class="g-knopf hell" id="seite" target="_blank" rel="noopener" href="' + WEB + esc(adresse(p)) + '/">Seite öffnen</a>')});
+  /* Zwei fertige Fassungen mit Bild lassen sich mit dem Schieber vergleichen. Beim Bauen wächst die letzte bekannte Ansicht aus dem Licht, die neue kennt noch keiner */
+  const vorige = vom(p).filter(x => x.nummer < s.nummer && ['online','frueher'].includes(x.stand))[0], bildS = s.foto ? s : los || kaputt ? vorige?.foto ? vorige : s : s, W = ansicht(p, bildS, true);
+  const schau = schaufenster(los || kaputt ? {...p, aus:false} : p, los || kaputt ? '<div class="bau' + (kaputt ? ' kaputt' : '') + '"><div class="ahnung">' + W + '</div><div class="wachs">' + W + '</div><u></u></div>' : s.foto && vorige?.foto ? '<div class="vergleich">' + ansicht(p, vorige, true) + '<div class="neu">' + ansicht(p, s, true) + '</div><u></u><em>Vorher</em><em>Diese</em><input type="range" min="0" max="100" value="50" id="schieber" aria-label="Vorher und diese Fassung vergleichen"></div>' : W);
+  if (los) buehne({art:'form', bau:true, schau, zurueck:zurueck('p-' + p.id, p.name), titel:'<span id="prozent" class="prozent">0</span><small>%</small>', unter:'', mehr:'<ol class="stufen" id="stufen"></ol>', tun:'<button class="g-knopf glas" id="stopp">Anhalten</button>'});
+  else buehne({art:'form', schau, zurueck:zurueck('p-' + p.id, p.name), titel, unter, tun:kaputt ? neu : s.stand === 'frueher' ? '<button class="g-knopf glut" id="holen">Zurückholen</button>' + raus : '<button class="g-knopf glut" id="neuf">Neue Fassung online stellen</button>' + (p.aus ? '' : '<a class="g-knopf hell" id="seite" target="_blank" rel="noopener" href="' + WEB + esc(adresse(p)) + '/">Seite öffnen</a>')});
   main.innerHTML = '<div class="g-dash"><section class="g-kachel w5"><h2>Was drin ist</h2><p class="gross-satz" style="overflow-wrap:anywhere">' + esc(s.text) + '</p><p class="g-leise">' + esc(p.name) + ', ' + seit(s.wann) + '</p>' + (s.stand === 'online' ? '<p class="g-leise">Löschen geht erst, wenn eine andere Fassung online ist.</p>' + (los ? '' : '<p class="g-leise">Hakt etwas? <button class="textknopf" id="nochmal">Dieselbe Fassung nochmal bauen</button></p>') : '') + '</section><section class="g-kachel w7"><h2>Mitschrift</h2><ol class="protokoll" id="protokoll"></ol></section></div>';
-  if (!los) grosseForm(p, {anzahl:kaputt ? 4 : 6, voll:kaputt ? 1 : 6, takt:kaputt ? 0 : 4.5}); let zl = '', uhr = 0, voll = false; const knopf = bau && $('kulisse').querySelector('.satz .g-knopf'), sagKnopf = t => { if (knopf.textContent !== t) knopf.textContent = t; };
+  if (kaputt) $('gross').style.setProperty('--p', '41%'); schieberBinden();
+  let zl = '', uhr = 0, voll = false, stufe = -1; const knopf = los && $('stopp'), sagKnopf = t => { if (knopf.textContent !== t) knopf.textContent = t; }; if (knopf) knopf.onclick = () => stopp();
+  const baut = (pz, k, satz) => { $('prozent').textContent = Math.floor(pz); $('gross').style.setProperty('--p', pz.toFixed(1) + '%'); if ($('unter').textContent !== satz) $('unter').textContent = satz; if (k !== stufe){ stufe = k; $('stufen').innerHTML = SCHRITTE.map((x, i) => '<li class="' + (i < k ? 'fertig' : i === k ? 'jetzt' : '') + '"' + (i === k ? ' aria-current="step"' : '') + '>' + x[0] + '</li>').join(''); } };
   const mal = () => { const s = st(id); if (!s) return; if (los && (s.stand === 'laeuft' || schautNoch(s))){
       const fertig = s.stand === 'online', x = weiter(s), k = Math.min(3, Math.floor(x)), ab = k ? SCHRITTE[k - 1][1] : 0;
       const satz = fertig ? 'Fertig gebaut in ' + sekunden(s.dauer) + (x < 4 ? '. Schau in Ruhe zu.' : '. Alles ist online.') : s.wartet ? s.wartet.speicher ? 'Wartet, bis genug Arbeitsspeicher frei ist. Dann geht es von selbst los.' : !s.wartet.davor ? 'Geht gleich los.' : s.wartet.davor === 1 ? 'Wartet, eine andere Fassung wird gerade noch gebaut. Danach geht es von selbst los.' : 'Wartet, ' + s.wartet.davor + ' andere sind vorher dran. Danach geht es von selbst los.' : p.name + ' wird gebaut, seit ' + sekunden(Math.max(1, Math.round((Date.now() - (s.los || s.wann))/1000)));
-      bau.stand(x >= 4 ? 100 : ab + (x - k)*(SCHRITTE[k][1] - ab), satz); if (fertig && !voll) sagKnopf('Überspringen'); if (x >= 4 && !voll){ voll = true; sagKnopf('Weiter'); Gnista.geschafft(bau.ding(), {weit:70}); } }
+      baut(x >= 4 ? 100 : ab + (x - k)*(SCHRITTE[k][1] - ab), x >= 4 ? 4 : k, satz); if (fertig && !voll) sagKnopf('Überspringen'); if (x >= 4 && !voll){ voll = true; sagKnopf('Weiter'); Gnista.geschafft($('gross').firstElementChild, {weit:70}); } }
     const Z = s.zeilen.map(x => '<li class="' + (x[2] || '') + '"><span>' + zahl(x[0], 0) + ' s</span><span>' + esc(x[1]) + '</span></li>').join('') || '<li><span></span><span>Geht gleich los.</span></li>'; if (Z !== zl) $('protokoll').innerHTML = zl = Z; };
   mal(); main.gStand = mal;
   /* Erst wenn die Schau vorbei ist, kommt die fertige Seite */
@@ -563,6 +592,12 @@ function standSeite(s){
   if ($('nochmal')) $('nochmal').onclick = () => mach($('nochmal'), async () => { zuschauen((await tu('app-nochmal', {id})).fassung); });
   function stopp(){ return st(id)?.stand === 'online' ? ende() : mach(knopf, async () => { await tu('app-anhalten', {id}); location.hash = 'p-' + p.id; Gnista.meldung('Angehalten. Online hat sich nichts geändert.'); }); }
   if ($('holen')) $('holen').onclick = () => mach($('holen'), async () => { const vorher = S.staende.find(x => x.p === p.id && x.stand === 'online'), r = await vorhang({titel:'Kommt <b>zurück.</b>', text:'Fassung ' + s.nummer + ' von „' + p.name + '“ geht wieder online.', schritte:['Fassung holen','Starten','Online stellen'], fertig:'Ist <b>online.</b>'}, () => tu('app-zurueck', {id})); if (r.fassung !== id){ location.hash = 'stand-' + r.fassung; return; } zeig(true); Gnista.meldung('Zurückgeholt.', vorher ? {zurueck:() => mach(null, async () => { await tu('app-zurueck', {id:vorher.id}); zeig(true); })} : {}); });
+}
+
+/* Der Schieber zwischen zwei Fassungen. Einmal kurz zeigt er, dass man ihn bewegen kann */
+function schieberBinden(){
+  if (!$('schieber')) return; const g = $('gross'), setz = x => g.style.setProperty('--x', x + '%'); let frei = false; $('schieber').oninput = e => { frei = true; setz(e.target.value); };
+  if (ruhig.matches || $('schau').className === 'steht') return; let t0 = 0; const zieh = t => { t0 = t0 || t; const u = Math.min(1, (t - t0)/1100); if (frei || !g.isConnected) return; setz(96 - 46*(1 - Math.pow(1 - u, 3))); if (u < 1) requestAnimationFrame(zieh); }; setz(96); setTimeout(() => requestAnimationFrame(zieh), 350);
 }
 
 /* Was die Apps melden. Suchen, Anhalten und Zusammenfassen macht der Baustein */
@@ -618,7 +653,7 @@ function zeig(bleib){
   if (UB && INHALT[h]){ const p = pr(S.db.p) || S.projekte[0]; h = p ? seite(p.id, h) : BEREICHE[0][0]; history.replaceState(null, '', '#' + h); }
   /* Die Tabellen kommen jetzt gleich, und „Technik“ heißt „Einstellungen“ */
   if (UB && /^d-.*\/(tabellen|technik)$/.test(h)){ h = h.replace(/\/tabellen$/, '').replace(/technik$/, 'einstellungen'); history.replaceState(null, '', '#' + h); }
-  const neu = h !== ort; ort = h; formen.forEach(e => { if (e.gForm) e.gForm.weg(); }); formen = []; main.gStand = main.gLog = null; main.onclick = null; if (S.auftakt === undefined) S.auftakt = gesehen() ? -1 : 0;
+  const neu = h !== ort; ort = h; main.gStand = main.gLog = null; main.onclick = null; if (S.auftakt === undefined) S.auftakt = gesehen() ? -1 : 0;
   if (S.auftakt >= 0) return auftakt(); document.body.classList.remove('auftakt');
   const [wer, unterteil] = h.split('/'), teil = REITER.some(x => x[0] === unterteil) ? unterteil : '', eins = wer.startsWith(UB ? 'd-' : 'p-') && pr(wer.slice(2)), s = !UB && h.startsWith('stand-') && st(h.slice(6)), heim = BEREICHE[0][0], b = !eins && !s && BEREICHE.some(x => x[0] === h) ? h : heim; if (b === heim && !eins && !s) ort = heim;
   const selbe = neu && eins && davor.split('/')[0] === wer;

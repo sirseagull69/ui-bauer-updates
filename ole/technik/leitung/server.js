@@ -18,6 +18,7 @@ import * as smedja from './smedja.js';
 import * as umzug from './umzug.js';
 import * as updates from './updates.js';
 import {zeilen as verlauf} from './mitschrift.js';
+import {fotos, fotoDatei} from './foto.js';
 const UI = '/oberflaeche', TYP = {html:'text/html; charset=utf-8', css:'text/css; charset=utf-8', js:'text/javascript; charset=utf-8', woff2:'font/woff2', svg:'image/svg+xml'}, HOSTS = {[voll(ORT.smedja) + HINTEN]:'smedja', [voll(ORT.valv) + HINTEN]:'valv'}, ALT = new Set(FRUEHER.map(n => voll(n) + HINTEN));
 /* Texte, die auf dem PC anders lauten als auf dem Server */
 const WORT = {fuss:SERVER ? 'Läuft auf deinem Server. Aus dem Internet kommt niemand heran.' : 'Läuft nur auf diesem PC. Aus dem Internet kommt niemand heran.', auf:SERVER ? 'mit einer Eintrittskarte von deinem Server' : 'über das Symbol „' + NAME.smedja + ' und Valv starten“ auf deinem PC', endung:ENDUNG, schema:SCHEMA, ole:NAME.smedja, ort:SERVER ? 'server' : 'pc'};
@@ -82,6 +83,7 @@ const server = http.createServer(async (q, a) => {
       if (u.pathname === '/api/stand') return schick(a, 200, await stand(P));
       if (SERVER && u.pathname === '/api/geraete') return schick(a, 200, {geraete:tuer.liste(wer), darf:tuer.darfSetzen(wer)});
       if (u.pathname === '/api/updates') return schick(a, 200, {updates:updates.stand()});
+      if (u.pathname === '/api/foto'){ const d = fotoDatei(u.searchParams.get('id'), u.searchParams.get('art')); if (!d) return schick(a, 404, {fehler:'Dazu gibt es kein Bild.'}); a.writeHead(200, {'Content-Type':'image/jpeg', 'Content-Length':fs.statSync(d).size, 'Cache-Control':'private, max-age=31536000, immutable'}); return await pipeline(fs.createReadStream(d), a); }
       if (u.pathname === '/api/lage') return schick(a, 200, {text:valv.tut.text});
       if (u.pathname === '/api/verlauf'){ const nach = Number(u.searchParams.get('nach')) || 0, an = new Map(L.apps.filter(x => !x.geloescht).map(x => [x.kern, x.id])); return schick(a, 200, {zeilen:verlauf.filter(z => z.nr > nach && an.has(z.p)).slice(-200).map(z => ({...z, p:an.get(z.p)}))}); }
       if (u.pathname === '/weiter'){ const z = u.searchParams.get('zu') === 'valv' ? 'valv' : 'smedja'; a.writeHead(302, {Location:netzadresse(ORT[z]) + '/eintritt?karte=' + tuer.karte(wer), 'Cache-Control':'no-store'}); return a.end(); }
@@ -105,4 +107,4 @@ process.on('unhandledRejection', e => console.error('Unerwartet', e));
 await warte(async () => { await tor(); return true; }, 60000, 'Das Tor antwortet nicht').catch(e => console.error(e.message));
 (async function los(){ try { await heimnetz.nachziehen(true); await valv.einrichten(); await tor(); await smedja.wecken(); await tor(); } catch (e){ console.error('Einrichten', e.message); valv.bereitschaft.text = 'Valv kommt gerade nicht hoch. Es wird weiter versucht.'; setTimeout(los, 15000); } })();
 const immer = (tun, ms) => { let an = false; const l = async () => { if (an || umzug.ruhe.an) return; an = true; try { await tun(); } catch (e){ console.error(e.message); } an = false; }; setInterval(l, ms); setTimeout(l, 3000); };
-immer(smedja.messen, 10000); immer(async () => { if (await torWach()) return; if (SERVER) await still(['start', 'gnista-tor']); await tor(); await smedja.anhaengen(); }, 3000); immer(() => beschaeftigt(valv.nacht), 60000); immer(valv.wachen, 60000); immer(heimnetz.nachziehen, 60000); immer(wiegen, 300000); immer(() => beschaeftigt(valv.aufsNas), 60000); immer(smedja.aufraeumen, 600000);
+immer(smedja.messen, 10000); immer(async () => { if (await torWach()) return; if (SERVER) await still(['start', 'gnista-tor']); await tor(); await smedja.anhaengen(); }, 3000); immer(() => beschaeftigt(valv.nacht), 60000); immer(valv.wachen, 60000); immer(heimnetz.nachziehen, 60000); immer(wiegen, 300000); immer(() => beschaeftigt(valv.aufsNas), 60000); immer(smedja.aufraeumen, 600000); immer(fotos, 30000);

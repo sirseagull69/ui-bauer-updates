@@ -31,6 +31,7 @@ services:
       KERNE: ${KERNE:-}                                     # 1, so viele Prozessorkerne darf ein Projekt höchstens beschäftigen
       PLATTE_BAU: ${PLATTE_BAU:-}                           # 10g, was sich der Baukasten für schnelleres Bauen merkt
       BAU_BILD: ${BAU_BILD:-}
+      SPEICHER_FOTO: ${SPEICHER_FOTO:-}                     # 768m, für den kleinen Browser, der nach dem Bauen ein Bild der App macht
       # Zweite Kopie der Sicherungen, trägt server/nas-einrichten.sh ein
       NAS_ORDNER: ${NAS_ORDNER:-}
       NAS_SCHLUESSEL: ${NAS_SCHLUESSEL:-}
