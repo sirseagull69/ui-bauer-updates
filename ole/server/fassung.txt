@@ -1,3 +1,4 @@
-nummer=25
+nummer=26
 datum=01.01.2027
+neu=Der Gnista Builder bekommt weiter Updates, wenn sein Verlauf auf GitHub aufgeräumt wird
 neu=Die Gnista-Vorlage liegt nur noch auf deinem Server
