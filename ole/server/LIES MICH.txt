@@ -1,0 +1,62 @@
+OLE UND VALV AUF DEM SERVER
+
+Alles hier ist nur für den Server gedacht. Auf dem PC startest du weiter mit "Ole und Valv starten".
+Noch ist nichts davon auf einem echten Server getestet, nur in einer Testumgebung.
+
+Starten:            sudo bash server/start.sh
+Anhalten:           sudo bash server/stop.sh
+Kopie aufs NAS:     sudo bash server/nas-einrichten.sh /mnt/nas/ole
+Vom NAS holen:      sudo bash server/nas-zurueckholen.sh
+Umzug vom PC:       sudo bash server/umzug-auspacken.sh Umzug_....tar.gz
+Alles zurückholen:  sudo bash server/alles-zurueckholen.sh
+
+Umzug vom PC
+1. Auf dem PC doppelt auf "Für den Umzug einpacken" klicken. Danach liegen im Ordner "Umzug" zwei Dateien. Der PC bleibt danach aus.
+2. Beide auf den Server kopieren, in einen Ordner, den nur der Verwalter lesen darf. Unter Windows nicht auspacken, sonst gehen Angaben verloren.
+3. Auf dem Server, bevor start.sh dort zum ersten Mal lief:
+     tar -xzf Umzug_....tar.gz paket
+     sudo bash paket/server/umzug-auspacken.sh Umzug_....tar.gz
+   In der Datei steckt genau das Paket vom PC. Der Ordner "paket" ist ab dann der Ort, an dem Ole und Valv wohnen.
+4. In Ole steht auf der Startseite, ob alle Daten gleich sind. Dort auf "Alle neu bauen" klicken, dann bei den alten Adressen auf "Nachsehen".
+- In der Umzugsdatei stehen alle Passwörter und Schlüssel. Lösch sie auf allen Geräten, sobald alles stimmt.
+- Auf dem PC mindestens zwei Wochen nichts löschen. "Ole und Valv starten" bringt dort alles wie vorher zurück.
+
+Server kaputt oder neu aufgesetzt
+- Paket hinlegen, bei Bedarf nas-zurueckholen.sh, dann alles-zurueckholen.sh. Es nimmt die neueste nächtliche Sicherung. Passwort und Schlüssel bleiben dieselben, die Apps baust du in Ole mit einem Klick neu.
+
+So kommst du hinein
+1. start.sh fragt, ob es das Tor für dein Heimnetz öffnen darf. Vorher prüft es Anmeldung und Verschlüsselung.
+2. Öffne auf jedem neuen Gerät einmal die Seite http://<Adresse des Servers>/geraet und folge ihr. Vergleiche den Fingerabdruck mit dem, den start.sh zeigt.
+3. Öffne einen der Links aus start.sh und leg dein Passwort selbst fest. Danach reicht auf jedem Gerät das Passwort.
+
+Schutz
+- Passwort vergessen: start.sh nochmal starten, einen neuen Link öffnen, neues Passwort festlegen.
+- Unter "Geräte" siehst du, wer angemeldet ist, und kannst einzelne oder alle abmelden. Wer sich 30 Tage nicht meldet, ist von selbst draußen.
+- Nach 5 falschen Versuchen ist das Gerät eine Minute gesperrt, danach immer länger.
+- Vor dem Löschen und vor dem Zeigen von Schlüsseln fragt Ole und Valv nochmal nach dem Passwort.
+- Apps kommen nicht an andere Geräte in deinem Heimnetz. Ausnahmen gibst du je App unter "Einstellungen" frei. Beim Hochfahren der Maschine dauert es ein paar Sekunden, bis diese Sperre steht.
+- Port 80 leitet auf die verschlüsselte Adresse um. Nur die Anleitung /geraet und das Zertifikat selbst gehen dort ohne Verschlüsselung, weil ein neues Gerät sonst nicht herankäme.
+- Der Schlüssel des Zertifikats liegt in der nächtlichen Sicherung. Diese Sicherung gehört nur dir.
+
+Neue Fassungen kommen von selbst
+- Der Server sieht dreimal am Tag und nachts bei GitHub nach (Projekt ui-bauer-updates, Ordner ole) und spielt Neues zwischen 4 und 6 Uhr ein. Den Gnista Builder erneuert er auf demselben Weg, mit dessen eigenem heim.sh.
+- Ole und Valv gelten nur mit gültiger Unterschrift. Wird gerade etwas gebaut oder gesichert, wartet er.
+- Daten, Sicherungen und Einstellungen bleiben. Startet die neue Fassung nicht, kommt die alte von selbst zurück. Nach zwei Versuchen lässt er diese Fassung in Ruhe. Der alte Stand liegt in /srv/ole/vorher.
+- Einmal einrichten: sudo bash server/ole-auto.sh einrichten
+- Nachsehen, was er getan hat: sudo journalctl -u ole-auto
+- Ganz abschalten: sudo systemctl disable --now ole-auto.timer ole-auto.path
+- Von Hand geht es weiter so: Paket nach /srv/ole/neu legen, dann sudo bash /srv/ole/neu/server/aktualisieren.sh /srv/ole/paket
+
+Andere Programme hinter dem Tor
+- https://builder.home.arpa und https://vorschau.home.arpa führen zum Gnista Builder (Container gnista-builder, Port 8480). Eingetragen sind sie in technik/leitung/lager.js unter FREMD.
+- Dafür gibt es das Netz gnista-fremd. Darin sind nur das Tor und diese Programme, keine Datenbanken und keine Apps. Der Builder braucht in seiner .env TOR_NETZ=gnista-fremd.
+- Ist der Builder aus, steht unter beiden Namen "Dieses Programm ist gerade nicht an". Ole und Valv stört das nicht.
+
+Gut zu wissen
+- start.sh kannst du jederzeit nochmal starten. Es zeigt dir dann neue Links zum Hineinkommen.
+- Nach einem Neustart der Maschine kommt alles von selbst wieder, außer du hast es mit stop.sh angehalten.
+- Jede Nacht um 2 werden alle Datenbanken gesichert, dazu Code, Fassungen und Schlüssel. Von den Datenbanken bleiben 14 Stände, vom Rest 7.
+- Was aufs NAS geht, ist verschlüsselt. Den Schlüssel zeigt nas-einrichten.sh genau einmal. Er gehört in deinen Passwort-Manager, nicht auf den Server, nicht aufs NAS und in keinen Chat.
+- Ist das NAS aus, steht das in Valv auf der Startseite und unter "Sicherungen". Es wird jede Stunde neu versucht.
+- Einstellungen stehen in technik/.env, zum Beispiel wie viel Arbeitsspeicher ein Bau bekommt. Welche es gibt, steht in technik/compose.yml.
+- Wichtig in technik/.env: SERVER_ADRESSE (Adresse des Servers), TOR_ADRESSE (wo das Tor offen ist, Zeile löschen und start.sh nochmal starten macht es wieder zu), HEIMNETZ (nur nötig, wenn dein Netz nicht auf .0/24 endet).
