@@ -13,6 +13,22 @@ for f in technik/leitung/server.js technik/oberflaeche/app.js technik/compose.ym
 pruefe_docker
 docker image inspect "$BILD" >/dev/null 2>&1 || ende 'Ole läuft hier noch nicht. Es wurde nichts geändert.'
 
+# Die Gnista-Vorlage (technik/oberflaeche/gnista) liegt nicht im Paket, sie ist nicht öffentlich. Der Server hebt jede, die er hatte, unter /srv/ole/gnista/<Kennung> auf.
+# Welche zu einem Paket gehört, steht mit Prüfsummen in server/vorlage.txt. Alte Pakete und der Ordner vorher bringen ihre eigene mit
+VORLAGEN="$(dirname "$ALT")/gnista"; BRAUCHT="$NEU/server/vorlage.txt"
+liste(){ (cd "$1" && find . -type f | LC_ALL=C sort | xargs -d '\n' sha256sum); }
+kennung(){ sha256sum | cut -c1-12; }
+aufheben(){ local k; [ -s "$1/bundle.js" ] || return 0; k="$(liste "$1" | kennung)"
+  [ "$(liste "$VORLAGEN/$k" 2>/dev/null)" != "$(liste "$1")" ] || return 0
+  mkdir -p -m 700 "$VORLAGEN"; rm -rf "$VORLAGEN/.neu" "${VORLAGEN:?}/$k"; cp -R "$1" "$VORLAGEN/.neu" && [ "$(liste "$VORLAGEN/.neu")" = "$(liste "$1")" ] && mv "$VORLAGEN/.neu" "$VORLAGEN/$k"; }
+aufheben "$ALT/technik/oberflaeche/gnista" || ende 'Die Gnista-Vorlage ließ sich nicht aufheben. Es wurde nichts geändert.'
+if [ ! -s "$NEU/technik/oberflaeche/gnista/bundle.js" ]; then
+  [ -s "$BRAUCHT" ] || ende 'Im neuen Paket steht nicht, welche Gnista-Vorlage dazugehört. Es wurde nichts geändert.'
+  V="$VORLAGEN/$(kennung < "$BRAUCHT")"
+  [ -d "$V" ] && [ "$(liste "$V")" = "$(cat "$BRAUCHT")" ] || ende 'Die passende Gnista-Vorlage liegt nicht auf diesem Server. Es wurde nichts geändert.'
+  rm -rf "$NEU/technik/oberflaeche/gnista"; cp -R "$V" "$NEU/technik/oberflaeche/gnista"
+fi
+
 # Der Rückweg: die alten Dateien ohne Einstellungen, dazu das alte fertige Programm
 WEG="$(dirname "$ALT")/vorher"; rm -rf "$WEG.neu"; mkdir -m 700 "$WEG.neu"
 tar -C "$ALT" --exclude=./Sicherungen --exclude=./technik/.env --exclude=./Umzug -cf - ./technik ./server | tar -C "$WEG.neu" -xf -

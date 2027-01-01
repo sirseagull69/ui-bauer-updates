@@ -90,6 +90,7 @@ const server = http.createServer(async (q, a) => {
     }
     if (!eigen) return schick(a, 403, {fehler:'Das kam nicht von dieser Seite.'});
     if (q.method === 'PUT' && u.pathname === '/api/hochladen'){ await beschaeftigt(() => smedja.datei(u.searchParams.get('auftrag'), u.searchParams.get('pfad'), q)); return schick(a, 200, {}); }
+    if (q.method === 'PUT' && u.pathname === '/api/updates-vorlage') return schick(a, 200, await updates.vorlage(q));
     if (q.method === 'PUT' && u.pathname === '/api/datei'){ const d = valv.finde(u.searchParams.get('id')); await beschaeftigt(() => valv.dateiNeu(d, u.searchParams.get('ordner'), u.searchParams.get('datei'), q.headers['content-type'], Readable.toWeb(q))); valv.frisch(d); return schick(a, 200, {}); }
     if (SERVER && q.method === 'POST' && ['/api/ja', '/api/geraet-weg', '/api/geraete-weg'].includes(u.pathname)){
       const w = await koerper(q, 4000); if (u.pathname === '/api/ja') return schick(a, 200, {ja:await tuer.bestaetigen(wer, w.passwort, q)});
