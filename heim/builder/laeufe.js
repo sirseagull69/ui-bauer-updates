@@ -35,7 +35,7 @@ function createLaeufe({ ordner, verlauf, bauen, speicher, an = () => {}, melden 
     const ids = (Array.isArray(opts.ids) ? opts.ids : []).map(String).slice(0, 40), merken = (verlauf.einstellungen().set || {}).hist !== false, titel = opts.titel ? String(opts.titel).slice(0, 300) : undefined;
     const alt = kind === 'edit' && verlauf.hat(opts.ziel) ? verlauf.holen(opts.ziel).eintrag : null;
     if (alt && alt.html !== opts.html) throw Object.assign(new Error('Dieser Entwurf wurde auf einem anderen Gerät geändert. Öffne ihn noch mal und schick den Wunsch erneut.'), { klar: true, status: 409 });
-    const l = { id, kind, ask: String((kind === 'edit' ? titel || opts.wish : opts.ask) || ''), titel, ziel: kind === 'edit' ? String(opts.ziel || '') : undefined, ids, bilder: ids.slice(), device: opts.device, von: Date.now(), nr: 0, log: [], namen: {}, merken, ac: new AbortController(), kinder: new Set(), genug: false, fertig: null, rettung: null };
+    const l = { id, kind, ask: String((kind === 'edit' ? titel || opts.wish : opts.ask) || ''), titel, ziel: kind === 'edit' ? String(opts.ziel || '') : undefined, ids, bilder: ids.slice(), device: opts.device, von: Date.now(), nr: 0, log: [], namen: {}, merken, ac: new AbortController(), kinder: new Set(), genug: false, gesagt: [], fertig: null, rettung: null };
     if (kind === 'build' && merken) l.rettung = { id: neueId(), ask: l.ask, bilder: ids.slice(), entwuerfe: [] };
     alle.set(id, l); an(kurz(l));
     const wartet = [...alle.values()].some(x => x !== l && !x.fertig); if (wartet) ereignis(l, { stage: 'warten', grund: 'schlange' });
@@ -43,7 +43,7 @@ function createLaeufe({ ordner, verlauf, bauen, speicher, an = () => {}, melden 
       if (l.ac.signal.aborted) return beenden(l, { error: 'Abgebrochen.', aborted: true }); if (wartet) ereignis(l, { stage: 'warten', grund: '' });
       let voll = false; const aus = speicher.wache(grenzen.not, () => { voll = true; abbrechen(id); }), meldung = w => ereignis(l, { stage: 'warten', grund: w ? 'speicher' : '' });
       try {
-        const r = await bauen({ kind, opts, signal: l.ac.signal, genug: () => l.genug, kinder: l.kinder, emit: m => ereignis(l, m), platz: was => speicher.genug(grenzen[was], l.ac.signal, meldung) });
+        const r = await bauen({ kind, opts, signal: l.ac.signal, genug: () => l.genug, antworten: () => l.gesagt, kinder: l.kinder, emit: m => ereignis(l, m), platz: was => speicher.genug(grenzen[was], l.ac.signal, meldung) });
         if (l.ac.signal.aborted) throw { message: 'Abgebrochen.', aborted: true };
         beenden(l, ablegen(l, r, opts, alt));
       } catch (e) {
@@ -61,13 +61,15 @@ function createLaeufe({ ordner, verlauf, bauen, speicher, an = () => {}, melden 
       try { Object.assign(r, { ziel: e.id }, verlauf.sichern(e)); } catch (x) { console.error('Verlauf: ' + x.message); } return r;
     }
     const id = l.rettung ? l.rettung.id : neueId(); l.rettung = null; fs.rmSync(RET, { force: true }); if (!l.merken) return Object.assign(r, { id });
-    try { Object.assign(r, { id }, verlauf.sichern(Object.assign({ id, art: r.art, vorgefuehrt: r.vorgefuehrt, zeiten: r.zeiten, stil: r.stil, bilder: l.bilder, ask: l.ask, alts: r.others }, r.best))); } catch (x) { console.error('Verlauf: ' + x.message); Object.assign(r, { id }); }
+    try { Object.assign(r, { id }, verlauf.sichern(Object.assign({ id, art: r.art, vorgefuehrt: r.vorgefuehrt, weiter: r.weiter, nachgefragt: r.nachgefragt, zeiten: r.zeiten, stil: r.stil, bilder: l.bilder, ask: l.ask, alts: r.others }, r.best))); } catch (x) { console.error('Verlauf: ' + x.message); Object.assign(r, { id }); }
     return r;
   }
   function beenden(l, r) { if (l.fertig) return; l.fertig = r; l.log = []; melden(l.id, ++l.nr, null, r, kurz(l)); setTimeout(() => alle.delete(l.id), NACH).unref(); }
   function abbrechen(id) { const l = alle.get(id); if (!l || l.fertig) return; l.ac.abort(); l.kinder.forEach(k => k.kill()); }
   return {
     starten, abbrechen, genug: id => { const l = alle.get(id); if (l && !l.fertig) { l.genug = true; l.kinder.forEach(k => k.kill()); } },
+    // Rückfrage beantwortet. Steht auch im Ablauf, damit sie beim Wiederansehen nicht noch einmal kommt
+    antwort: (id, a) => { const l = alle.get(id); if (l && !l.fertig && l.gesagt.length < 2) { l.gesagt.push(a); ereignis(l, { stage: 'beantwortet', frage: a.frage }); } },
     // Was seit Ereignis nr passiert ist. null: Diesen Bau kennt der Server nicht (mehr)
     folgen: (id, nr) => { const l = alle.get(id); return l ? { log: l.log.filter(e => e.nr > nr), fertig: l.fertig, nr: l.nr } : null; },
     laufend: () => [...alle.values()].filter(l => !l.fertig).map(kurz), alleAbbrechen: () => { for (const [id, l] of alle) { if (!l.fertig) { abbrechen(id); retten(l); } } }

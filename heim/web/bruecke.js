@@ -89,7 +89,7 @@
   window.bauer = {
     lager,
     make: async (id, kind, opts, fn) => { await schreibt; const p = folgen(id, fn, false); try { await ruf('make', { id, kind, opts }); } catch (e) { folge.delete(id); return { error: e.status ? e.message : 'Der Server ist nicht erreichbar.' }; } folge.get(id).bereit = true; if (ws && ws.readyState === 1) ws.send(text({ folge: id, ab: 0 })); return p; },
-    enough: id => { ruf('enough', { id }).catch(() => {}); }, abort: id => { ruf('abort', { id }).catch(() => {}); },
+    enough: id => { ruf('enough', { id }).catch(() => {}); }, antwort: (id, frage, antwort) => { ruf('antwort', { id, frage, antwort }).catch(() => {}); }, abort: id => { ruf('abort', { id }).catch(() => {}); },
     run: (id, input, model) => mitFehler(ruf('run', { id, input: String(input), model: String(model || '') })), onText: () => () => {},
     save: async (name, html) => { const datei = (String(name || '').replace(/[<>:"/\\|?*\x00-\x1f]/g, '').trim().slice(0, 60) || 'Oberfläche') + '.html', a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' })); a.download = datei; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); return { file: datei }; },
     online: { status: () => ruf('online.status').catch(() => ({ verbunden: false })), verbinden: auf('online', 'verbinden'), trennen: auf('online', 'trennen'), hoch: auf('online', 'hoch'), weg: auf('online', 'weg') },
