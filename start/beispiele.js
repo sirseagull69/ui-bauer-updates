@@ -222,7 +222,7 @@ const EXTRAS = {
   versand: () => `<section class="b-extra" ${teil("versand", "Versand", "kasten")}><h2>Versand</h2><dl><dt>Innerhalb Deutschlands</dt><dd>6,90 €</dd><dt>Ab 80 €</dt><dd>kostenlos</dd><dt>Abholen in der Werkstatt</dt><dd>immer kostenlos</dd></dl></section>`
 };
 const extras = st => st.extra.filter(e => EXTRAS[e]).map(e => EXTRAS[e]()).join("");
-// Kleine Fenster laden kleine Bilder
+// Kleine Fenster laden kleine Bilder (560 breit), aber nur, wenn sie dort auch in hohen Fenstern nicht hochgezogen werden
 let KLEIN = false; const ORT = () => "start/fotos/" + (KLEIN ? "klein/" : "");
 // Jeder Entwurf hat sein eigenes großes Motiv. Ein eigenes Bild ersetzt es und füllt dann die Fläche
 const motiv = (st, liste, mehr = "") => { const [datei, alt] = liste[st.stil || 0], eigen = st.bild && st.bildFuer; return `<figure class="b-motiv${eigen ? " eigen" : ""}" ${mehr}><img src="${eigen ? st.bild : ORT() + datei + ".webp"}" alt="${eigen ? "Eigenes Bild" : alt}"></figure>`; };
@@ -362,7 +362,7 @@ function malen(el, art, st, ui = neueUi()){
 // Ein Beispiel verkleinert, so wie es auf dem echten Bildschirm aussieht. Es sitzt in einem eigenen Schatten: Die Regeln der App kommen nicht hinein, seine eigenen nicht heraus
 const BLATT = new CSSStyleSheet(); BLATT.replaceSync(STIL);
 function mini(kasten, art, st, breite = BEISPIELE[art].breite, u){
-  const S = kasten.shadowRoot || kasten.attachShadow({mode: "open"}), rahmen = document.createElement("div"), i = document.createElement("div"); S.adoptedStyleSheets = [BLATT]; rahmen.className = "g mini"; i.inert = true; const W = kasten.clientWidth, H = kasten.clientHeight; if (W && W*Math.min(2, devicePixelRatio || 1) <= 440) i.dataset.klein = 1; rahmen.append(i); S.replaceChildren(rahmen); malen(i, art, st, u);
+  const S = kasten.shadowRoot || kasten.attachShadow({mode: "open"}), rahmen = document.createElement("div"), i = document.createElement("div"); S.adoptedStyleSheets = [BLATT]; rahmen.className = "g mini"; i.inert = true; const W = kasten.clientWidth, H = kasten.clientHeight; if (W && Math.max(W, H*16/9)*Math.min(2, devicePixelRatio || 1) <= 560) i.dataset.klein = 1; rahmen.append(i); S.replaceChildren(rahmen); malen(i, art, st, u);
   const passt = (w = kasten.clientWidth, h = kasten.clientHeight) => { if (!w) return; const m = w/breite; i.style.width = breite + "px"; i.style.height = h/m + "px"; i.style.transform = "scale(" + m + ")"; };
   new ResizeObserver(() => passt()).observe(kasten); passt(W, H); return {el: i, breite(b){ breite = b; passt(); }};
 }
