@@ -26,17 +26,17 @@ function createServer(o) {
   // Dasselbe wie „bauer:make“ in main.js
   const laeufe = createLaeufe({ ordner: o.daten, verlauf, speicher, grenzen: o.grenzen, an: L => an({ t: 'lauf', lauf: L }),
     melden: (id, nr, m, r, L) => { const t = JSON.stringify(m ? { t: 'e', id, nr, m } : { t: 'fertig', id, r }), kurz = m ? null : JSON.stringify({ t: 'ende', id, kind: L.kind, name: r.best && r.best.name, error: r.error, aborted: r.aborted }); offen.forEach(w => { if (w.readyState !== 1) return; if (w.folgt.has(id)) w.send(t); else if (kurz) w.send(kurz); }); },
-    bauen: async ({ kind, opts, signal, genug, kinder, emit, platz }) => {
+    bauen: async ({ kind, opts, signal, antworten, genug, kinder, emit, platz }) => {
       const model = String(opts.model || ''), normal = x => claude.lauf(Object.assign({ model, sysFile, cwd, onModel: name => emit({ stage: 'model', name }), onWarten: grund => emit({ stage: 'warten', grund }) }, x));
       const tb = opts.turbo === true ? turbo.bau({ ersatz: normal, melden: x => emit({ stage: 'turbo', usd: x.usd, grund: x.grund }) }) : null;
       const ask = async x => { await platz('claude'); if (signal.aborted) return { error: 'Abgebrochen.', aborted: true }; const r = tb ? tb.start(Object.assign({ onModel: name => emit({ stage: 'model', name }) }, x)) : normal(x); kinder.add(r); try { return await r.promise; } finally { kinder.delete(r); } };
-      const eng = createEngine({ ask, inspect: async (h, on) => { await platz('pruefen'); return pruefer.inspect(einbetten(h), signal, on); }, fotos: s => fotos(s, signal), emit, signal, enough: genug });
+      const eng = createEngine({ ask, inspect: async (h, on) => { await platz('pruefen'); return pruefer.inspect(einbetten(h), signal, on); }, fotos: s => fotos(s, signal), emit, signal, enough: genug, antworten });
       const r = await (kind === 'edit' ? eng.edit(opts) : eng.build(opts)); if (tb) r.turbo = { usd: tb.kosten(), grund: tb.grund() }; return r;
     } });
 
   let einzeln = Promise.resolve(); const texte = new Map(); // Übersetzen nach React und Vue: eines nach dem anderen
   const RUFE = {
-    make: x => { laeufe.starten(x.id, x.kind, x.opts); return {}; }, enough: x => { laeufe.genug(x.id); return {}; }, abort: x => { laeufe.abbrechen(x.id); const r = texte.get(x.id); if (r) r.kill(); return {}; },
+    make: x => { laeufe.starten(x.id, x.kind, x.opts); return {}; }, enough: x => { laeufe.genug(x.id); return {}; }, antwort: x => { laeufe.antwort(x.id, { frage: String(x.frage), antwort: String(x.antwort) }); return {}; }, abort: x => { laeufe.abbrechen(x.id); const r = texte.get(x.id); if (r) r.kill(); return {}; },
     run: x => { const p = einzeln.then(async () => { await speicher.genug(600); const r = claude.lauf({ input: String(x.input).slice(0, 4e6), model: String(x.model || ''), sysFile, cwd }); texte.set(x.id, r); try { const a = await r.promise; return { text: a.text, error: a.error }; } finally { texte.delete(x.id); } }).catch(e => ({ error: e.message })); einzeln = p; return p; },
     stelle: x => pruefer.stelle({ html: String(x.html), w: Number(x.w), h: Number(x.h), px: x.px, py: x.py }),
     'antworten.fragen': x => antworten.fragen(x), 'antworten.stand': () => antworten.stand(), 'antworten.halt': () => { antworten.halt(); return {}; },
