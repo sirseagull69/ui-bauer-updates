@@ -30,7 +30,7 @@ Zurücknehmen: `./heim.sh https-aus`. Gib 8443 und 8444 nie im Router frei. Ger�
 
 ## Alte Entwürfe mitnehmen
 
-1. In der Windows-App: Einstellungen, Verlauf, „Alles exportieren“. In der Datei sind Entwürfe, alte Fassungen, Bilder und Einstellungen, aber keine Schlüssel. In der Windows-App wird nichts gelöscht.
+1. In der Windows-App: Einstellungen, Meine Projekte (früher Verlauf), „Alles exportieren“. In der Datei sind Entwürfe, alte Fassungen, Bilder und Einstellungen, aber keine Schlüssel. In der Windows-App wird nichts gelöscht.
 2. Auf dem Server: Einstellungen, Server, „Datei wählen“. Danach stehen die Zahlen aus der Datei und vom Server nebeneinander. Zweimal einlesen verdoppelt nichts. Was du auf dem Server schon weitergebaut hast, bleibt, der Stand vom PC kommt daneben.
 
 ## Im Alltag

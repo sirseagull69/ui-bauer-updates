@@ -15,7 +15,7 @@ async function los() {
   c.on('console-message', e => { if (e.level === 'error') { console.log('FEHLER ' + e.message.slice(0, 300)); if (!process.env.LAUF) schlecht++; } });
   const foto = async n => fs.writeFileSync(path.join(Z, n + '.png'), (await c.capturePage()).toPNG());
   const zeige = async (html, ask, art) => { await js(`BILD.set('t',{id:'t',name:'t',w:1,h:1,voll:'data:image/png;base64,${PUNKT}',klein:'data:image/png;base64,${PUNKT}'});D.builds.unshift({id:Date.now().toString(36),nr:1,name:'Test',art:${JSON.stringify(art || 'website')},ask:${JSON.stringify(ask || 'x')},html:${JSON.stringify(html)},bilder:/bild-1/.test(${JSON.stringify(html)})?['t']:[],checks:{},issues:[],score:90});cur=D.builds[0].id;phase='done';location.hash='bauen';render(true);0`); await warte(2500); };
-  const innen = x => c.mainFrame.framesInSubtree.find(f => f !== c.mainFrame && f.parent === c.mainFrame).executeJavaScript(x);
+  const innen = x => c.mainFrame.framesInSubtree.find(f => f.name === 'vorschau' && f.parent === c.mainFrame).executeJavaScript(x);
   // fx, fy: Anteil der Vorschau; mit px: Punkt in der Seite selbst
   const klick = async (x, y, px) => { const r = await js(`(r=>({x:r.left,y:r.top,w:r.width,h:r.height,s:r.width/$('pv').offsetWidth}))($('pv').getBoundingClientRect())`), X = Math.round(r.x + (px ? x * r.s : x * r.w)), Y = Math.round(r.y + (px ? y * r.s : y * r.h));
     for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await c.debugger.sendCommand('Input.dispatchMouseEvent', { type, x: X, y: Y, button: type === 'mouseMoved' ? 'none' : 'left', clickCount: type === 'mouseMoved' ? 0 : 1 }); await warte(500);

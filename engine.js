@@ -563,7 +563,7 @@ Antworte NUR mit JSON: {"offen":["Nummern der Mängel, die noch zu sehen sind, l
     }
     if (!best.rest && (best.flaws || []).length) best.rest = best.flaws.map(wort); // kam das Nachbessern nicht zustande, sind die Mängel noch da
     cands[0] = best; say('done');
-    return { zeiten, weiter: weiterVon(p), nachgefragt: antworten().slice(0, genommen).map(alsSatz), title: p.titel || '', vorgefuehrt: cut(p.vorgefuehrt, 160).trim(), art, stil, masse, must: p.pflicht || [], hint, ohneUrteil, ohneFotos: !!fotos && art === 'website' && willFotos(o.ask) && !(o.bilder || []).length, best: pub(best), others: cands.slice(1).map(pub) };
+    return { zeiten, weiter: weiterVon(p), nachgefragt: antworten().slice(0, genommen).map(alsSatz), title: p.titel || '', verstanden: cut(p.verstanden, 160).trim(), vorgefuehrt: cut(p.vorgefuehrt, 160).trim(), art, stil, masse, must: p.pflicht || [], hint, ohneUrteil, ohneFotos: !!fotos && art === 'website' && willFotos(o.ask) && !(o.bilder || []).length, best: pub(best), others: cands.slice(1).map(pub) };
   }
 
   async function edit(o) {

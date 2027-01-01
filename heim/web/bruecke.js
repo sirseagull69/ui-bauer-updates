@@ -77,7 +77,7 @@
     w.onmessage = e => { lebt = Date.now(); const m = JSON.parse(e.data), f = m.id && folge.get(m.id);
       if (m.t === 'e' && f && m.nr > f.nr) { f.nr = m.nr; try { f.fn(m.m); } catch (x) { console.error(x); } }
       else if (m.t === 'fertig' && f) { folge.delete(m.id); const r = m.r, id = r.ziel || r.id; if (id && r.rev) staende.set(id, r.rev); fertig(r); f.ja(r); setTimeout(() => { if (spaeter) abgleichen(spaeter); }, 400); }
-      else if (m.t === 'ende') { if (!m.aborted) { titel(m.error ? 'Hat nicht geklappt' : 'Fertig'); sag(m.error ? 'Der Bau hat nicht geklappt: ' + m.error : m.kind === 'edit' ? 'Eine Änderung ist fertig und liegt im Verlauf.' : '„' + (m.name || 'Dein Entwurf') + '“ ist fertig und liegt im Verlauf.'); } }
+      else if (m.t === 'ende') { if (!m.aborted) { titel(m.error ? 'Hat nicht geklappt' : 'Fertig'); sag(m.error ? 'Der Bau hat nicht geklappt: ' + m.error : m.kind === 'edit' ? 'Eine Änderung ist fertig und liegt unter „Meine Projekte“.' : '„' + (m.name || 'Dein Entwurf') + '“ ist fertig und liegt unter „Meine Projekte“.'); } }
       else if (m.t === 'hallo') { if (m.version !== G.version) return location.reload(); abgleichen(m.verlauf); if (window.gnistaLauf && m.laufend.length) window.gnistaLauf(m.laufend[0]); }
       else if (m.t === 'verlauf') abgleichen(m.liste); else if (m.t === 'lauf' && !folge.has(m.lauf.id) && window.gnistaLauf) window.gnistaLauf(m.lauf); };
     w.onclose = async () => { clearTimeout(uhr); if (ws !== w) return; if (++versuch > 1) zeichen(true); if (!auf) fetch('/api/schriften', { method: 'HEAD', cache: 'no-store' }).then(r => { if (r.status === 401) raus(); }).catch(() => {}); wieder = setTimeout(verbinden, Math.min(8000, 500 * versuch)); };
@@ -108,6 +108,6 @@
     <div class="rw"><span>Claude<small id="srvClaude">Wird geprüft …</small></span><button class="kn" id="srvTest" type="button">Ausprobieren</button></div>
     <div class="rw"><span>Prüfung im Browser<small id="srvPruef"></small></span></div>
     <div class="rw"><span>Sicherung<small id="srvSich"></small></span><button class="kn" id="srvSichern" type="button">Jetzt sichern</button></div>
-    <div class="rw"><span>Aus der Windows-App übernehmen<small>Dort unter Einstellungen, Verlauf: „Alles exportieren“. Zweimal einlesen verdoppelt nichts.</small></span><button class="kn" id="srvLes" type="button">Datei wählen</button><input id="srvDatei" type="file" accept=".json,application/json" hidden></div><div class="rw" id="srvErg" hidden></div></div>
+    <div class="rw"><span>Aus der Windows-App übernehmen<small>Dort unter Einstellungen, Meine Projekte (früher Verlauf): „Alles exportieren“. Zweimal einlesen verdoppelt nichts.</small></span><button class="kn" id="srvLes" type="button">Datei wählen</button><input id="srvDatei" type="file" accept=".json,application/json" hidden></div><div class="rw" id="srvErg" hidden></div></div>
     <h2>Angemeldete Geräte</h2><div class="karte" id="srvGer"></div>`; document.querySelector('.secs').append(sec);
 })();
