@@ -55,7 +55,7 @@ Voraussetzung: Claude Code ist installiert und angemeldet (`claude -p "Sag Hallo
 
 **Rückfragen beim Bauen:** Lässt der Auftrag etwas Wichtiges offen, stehen höchstens zwei kurze Fragen an der Stelle der Schrittleiste. Gebaut wird sofort mit der ersten Antwort. Eine andere Antwort ändert zuerst den Plan (`planAnpassen`), damit niemand mehr verlangt, was nur zur ersten Antwort passte. Sie kommt noch in die Entwürfe, wenn sie früh genug da ist, sonst baut Claude sie vor dem Nachbessern in den besten Entwurf ein (eine Anfrage mehr).
 
-**Nächste Schritte:** Nach dem Bau stehen höchstens zwei Vorschläge neben dem Eingabefeld. Ein Klick schreibt den Wunsch ins Feld, abgeschickt wird er von Hand. Fehlen noch echte Angaben, öffnet der erste „Text ändern“.
+**Nächste Schritte:** Nach dem Bau stehen höchstens zwei Vorschläge neben dem Eingabefeld. Ein Klick schreibt den Wunsch ins Feld, abgeschickt wird er von Hand. Fehlen noch echte Angaben, öffnet der erste „Text ändern“. Kennt ein Anruf- oder Mailknopf die eingetragene Angabe danach nicht, heißt der Vorschlag „Anrufknopf verbinden“ (`unverbunden`).
 
 **Stelle anklicken:** In die Vorschau klicken, dann betrifft der nächste Wunsch genau diese Stelle. Ein weiterer Klick wählt neu, Esc beendet. Gewählt wird, was man dort sieht, auch wenn eine durchsichtige Fläche davor liegt. Auf Zeichnungen (Canvas) und großen Flächen gilt der Punkt im Kreis. Claude bekommt dazu ein Foto der Vorschau mit der Marke.
 
