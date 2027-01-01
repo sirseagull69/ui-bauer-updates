@@ -52,6 +52,19 @@ function mitlesen(t, html, liste) {
   if (marke && dran.length) { const o = liste[dran[0]].ort; marke = { sel: marke.sel.concat(o.sel), text: marke.text.concat(o.text) }; }
   return { fertig, marke, neu, punkte: liste.map((p, i) => Object.assign({}, p, { z: gesehen.has(i) ? 'bearbeitet' : dran.includes(i) ? 'dran' : 'offen' })) };
 }
+// Wird die Antwort auf eine Rückfrage eingebaut, gibt es keine Mängelliste. Die Punkte entstehen beim Mitlesen: Vor jedem Block steht, was sich dort ändert
+function mitlesenNeu(t, html, kopf) {
+  const teile = t.split(/<{5,}\s*SUCHEN[^\n]*\n/), liste = [], neu = []; let marke = null, fertig = 0, jetzt = -1;
+  const satz = s => { const m = [...s.matchAll(/^[^\S\n]*[*„"]*ÄNDERUNG\s*:\s*([^\n]+)\n/gim)].pop(), k = m && knapp(m[1].replace(/\*+/g, '').trim().replace(/^[„"]([^„“"]*)[“"]\.?$/, '$1'), 70).replace(/\.$/, ''); if (!k) return; jetzt = liste.findIndex(p => p.t === k);
+    if (jetzt < 0) { liste.push({ t: k, k: '', ort: { sel: [], text: [] } }); neu.push([]); jetzt = liste.length - 1; } };
+  for (let i = 0; i < teile.length; i++) {
+    const zu = i ? teile[i].split(/>{5,}\s*ERSETZEN/) : [teile[0]], f = i && /^([\s\S]*?)\r?\n={5,}\r?\n?([\s\S]*)/.exec(zu[0]);
+    if (f) { marke = ort(html, f[1]); if (jetzt >= 0) { const o = liste[jetzt].ort; o.sel = [...new Set(o.sel.concat(marke.sel))].slice(0, 4); o.text = o.text.concat(marke.text).slice(0, 2); } }
+    if (i && zu.length > 1) { fertig++; if (f && f[2].trim() && jetzt >= 0) neu[jetzt].push(f[2].trim()); }
+    const alt = jetzt; satz(i ? zu.slice(1).join('') : zu[0]); if (jetzt !== alt) marke = null;
+  }
+  return { fertig, marke, neu: [[]].concat(neu), punkte: [Object.assign({}, kopf, { z: liste.length ? 'fertig' : 'dran' })].concat(liste.map((p, i) => Object.assign({}, p, { z: i === jetzt ? 'dran' : 'bearbeitet' }))) };
+}
 // Steht die neue Fassung im Fenster, zeigt der Rundgang, was sich geändert hat
 const geaendert = (liste, neu, html) => liste.map((p, i) => { const l = ((neu || [])[i] || []).map(x => ort(html, x)); return Object.assign({}, p, { z: p.z === 'dran' ? 'bearbeitet' : p.z, ort: { sel: [].concat(...l.map(o => o.sel)).slice(0, 4), text: [].concat(...l.map(o => o.text)).slice(0, 2) } }); });
 // Beim Schreiben heißt es nur „bearbeitet“. Nach der neuen Prüfung zählt die Messung, nicht was Claude behauptet
@@ -60,4 +73,5 @@ const nachgemessen = (liste, issues) => liste.map(p => Object.assign({}, p, { z:
 const nachgesehen = (liste, offen) => liste.map((p, i) => (p.k ? p : Object.assign({}, p, { z: offen.includes(i) ? 'offen' : 'fertig' })));
 
 const REGEL = 'Schreib direkt vor jeden Änderungsblock eine eigene Zeile „PUNKT n“ mit der Nummer des Punkts, den er behebt, bei mehreren „PUNKT 2, 5“. Alle Blöcke zu einem Punkt stehen direkt nacheinander.';
-module.exports = { punkteVon, anzeige, mitlesen, geaendert, nachgemessen, nachgesehen, ort, einfach, REGEL };
+const AENDERUNG = 'Schreib direkt vor jeden Änderungsblock eine eigene Zeile „ÄNDERUNG: …“ mit dem, was man danach auf der Seite Neues sieht, in höchstens 7 einfachen Wörtern, ohne Fachwörter. Gehören mehrere Blöcke zusammen, steht vor jedem derselbe Satz, und sie folgen direkt aufeinander.';
+module.exports = { punkteVon, anzeige, mitlesen, mitlesenNeu, AENDERUNG, geaendert, nachgemessen, nachgesehen, ort, einfach, REGEL };

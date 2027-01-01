@@ -493,6 +493,14 @@ Antworte NUR mit JSON: {"offen":["Nummern der Mängel, die noch zu sehen sind, l
     // Was der Design-Direktor bemängelt hatte, gilt erst als behoben, wenn er noch einmal hingesehen hat
     gesehen: offen => say('progress', { nr, punkte: PUNKT.anzeige(stand = PUNKT.nachgesehen(stand, offen)) }) };
   }
+  // Dasselbe für die Antwort auf eine Rückfrage: Die Punkte kommen nach und nach dazu
+  function antwortAnsehen(nr, html, dazu) {
+    let sig = '', neu = null; const kopf = { t: 'Sucht die Stellen für ' + dazu.map(a => '„' + cut(a.antwort, 40) + '“').join(' und '), k: '', z: 'dran', ort: { sel: [], text: [] } }; let stand = [kopf];
+    return { start: () => say('progress', { nr, punkte: PUNKT.anzeige(stand), marke: null, neu: false, doing: 'Baut deine Antwort ein' }),
+      text: t => { if (!/SUCHEN|ÄNDERUNG/.test(t)) return; const m = PUNKT.mitlesenNeu(t, html, kopf), s = JSON.stringify([m.fertig, m.marke, m.punkte.map(p => p.t + p.z)]); if (s === sig) return; sig = s; stand = m.punkte; neu = m.neu;
+        say('progress', { nr, punkte: PUNKT.anzeige(stand), marke: m.marke, doing: 'Baut deine Antwort ein' }); },
+      prueft: part => say('progress', { nr, part, marke: null, neu: true, punkte: PUNKT.anzeige(stand = PUNKT.geaendert(stand, neu, part)), doing: 'Wird noch mal geprüft' }) };
+  }
   async function repair(o, c, liste, p, bis) {
     const zu = mitansehen(c.nr, c.html, liste);
     const html = await change(c.html, `Bessere diese Oberfläche nach. Behebe alle Punkte, behalte Stil und Funktionen. Wird es zu voll, streiche etwas, statt es kleiner zu machen. Was schon stark ist, bleibt: Hauptüberschrift, großes Bild und Grundidee nie verkleinern oder abschwächen.\nUrsprünglicher Auftrag:\n${zitat('auftrag', o.ask)}${erwartung(p)}\n${bildRegel(o)}\nDie Punkte, im Browser gemessen oder vom Design-Direktor gesehen:\n${nummeriert(liste)}`, zu.text, false, { zusatz: PUNKT.REGEL, bis });
@@ -536,11 +544,11 @@ Antworte NUR mit JSON: {"offen":["Nummern der Mängel, die noch zu sehen sind, l
     let hint = '';
     const dazu = neueAntworten();
     if (dazu.length && !enough()) {
-      say('repair', { issues: dazu.length, antwort: true }); say('progress', { nr: best.nr, doing: 'Baut deine Antwort ein', punkte: null, marke: null });
+      say('repair', { issues: dazu.length, antwort: true }); const zu = antwortAnsehen(best.nr, best.html, dazu); zu.start();
       try {
-        const [html] = await Promise.all([change(best.html, `Ändere diese Oberfläche: Der Auftraggeber hat während des Bauens eine Rückfrage beantwortet. Bau das vollständig ein, mit allem, was dazugehört, und entferne, was nicht mehr dazu passt, auch Formulare, Knöpfe und Texte der alten Annahme. Stil und alles andere bleiben.\nUrsprünglicher Auftrag:\n${zitat('auftrag', o.ask)}\nAntwort:\n${zitat('wunsch', dazu.map(genau).join('\n'))}\n${bildRegel(o)}`, null, true), planAnpassen(o, p, dazu)]);
+        const [html] = await Promise.all([change(best.html, `Ändere diese Oberfläche: Der Auftraggeber hat während des Bauens eine Rückfrage beantwortet. Bau das vollständig ein, mit allem, was dazugehört, und entferne, was nicht mehr dazu passt, auch Formulare, Knöpfe und Texte der alten Annahme. Stil und alles andere bleiben.\nUrsprünglicher Auftrag:\n${zitat('auftrag', o.ask)}\nAntwort:\n${zitat('wunsch', dazu.map(genau).join('\n'))}\n${bildRegel(o)}`, zu.text, true, { zusatz: PUNKT.AENDERUNG }), planAnpassen(o, p, dazu)]);
         if (html === best.html) throw { message: 'Es hat sich nichts geändert.' };
-        say('progress', { nr: best.nr, part: html, doing: 'Wird noch mal geprüft' }); best = Object.assign({}, best, { html, report: await look(o, html, s => say('progress', Object.assign({ nr: best.nr }, s))) });
+        zu.prueft(html); best = Object.assign({}, best, { html, report: await look(o, html, s => say('progress', Object.assign({ nr: best.nr }, s))) });
       } catch (e) { if (e && e.aborted) throw e; if (!enough()) hint = 'Deine Antwort „' + cut(dazu[0].antwort, 60) + '“ ist noch nicht eingebaut. Schreib sie als Änderung.'; }
     } else if (dazu.length) hint = 'Deine Antwort „' + cut(dazu[0].antwort, 60) + '“ ist noch nicht eingebaut. Schreib sie als Änderung.';
     const rounds = strong ? 2 : 1, bis = Date.now() + NACHBESSERN;
