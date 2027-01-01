@@ -1,0 +1,22 @@
+# Nur für den Server, kommt über server/start.sh zu compose.yml dazu. Auf dem PC wird diese Datei nicht benutzt.
+services:
+  leitung:
+    volumes:
+      - zertifikate:/zert
+      # Zettel zwischen Ole und dem Dienst auf dem Server, der neue Fassungen holt (server/ole-auto.sh)
+      - ${UPDATES:-../../update}:/update
+    environment:
+      HEIMNETZ: ${HEIMNETZ:-}
+  tor:
+    # Erst nur auf der Maschine selbst. start.sh trägt TOR_ADRESSE ein, sobald Verschlüsselung und Anmeldung geprüft sind
+    ports: !override
+      - "${TOR_ADRESSE:-127.0.0.1}:${PORT_AUSSEN:-80}:${PORT_AUSSEN:-80}"
+      - "${TOR_ADRESSE:-127.0.0.1}:443:443"
+    volumes: [zertifikate:/zert]
+    # Hier hängen andere Programme dieses Servers, die auch durch das Tor erreichbar sind, zum Beispiel der Gnista Builder. Zu den Datenbanken kommen sie nicht
+    networks: { fremd: {} }
+networks:
+  # Legt start.sh an. Es gehört niemandem allein, darum bleibt es stehen, auch wenn Ole aus ist
+  fremd: { external: true, name: gnista-fremd }
+volumes:
+  zertifikate: { name: gnista-zertifikate }

@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Spielt eine neue Fassung von Ole und Valv ein. Liegt im neuen Paket und wird von dort gestartet:
+# sudo bash /srv/ole/neu/server/aktualisieren.sh /srv/ole/paket
+# Daten, Sicherungen und Einstellungen (technik/.env) werden nicht angefasst. Geht etwas schief, kommt der alte Stand von selbst zurück.
+set -euo pipefail
+NEU="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+. "$NEU/server/gemeinsam.sh"
+[ "$(id -u)" = 0 ] || ende "Starte es so: sudo bash $0"
+ALT="$(realpath -m "${1:-/srv/ole/paket}")"; BILD=smedja-valv/leitung
+[ -f "$ALT/technik/.env" ] && [ -f "$ALT/server/start.sh" ] || ende "Unter $ALT liegen Ole und Valv nicht. Es wurde nichts geändert."
+[ "$ALT" != "$NEU" ] || ende 'Das neue Paket liegt genau dort, wo das alte liegt. Es wurde nichts geändert.'
+for f in technik/leitung/server.js technik/oberflaeche/app.js technik/compose.yml technik/compose.server.yml technik/tor/start.json server/start.sh; do [ -s "$NEU/$f" ] || ende "Im neuen Paket fehlt $f. Es wurde nichts geändert."; done
+pruefe_docker
+docker image inspect "$BILD" >/dev/null 2>&1 || ende 'Ole läuft hier noch nicht. Es wurde nichts geändert.'
+
+# Der Rückweg: die alten Dateien ohne Einstellungen, dazu das alte fertige Programm
+WEG="$(dirname "$ALT")/vorher"; rm -rf "$WEG.neu"; mkdir -m 700 "$WEG.neu"
+tar -C "$ALT" --exclude=./Sicherungen --exclude=./technik/.env --exclude=./Umzug -cf - ./technik ./server | tar -C "$WEG.neu" -xf -
+rm -rf "$WEG"; mv "$WEG.neu" "$WEG"; UR="$(docker image inspect -f '{{.Id}}' "$BILD:vorher" 2>/dev/null || true)"; docker tag "$BILD" "$BILD:vorher"
+
+# Zwei Ordner werden ganz ersetzt, damit nichts Altes liegen bleibt. Der Rest wird überschrieben
+einsetzen(){ local d
+  for d in leitung oberflaeche; do rm -rf "$ALT/technik/$d"; cp -R "$1/technik/$d" "$ALT/technik/$d"; done
+  cp "$1/technik/"*.yml "$1/technik/.dockerignore" "$ALT/technik/"; cp "$1/technik/tor/start.json" "$ALT/technik/tor/start.json"; cp "$1/server/"* "$ALT/server/"; }
+# Links zum Aufschließen gehören nicht in dieses Fenster, man ist ja schon angemeldet
+PROTOKOLL="$(mktemp)"; trap 'rm -f "$PROTOKOLL"' EXIT
+starten(){ bash "$ALT/server/start.sh" </dev/null >"$PROTOKOLL" 2>&1; }
+# Läuft wirklich genau das, was im Paket liegt? Verglichen wird alles, was Ole ausliefert und ausführt
+SUMME='cd "$1" && sha256sum ./*.js && cd "$2" && find . -type f | LC_ALL=C sort | xargs -d "\n" sha256sum'
+drin(){ docker exec gnista-leitung sh -c "$SUMME" sh /leitung /oberflaeche; }
+soll(){ sh -c "$SUMME" sh "$1/technik/leitung" "$1/technik/oberflaeche"; }
+
+sag 'Der alte Stand ist aufgehoben. Die neue Fassung wird eingespielt, das dauert ein, zwei Minuten ...'
+grund=''
+einsetzen "$NEU" || grund='Die Dateien ließen sich nicht ersetzen.'
+if [ -z "$grund" ]; then starten || grund="$(grep -v 'karte=' "$PROTOKOLL" | tail -n 12)"; fi
+if [ -z "$grund" ] && [ "$(drin)" != "$(soll "$NEU")" ]; then grund="Es läuft noch der alte Stand. $(grep -v 'karte=' "$PROTOKOLL" | tail -n 30)"; fi
+if [ -n "$grund" ]; then
+  sag 'Das hat nicht geklappt, der alte Stand kommt zurück ...'
+  einsetzen "$WEG"; docker tag "$BILD:vorher" "$BILD"
+  if starten && [ "$(drin)" = "$(soll "$WEG")" ]; then sag 'Der alte Stand läuft wieder, deine Daten sind unverändert.'; else sag 'Auch der alte Stand startet gerade nicht. Deine Daten sind unverändert. Lass alles so stehen.'; fi
+  printf '\n%s\n' "$grund" >&2; ende 'Schick Claude dieses Fenster.'
+fi
+# Das vorvorige Programm braucht niemand mehr
+[ -z "$UR" ] || docker image rm "$UR" >/dev/null 2>&1 || true
+sag 'FERTIG. Die neue Fassung läuft.'
+echo "  Lade Ole und Valv im Browser einmal neu. Der alte Stand liegt noch unter $WEG."; echo

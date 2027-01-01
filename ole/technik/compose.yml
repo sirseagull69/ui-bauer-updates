@@ -1,0 +1,71 @@
+# Zwei Teile starten hier: "leitung" (steuert alles) und "tor" (nimmt die Adressen an).
+# Datenbank, Logins und deine Apps startet die Leitung selbst.
+name: smedja-valv
+services:
+  leitung:
+    build: { context: ., dockerfile: leitung/Dockerfile }
+    image: smedja-valv/leitung
+    container_name: gnista-leitung
+    restart: unless-stopped
+    init: true
+    environment:
+      TZ: ${ZEITZONE:-Europe/Berlin}
+      PORT_AUSSEN: ${PORT_AUSSEN:-80}
+      # Wie die Adressen enden. Auf dem PC bleibt es bei localhost, auf dem Server kommt ENDUNG=home.arpa in die .env
+      ENDUNG: ${ENDUNG:-localhost}
+      SCHEMA: ${SCHEMA:-http}
+      SERVER_ADRESSE: ${SERVER_ADRESSE:-}
+      # Speichergrenzen. Leer heisst: die Vorgabe, die dahinter steht. Mit mehr Arbeitsspeicher einfach in der .env hochsetzen, zum Beispiel SPEICHER_BAU=4g
+      SPEICHER_BAU: ${SPEICHER_BAU:-}                       # 2g, für den einen Bau, der gerade läuft
+      SPEICHER_BAU_DAZU: ${SPEICHER_BAU_DAZU:-}             # 2g, darf ein Bau zusätzlich auf die Platte auslagern
+      SPEICHER_FREI_VOR_BAU: ${SPEICHER_FREI_VOR_BAU:-}     # gut 2g, müssen frei sein, bevor gebaut wird
+      SPEICHER_WEBSITE: ${SPEICHER_WEBSITE:-}               # 128m, je fertige Website
+      SPEICHER_APP: ${SPEICHER_APP:-}                       # 512m, je App
+      SPEICHER_APP_HOECHSTENS: ${SPEICHER_APP_HOECHSTENS:-} # 1g, so viel kann man einer App in Ole geben
+      SPEICHER_POSTGRES: ${SPEICHER_POSTGRES:-}             # 1g, nur für den alten gemeinsamen Server, bis alle umgezogen sind
+      # Jede Datenbank hat ihren eigenen kleinen Server
+      SPEICHER_DB: ${SPEICHER_DB:-}                         # 1g, je Datenbank mit allem, was dazugehört
+      SPEICHER_DB_HOECHSTENS: ${SPEICHER_DB_HOECHSTENS:-}   # 4g, so viel kann man einer in Valv geben
+      SPEICHER_FREI_VOR_DB: ${SPEICHER_FREI_VOR_DB:-}       # 400m, müssen frei sein, bevor eine neue dazukommt
+      PLATTE_DB: ${PLATTE_DB:-}                             # 5g, je Datenbank mit ihren Dateien
+      KERNE: ${KERNE:-}                                     # 1, so viele Prozessorkerne darf ein Projekt höchstens beschäftigen
+      PLATTE_BAU: ${PLATTE_BAU:-}                           # 10g, was sich der Baukasten für schnelleres Bauen merkt
+      BAU_BILD: ${BAU_BILD:-}
+      # Zweite Kopie der Sicherungen, trägt server/nas-einrichten.sh ein
+      NAS_ORDNER: ${NAS_ORDNER:-}
+      NAS_SCHLUESSEL: ${NAS_SCHLUESSEL:-}
+    mem_limit: ${SPEICHER_LEITUNG:-256m}
+    memswap_limit: ${SPEICHER_LEITUNG_DAZU:-512m}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - daten:/daten
+      - dateien:/dateien
+      - tor:/tor
+      - ${SICHERUNGEN:-../Sicherungen}:/sicherungen
+    networks: [innen]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/gesund').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 30
+  tor:
+    image: caddy:2-alpine
+    container_name: gnista-tor
+    mem_limit: ${SPEICHER_TOR:-128m}
+    memswap_limit: ${SPEICHER_TOR:-128m}
+    environment: { GOMEMLIMIT: 100MiB }
+    restart: unless-stopped
+    command: ["caddy", "run", "--config", "/etc/caddy/start.json"]
+    # 127.0.0.1 heisst: nur dieser PC. Nicht das WLAN, nicht das Internet.
+    ports: ["127.0.0.1:${PORT_AUSSEN:-80}:${PORT_AUSSEN:-80}"]
+    volumes:
+      - ./tor/start.json:/etc/caddy/start.json:ro
+      - tor:/tor
+    # Feste Tür: sonst fällt sie kurz zu, wenn eine App dazukommt
+    networks: { innen: { gw_priority: 1000 } }
+networks:
+  innen: { name: gnista-innen }
+volumes:
+  daten: { name: gnista-daten }
+  dateien: { name: gnista-dateien }
+  tor: { name: gnista-tor }
