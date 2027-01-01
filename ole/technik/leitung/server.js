@@ -2,6 +2,8 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
+import {gzipSync} from 'node:zlib';
+import {createHash} from 'node:crypto';
 import {Readable} from 'node:stream';
 import {pipeline} from 'node:stream/promises';
 import {L, merk, Hinweis, HINTEN, ENDUNG, SCHEMA, SERVER, voll, netzadresse, app, NAME, ORT, FRUEHER} from './lager.js';
@@ -49,6 +51,8 @@ let arbeit = 0;
 const beschaeftigt = async tun => { arbeit++; try { return await tun(); } finally { arbeit--; } };
 const schick = (a, s, o) => { a.writeHead(s, {'Content-Type':'application/json; charset=utf-8', 'Cache-Control':'no-store'}); a.end(JSON.stringify(o ?? {})); };
 const stand = async p => ({...(p === 'valv' ? await valv.stand() : {...smedja.stand(), umzug:umzug.stand()}), passiert:L.passiert.slice(0, 8), getan:{anlegen:(p === 'valv' ? L.dbs : L.apps).some(x => !x.geloescht), verbinden:L.dbs.some(d => !d.geloescht && d.verbunden && app(d.id)), adresse:L.adressen.length > 0, fuellen:!!L.getan.fuellen, weg:!!L.getan.weg}, links:{smedja:'/weiter?zu=smedja', valv:'/weiter?zu=valv'}});
+/* Feste Dateien gepackt ausliefern und beim zweiten Mal nur sagen, dass sich nichts geändert hat. Gemerkt je Datei, bis sie sich auf der Platte ändert */
+const fertigeDateien = new Map(), datei = d => { const t = fs.statSync(d), stand = t.mtimeMs + '-' + t.size, da = fertigeDateien.get(d); if (da?.stand === stand) return da; const ganz = fs.readFileSync(d), b = {stand, ganz, klein:gzipSync(ganz), marke:'"' + createHash('sha256').update(ganz).digest('base64url').slice(0, 22) + '"'}; fertigeDateien.set(d, b); return b; };
 const server = http.createServer(async (q, a) => {
   const u = new URL(q.url, 'http://x'), P = HOSTS[(q.headers.host || '').toLowerCase()];
   a.setHeader('X-Content-Type-Options', 'nosniff'); a.setHeader('X-Frame-Options', 'DENY'); a.setHeader('Referrer-Policy', 'no-referrer'); a.setHeader('Content-Security-Policy', "default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
@@ -63,7 +67,9 @@ const server = http.createServer(async (q, a) => {
     if (u.pathname === '/eintritt'){ const c = tuer.einlass(u.searchParams.get('karte'), q); if (c) a.setHeader('Set-Cookie', c); a.writeHead(200, {'Content-Type':TYP.html, 'Cache-Control':'no-store'}); return a.end('<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=/"><title>Gleich da</title>'); }
     if (u.pathname === '/favicon.ico'){ a.writeHead(302, {Location:'/favicon.svg'}); return a.end(); }
     const wer = tuer.drin(q), drin = tuer.fertig(wer), f = u.pathname === '/' ? (drin ? '/index.html' : '/zu.html') : u.pathname;
-    if (q.method === 'GET' && /^\/(gnista\/)?[\w-]+\.(html|css|js|woff2|svg)$/.test(f)){ const d = path.join(UI, f === '/favicon.svg' ? '/favicon-' + P + '.svg' : f); if (!fs.existsSync(d)) return schick(a, 404, {fehler:'Gibt es nicht.'}); if (f === '/index.html' && SERVER) a.setHeader('Set-Cookie', tuer.verlaengern(q)); const e = f.split('.').pop(); a.writeHead(200, {'Content-Type':TYP[e], 'Cache-Control':e === 'woff2' ? 'max-age=31536000' : 'no-cache'}); return a.end(e === 'html' ? fs.readFileSync(d, 'utf8').replaceAll('{{produkt}}', P).replaceAll('{{zeichen}}', () => fs.readFileSync(path.join(UI, 'zeichen-' + P + '.svg'), 'utf8').trim()).replaceAll('{{name}}', NAME[P]).replaceAll('{{tuer}}', !SERVER ? 'symbol' : tuer.gesetzt() ? 'passwort' : wer ? 'festlegen' : 'karte').replace(/\{\{(\w+)\}\}/g, (x, k) => WORT[k] ?? x) : fs.readFileSync(d)); }
+    if (q.method === 'GET' && /^\/(gnista\/)?[\w-]+\.(html|css|js|woff2|svg)$/.test(f)){ const d = path.join(UI, f === '/favicon.svg' ? '/favicon-' + P + '.svg' : f); if (!fs.existsSync(d)) return schick(a, 404, {fehler:'Gibt es nicht.'}); if (f === '/index.html' && SERVER) a.setHeader('Set-Cookie', tuer.verlaengern(q)); const e = f.split('.').pop(); a.setHeader('Content-Type', TYP[e]); a.setHeader('Cache-Control', e === 'woff2' ? 'max-age=31536000' : 'no-cache');
+      if (e === 'html'){ a.writeHead(200); return a.end(fs.readFileSync(d, 'utf8').replaceAll('{{produkt}}', P).replaceAll('{{zeichen}}', () => fs.readFileSync(path.join(UI, 'zeichen-' + P + '.svg'), 'utf8').trim()).replaceAll('{{name}}', NAME[P]).replaceAll('{{tuer}}', !SERVER ? 'symbol' : tuer.gesetzt() ? 'passwort' : wer ? 'festlegen' : 'karte').replace(/\{\{(\w+)\}\}/g, (x, k) => WORT[k] ?? x)); }
+      const b = datei(d), klein = /\bgzip\b/.test(q.headers['accept-encoding'] || ''); a.setHeader('ETag', b.marke); a.setHeader('Vary', 'Accept-Encoding'); if (q.headers['if-none-match'] === b.marke){ a.writeHead(304); return a.end(); } if (klein) a.setHeader('Content-Encoding', 'gzip'); a.writeHead(200); return a.end(klein ? b.klein : b.ganz); }
     /* Änderungen nur von der eigenen Seite, nie von einer fremden Website aus */
     const eigen = q.headers.origin === SCHEMA + '://' + q.headers.host && (!q.headers['sec-fetch-site'] || q.headers['sec-fetch-site'] === 'same-origin');
     if (SERVER && q.method === 'POST' && ['/api/anmelden', '/api/passwort'].includes(u.pathname)){
