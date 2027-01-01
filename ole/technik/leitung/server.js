@@ -10,7 +10,6 @@ import {L, merk, Hinweis, HINTEN, ENDUNG, SCHEMA, SERVER, voll, netzadresse, app
 import {tor, torWach} from './tor.js';
 import * as tuer from './tuer.js';
 import {warte, still} from './docker.js';
-import {wiegen} from './messen.js';
 import * as heimnetz from './heimnetz.js';
 import * as zert from './zert.js';
 import * as valv from './valv.js';
@@ -18,7 +17,7 @@ import * as smedja from './smedja.js';
 import * as umzug from './umzug.js';
 import * as updates from './updates.js';
 import {zeilen as verlauf} from './mitschrift.js';
-import {fotos, fotoDatei} from './foto.js';
+import {fotos, fotoDatei, fotoNeu} from './foto.js';
 const UI = '/oberflaeche', TYP = {html:'text/html; charset=utf-8', css:'text/css; charset=utf-8', js:'text/javascript; charset=utf-8', woff2:'font/woff2', svg:'image/svg+xml'}, HOSTS = {[voll(ORT.smedja) + HINTEN]:'smedja', [voll(ORT.valv) + HINTEN]:'valv'}, ALT = new Set(FRUEHER.map(n => voll(n) + HINTEN));
 /* Texte, die auf dem PC anders lauten als auf dem Server */
 const WORT = {fuss:SERVER ? 'Läuft auf deinem Server. Aus dem Internet kommt niemand heran.' : 'Läuft nur auf diesem PC. Aus dem Internet kommt niemand heran.', auf:SERVER ? 'mit einer Eintrittskarte von deinem Server' : 'über das Symbol „' + NAME.smedja + ' und Valv starten“ auf deinem PC', endung:ENDUNG, schema:SCHEMA, ole:NAME.smedja, ort:SERVER ? 'server' : 'pc'};
@@ -31,7 +30,7 @@ const D = w => valv.finde(w.id), A = w => smedja.finde(w.id), F = w => smedja.fa
 const TUN = {
   getan:w => { if (['weg', 'fuellen'].includes(w.k)){ L.getan[w.k] = !!w.wert; merk(); } },
   'app-auftrag':() => ({auftrag:smedja.auftrag()}), 'app-neu':async w => ({fassung:(await smedja.neu(w)).id}), 'app-fassung':w => ({fassung:smedja.starte(A(w), w.text, w.eingang, null, {putzt:!!w.putzt}).id}), 'app-nochmal':w => ({fassung:smedja.nochmal(F(w)).id}), 'app-anhalten':w => smedja.anhalten(F(w)), 'app-dateien':w => smedja.dateien(A(w)), 'app-einfuegen':w => ({fassung:smedja.einfuegen(A(w), w.datei, w.inhalt, w.text, !!w.putzt).id}), 'app-alte-weg':async w => ({weg:await smedja.alteWeg(A(w))}), 'app-alte-wieder':w => smedja.alteWieder(A(w), w.fassungen), 'app-fassung-weg':w => smedja.fassungWeg(F(w)), 'app-fassung-wieder':w => smedja.fassungWieder(F(w)), 'app-zurueck':async w => ({fassung:(await smedja.zurueckholen(F(w))).id}),
-  'app-verbinden':w => smedja.verbinden(A(w), !!w.an), 'app-geheimnis':w => smedja.geheimnis(A(w), w.name, w.wert), 'app-geheimnis-weg':w => smedja.geheimnis(A(w), w.name, null), 'app-zeigen':w => ({wert:(smedja.geheimnisse(A(w)).find(v => v[0] === w.name) || [])[1] ?? ''}), 'app-aus':w => smedja.ausschalten(A(w), !!w.aus), 'app-speicher':w => smedja.speicherVon(A(w), w.mb), 'app-weg':w => smedja.loeschen(A(w)), 'app-wieder':w => smedja.wiederDa(w.id),
+  'app-verbinden':w => smedja.verbinden(A(w), !!w.an), 'app-geheimnis':w => smedja.geheimnis(A(w), w.name, w.wert), 'app-geheimnis-weg':w => smedja.geheimnis(A(w), w.name, null), 'app-zeigen':w => ({wert:(smedja.geheimnisse(A(w)).find(v => v[0] === w.name) || [])[1] ?? ''}), 'app-bild-neu':w => { const a = A(w), f = L.fassungen.find(f => f.p === a.kern && f.stand === 'online'); if (f) fotoNeu(f); }, 'app-aus':w => smedja.ausschalten(A(w), !!w.aus), 'app-speicher':w => smedja.speicherVon(A(w), w.mb), 'app-weg':w => smedja.loeschen(A(w)), 'app-wieder':w => smedja.wiederDa(w.id),
   'app-heimnetz':w => heimnetz.erlauben(A(w), w.ziel, !!w.an),
   'umzug-bauen':() => umzug.bauen(), 'umzug-suchen':() => umzug.suchen(), 'umzug-aendern':() => umzug.aendern(), 'umzug-fertig':() => umzug.fertig(),
   'updates-suchen':() => updates.suchen(), 'updates-holen':w => updates.holen(w.teil), 'updates-zurueck':w => updates.zurueck(w.teil), 'updates-auto':w => updates.auto(!!w.an),
@@ -107,4 +106,4 @@ process.on('unhandledRejection', e => console.error('Unerwartet', e));
 await warte(async () => { await tor(); return true; }, 60000, 'Das Tor antwortet nicht').catch(e => console.error(e.message));
 (async function los(){ try { await heimnetz.nachziehen(true); await valv.einrichten(); await tor(); await smedja.wecken(); await tor(); } catch (e){ console.error('Einrichten', e.message); valv.bereitschaft.text = 'Valv kommt gerade nicht hoch. Es wird weiter versucht.'; setTimeout(los, 15000); } })();
 const immer = (tun, ms) => { let an = false; const l = async () => { if (an || umzug.ruhe.an) return; an = true; try { await tun(); } catch (e){ console.error(e.message); } an = false; }; setInterval(l, ms); setTimeout(l, 3000); };
-immer(smedja.messen, 10000); immer(async () => { if (await torWach()) return; if (SERVER) await still(['start', 'gnista-tor']); await tor(); await smedja.anhaengen(); }, 3000); immer(() => beschaeftigt(valv.nacht), 60000); immer(valv.wachen, 60000); immer(heimnetz.nachziehen, 60000); immer(wiegen, 300000); immer(() => beschaeftigt(valv.aufsNas), 60000); immer(smedja.aufraeumen, 600000); immer(fotos, 30000);
+immer(smedja.messen, 10000); immer(async () => { if (await torWach()) return; if (SERVER) await still(['start', 'gnista-tor']); await tor(); await smedja.anhaengen(); }, 3000); immer(() => beschaeftigt(valv.nacht), 60000); immer(valv.wachen, 60000); immer(heimnetz.nachziehen, 60000); immer(() => beschaeftigt(valv.aufsNas), 60000); immer(smedja.aufraeumen, 600000); immer(fotos, 30000);

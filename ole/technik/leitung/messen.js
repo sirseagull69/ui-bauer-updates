@@ -7,6 +7,3 @@ export async function sammeln(){
   const neu = new Map(); for (const z of t.split('\n')){ const [n, m, c] = z.split('\t'); if (n && zahl(m)) neu.set(n, {ram:zahl(m), cpu:parseFloat(c) || 0}); }
   return messwerte = neu;
 }
-/* Was eine App selbst abgelegt hat. Das Nachsehen kostet Docker Zeit, darum nur alle paar Minuten */
-export let abgelegt = new Map();
-export async function wiegen(){ const t = await still(['ps', '-s', '--filter', 'label=smedja.app', '--format', '{{.Names}}\t{{.Size}}']); if (t !== null) abgelegt = new Map(t.split('\n').filter(Boolean).map(z => { const [n, g] = z.split('\t'); return [n, zahl(g)]; })); }

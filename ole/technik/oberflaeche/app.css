@@ -271,3 +271,6 @@ html[data-produkt=smedja][data-theme=dark]{--stufe-0:#30141e;--stufe-1:#5a2339;-
  .g .fassungen .g-marke{align-self:start}
 }
 img.mini{object-position:top}
+/* Drei Zahlen zu einem Projekt: am Computer nebeneinander, am Handy die Aufrufe breit und darunter zwei */
+.g .g-dash:has(>#lram)>:is(#kruf,#lram,#lcpu){grid-column:span 4}
+@media(max-width:1000px){.g .g-dash:has(>#lram)>:is(#lram,#lcpu){grid-column:span 6!important}.g .g-dash:has(>#lram)>#kruf{grid-column:1/-1!important}}

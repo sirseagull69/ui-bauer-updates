@@ -20,20 +20,29 @@ async function browser(){
   for (const n of ((await still(['images', WER, '--format', '{{.Repository}}:{{.Tag}}'])) || '').split('\n')) if (n && n !== BILD) await still(['rmi', n]);
 }
 /* Was noch nie dran war, zuerst. Eine App, bei der es nicht klappt, hält die anderen so nicht auf */
-const spaeter = new Map(), fehlt = () => L.fassungen.filter(f => f.stand === 'online' && f.behaelter && f.port && !f.foto && (f.fotoMal || 0) < VERSUCHE && !(spaeter.get(f.id) > Date.now()) && L.apps.some(a => a.kern === f.p && !a.geloescht && !a.aus)).sort((a, b) => (a.fotoMal || 0) - (b.fotoMal || 0))[0];
-let laeuft = false, pause = 0;
+const spaeter = new Map(), fehlt = () => L.fassungen.filter(f => f.stand === 'online' && f.behaelter && f.port && (!f.foto || f.fotoNeu) && (f.fotoMal || 0) < VERSUCHE && !(spaeter.get(f.id) > Date.now()) && L.apps.some(a => a.kern === f.p && !a.geloescht && !a.aus)).sort((a, b) => (a.fotoMal || 0) - (b.fotoMal || 0))[0];
+let laeuft = false, pause = 0, grundAlle = '';
+const ENG = 'Gerade ist zu wenig Arbeitsspeicher frei.';
+/* Für die Einstellungen eines Projekts: Kommt noch eins, oder hat es nicht geklappt? */
+export const fotoLage = f => f.stand !== 'online' || f.foto && !f.fotoNeu ? null : {bald:(f.fotoMal || 0) < VERSUCHE, grund:f.fotoGrund || grundAlle};
+export function fotoNeu(f){ delete f.fotoMal; delete f.fotoGrund; f.fotoNeu = true; spaeter.delete(f.id); pause = 0; merk(); fotos().catch(e => console.error('Bild', e.message)); }
 /* Immer nur eines, nie neben einem Bau und nur, wenn genug Arbeitsspeicher frei ist */
 export async function fotos(){
   if (laeuft) return; laeuft = true;
-  try { for (let f; Date.now() > pause && (f = fehlt()) && !L.fassungen.some(x => x.stand === 'laeuft') && maschine().frei > (MAX + 300)*1048576;) await knipse(f); } finally { laeuft = false; }
+  /* Nach einem Update, das am Bildermachen etwas ändert, bekommt jede App neue Versuche */
+  for (const f of L.fassungen) if (f.fotoMal && f.fotoMit !== kennung){ delete f.fotoMal; delete f.fotoGrund; }
+  try { for (let f; Date.now() > pause && (f = fehlt()) && !L.fassungen.some(x => x.stand === 'laeuft');){
+    if (maschine().frei <= (MAX + 300)*1048576){ grundAlle = ENG; break; }
+    await knipse(f);
+  } } finally { laeuft = false; }
 }
 async function knipse(f){
   /* Lässt sich der Browser nicht bauen, liegt das nicht an der App. Eine Viertelstunde später nochmal */
-  try { await browser(); } catch (e){ pause = Date.now() + 900000; console.error('Bild', 'Browser', e.message.slice(-400)); return; }
+  try { await browser(); grundAlle = ''; } catch (e){ pause = Date.now() + 900000; grundAlle = 'Der kleine Browser dafür ließ sich nicht laden.'; console.error('Bild', 'Browser', e.message.slice(-400)); return; }
   try {
     await still(['rm', '-f', WER]);
-    const j = JSON.parse(await docker(['run', '--rm', '--name', WER, '--label', 'gnista=1', '--network', 'gnista-app-' + f.p, ...grenze(MAX), '--cpus', '1', '--pids-limit', '400', '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges', '--log-driver', 'none', BILD, 'node', '/foto.mjs', 'http://' + f.behaelter + ':' + f.port + '/'], {ms:90000}));
-    if (!L.fassungen.includes(f)) return; const o = ordner(f.p, f.id); fs.mkdirSync(o, {recursive:true}); for (const art of ['breit', 'schmal']) fs.writeFileSync(path.join(o, art + '.jpg'), Buffer.from(j[art], 'base64')); f.foto = Date.now(); delete f.fotoMal;
-  } catch (e){ f.fotoMal = (f.fotoMal || 0) + 1; spaeter.set(f.id, Date.now() + 300000*f.fotoMal); await still(['rm', '-f', WER]); console.error('Bild', f.p, e.message.slice(-400)); }
+    const j = JSON.parse(await docker(['run', '--rm', '--name', WER, '--label', 'gnista=1', '--network', 'gnista-app-' + f.p, ...grenze(MAX), '--cpus', '2', '--pids-limit', '400', '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges', '--log-driver', 'none', BILD, 'node', '/foto.mjs', 'http://' + f.behaelter + ':' + f.port + '/', ...(f.fotoMal ? ['ruhig'] : [])], {ms:120000}));
+    if (!L.fassungen.includes(f)) return; const o = ordner(f.p, f.id); fs.mkdirSync(o, {recursive:true}); for (const art of ['breit', 'schmal']) fs.writeFileSync(path.join(o, art + '.jpg'), Buffer.from(j[art], 'base64')); f.foto = Date.now(); delete f.fotoMal; delete f.fotoGrund; delete f.fotoNeu;
+  } catch (e){ f.fotoMal = (f.fotoMal || 0) + 1; f.fotoMit = kennung; f.fotoGrund = /zur Ruhe|zu lange/.test(e.message) ? 'Die Seite bewegt sich zu viel für ein Bild.' : 'Die Seite ließ sich dafür nicht öffnen.'; spaeter.set(f.id, Date.now() + (f.fotoMal === 1 ? 5000 : 300000)); await still(['rm', '-f', WER]); console.error('Bild', f.p, e.message.slice(-400)); }
   merk();
 }

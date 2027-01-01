@@ -3,7 +3,7 @@
 4138194cf02046d9443e7eaf941b89cc9f937cc32edda8fba2d0db924abbad4d  ./server/LIES MICH.txt
 0dc0c79bcfabb5ba96cc91137f9a590b06e9585180275808a515ef08277113b3  ./server/aktualisieren.sh
 df1f7aeac985b75289cf33f04b747c606c16dfec1a15bd9982987455e2a54918  ./server/alles-zurueckholen.sh
-c8404cf94e0cca2d4b750a758f3e68ad6f30a5266a7f04268614353ff1ad6e89  ./server/fassung.txt
+f727ae6d6fad17887ffea62ddfc20d99493ba64c206df2f0937b5c5f496de2c8  ./server/fassung.txt
 24378bd5e605389da46c6b7ac103d0eb24f421b8454b73907db8a225ac7c6b20  ./server/gemeinsam.sh
 41f36f9ea0cf9dc16dab368ab1d3698376231aaf0446909a4c13c26e73a0aaf4  ./server/nas-einrichten.sh
 8d65d2e44d9a0bbe3660e88656d5f839a22c2b4f97069183ac062a082bee93c6  ./server/nas-zurueckholen.sh
@@ -18,21 +18,21 @@ b0f697aca4feaed8ba3fc042f0c9d932a2c4e1f2bb47d653a985590b32c1d5a7  ./server/start
 5147d1929853d0774b073f52406ef253b6a92e12629db4d186dc2b36c98667ae  ./technik/leitung/Dockerfile
 595875eb5296bb5fbe5bf5e5fbc9f604fbf6b0e33c54e1b69425f2ed1c915c0d  ./technik/leitung/baukasten.js
 8a55596dab8f3e22232b04a67567356ca6519d644ec79bbf00468772d0b491f5  ./technik/leitung/docker.js
-16210e4f453c8d76bc4f8c90ef59c867c59536c96ee37a85e254897463a06832  ./technik/leitung/foto.js
-a3df31038aadf8b757b19c3cc93a08aaba3747558e4d07040af66d6c766cea05  ./technik/leitung/foto/Dockerfile
-6d3270b300371d93d18b5ef42e26c80eed06df0ac3ac03ab989c3245a56d62b6  ./technik/leitung/foto/foto.mjs
+c1b6d94f15220cfbdbd2bace5979a61c932633df0dd453d050ff055884bb58a6  ./technik/leitung/foto.js
+b6a60ca067bfeefcc42864f04085bfb9d7be3e42bd8e53dd3be565296d2c86f0  ./technik/leitung/foto/Dockerfile
+a8e30fc7ec36a15705a78d1372b0216179210c4c7150885da4076e22a8c00a1b  ./technik/leitung/foto/foto.mjs
 f84da3992c39983cdc1a1d5f77aa4c3065697db3e49840f8d453ffbba92f19c1  ./technik/leitung/grenzen.js
 99cc94493648961f6916569772d34a440fd620c7ea933812a3a00ace99ccf8af  ./technik/leitung/heimnetz.js
 a20b5d408ab9906c13f812da650ee08bda87075bcc32ca95949f551ec67b5bcd  ./technik/leitung/karte.js
 e1e6d053d5bb841856b22e9458ae73417bc9e0a0b158f472694924a7050b05ba  ./technik/leitung/lager.js
-26384ae245a13b31dbf8fe67d36ada769d7ec362f72b2141beb35a6eccd17230  ./technik/leitung/messen.js
+788418c905ea4c61fc1693fbfe0e5580abd81a3b461c48efa5537c2543e9c0bd  ./technik/leitung/messen.js
 321ac58903554dadb85ac534d000ce3171a40ca16f917960a85f28008037f4bc  ./technik/leitung/mitschrift.js
 882ee335f47983955ef62f8242ec9cfa2c0180b4b821fa8213191e4d8b185bf4  ./technik/leitung/nas-lauf.js
 942d184a4a8bf98d418fc8841efc5b09217cd2638463a001edc819326a314d2e  ./technik/leitung/nas.js
 78f18c873c12e0d813fd5b24e5e5af5e6590fc94b6a3b855aa86a9ddcf7ee170  ./technik/leitung/package-lock.json
 8d410066f8ee892ff8fe3d1d5125aee662fffdfb5adcc0b30b3c280cdbfe5bf2  ./technik/leitung/package.json
-15c6d22821d3677127e1a7f5ed0dd5ab11ee95465392891b25486cd705310aac  ./technik/leitung/server.js
-ca4813f0e8b89370ebfffcbef52e39089a9c37b2127292e303f91c4b5bd5cccb  ./technik/leitung/smedja.js
+7e91c7b7c676a29d87d61f8280157c604899bcf25dec6d94096cd29c0dac70b4  ./technik/leitung/server.js
+9a0c50b7cf5c32609315cdd37314e228b5138062ee06721c60b4719043c9e557  ./technik/leitung/smedja.js
 32872558c7785c901e996567cb7186bad877dfa7e618af3cfc714e99acbfcba8  ./technik/leitung/tor.js
 48b9b818b348f0360191acb29685888b3dc146a7c173f884af8fa0d02a014886  ./technik/leitung/tuer.js
 5981907c9427136b86be7de6530daf0aa2ea2264d135243d085229489131edad  ./technik/leitung/umzug-lauf.js
@@ -40,8 +40,8 @@ ca4813f0e8b89370ebfffcbef52e39089a9c37b2127292e303f91c4b5bd5cccb  ./technik/leit
 e430d03c801a3e8e4fc9b31dbb21776c62f4a10b52c33a42dfe2a2822b1b0bb3  ./technik/leitung/updates.js
 de3570bad7b3e2d64c39f94bb8acc950df978f684a5dd75ea399d7944a335d82  ./technik/leitung/valv.js
 7142c87d444c9b07fd3a28bf2292b5e2c03cc653d90627a646b989b764226e59  ./technik/leitung/zert.js
-cc48df360f3bbe40f0430f9e57476d3b421b0e1fdfb95a4cbba6211ede1e5d8c  ./technik/oberflaeche/app.css
-bca78380fa85cbc7539bdfb090716c76873804df67648e4696acf038c54d3da1  ./technik/oberflaeche/app.js
+524775d9f6fad4c74d4da016887d14f984b1a68be9f5ebce32bc10ac5cf23d02  ./technik/oberflaeche/app.css
+0daa2df29c519af3443e189b219c669d4ba3be300c8305e75bd40723e5d73c1e  ./technik/oberflaeche/app.js
 a47f516f014bfb57372c43e08f5621b793da389ee70d24ce2c9bff6deaa7bd9b  ./technik/oberflaeche/favicon-smedja.svg
 b3b2c26fe9349aabb11f0e9739821b058efefdf1e5194381f0f9fd4fe931ec8a  ./technik/oberflaeche/favicon-valv.svg
 9fe5dad19a3eaab3e47f6aef2447972a298b6cb305c210dc4689e2361cb9c9d6  ./technik/oberflaeche/index.html

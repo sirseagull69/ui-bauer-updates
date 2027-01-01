@@ -15,8 +15,8 @@ import {folge, vergiss, protokolliere} from './mitschrift.js';
 import * as valv from './valv.js';
 import {nacheinander, platz, uebergelaufen, vorbereiten, NAME as BAUKASTEN} from './baukasten.js';
 import {WEBSITE, APP, APP_HOECHSTENS, STUFEN, BAU, BAU_NODE, grenze, inWorten, maschine, KERNE} from './grenzen.js';
-import {sammeln, abgelegt} from './messen.js';
-import {fotos, fotoVon, fotoWeg} from './foto.js';
+import {sammeln} from './messen.js';
+import {fotos, fotoVon, fotoLage, fotoWeg} from './foto.js';
 const QUELLEN = '/daten/quellen', EINGANG = '/daten/eingang', HOECHSTENS = 1e9, BEHALTEN = 8;
 const netzVon = a => 'gnista-app-' + a.kern, bildVon = f => 'smedja/' + f.p + ':' + f.id;
 export const finde = id => { const a = app(id); if (!a) throw new Hinweis('Dieses Projekt gibt es nicht mehr.'); return a; };
@@ -185,7 +185,7 @@ export const ausschalten = (a, weg) => einzeln(a, async () => {
 export function umbauen(a){
   const f = L.fassungen.find(x => x.id === a.umzug), q = f && path.join(QUELLEN, a.kern, f.id); if (!f || f.stand === 'weg'){ delete a.umzug; delete a.umzugAus; sofort(); throw new Hinweis('Diese Fassung von „' + a.name + '“ gibt es nicht mehr. Stell eine andere online.'); }
   if (von(a).some(x => x.stand === 'laeuft')) throw new Hinweis('Hier wird gerade schon gebaut.'); if (!fs.existsSync(q)) throw new Hinweis('Der Ordner von „' + a.name + '“ ist nicht mehr da. Lade ihn einmal neu hoch.');
-  Object.assign(f, {stand:'laeuft', prozent:0, zeilen:[], los:Date.now()}); delete f.grund; delete f.putzt; delete f.foto; delete f.fotoMal; sofort(); baue(a, f, q).catch(e => console.error(e));
+  Object.assign(f, {stand:'laeuft', prozent:0, zeilen:[], los:Date.now()}); delete f.grund; delete f.putzt; delete f.foto; delete f.fotoMal; delete f.fotoGrund; delete f.fotoNeu; sofort(); baue(a, f, q).catch(e => console.error(e));
 }
 const antwortet = f => warte(async () => { if (await docker(['inspect', f.behaelter, '-f', '{{.State.Running}}']) !== 'true') throw Object.assign(new Error('gestorben'), {tot:true}); const r = await docker(['exec', 'gnista-tor', 'wget', '-S', '-T', '5', '-O', '/dev/null', 'http://' + f.behaelter + ':' + f.port + '/'], {ms:8000}).then(() => 'gut', e => e.message); return r === 'gut' || /HTTP\/1\.[01] \d\d\d/.test(r); }, 60000, 'keine Antwort');
 /* Mehr oder weniger Speicher geht im laufenden Betrieb */
@@ -264,7 +264,7 @@ const erlaubtHier = a => { const f = L.fassungen.find(f => f.p === a.kern && f.s
 export function stand(){
   const an = new Map(L.apps.filter(a => !a.geloescht).map(a => [a.kern, a.id]));
   return {bereit:valv.bereitschaft, gezaehlt:gezaehltSeit(), wach:wach(), speicher:{ganz:speicher.ganz, frei:speicher.frei, reihe:belegt}, stufen:STUFEN, hinten:HINTEN, sperre:sperre.text,
-    projekte:[...an.keys()].map(k => { const a = L.apps.find(x => x.kern === k), d = db(a.id); return {id:a.id, name:a.name, satz:a.satz, form:a.form, stunden:a.stunden, ram:speicher.apps[a.id] || 0, cpu:speicher.cpus[a.id] || 0, kerne:KERNE, abgelegt:abgelegt.get(L.fassungen.find(f => f.p === k && f.stand === 'online')?.behaelter) ?? null, darf:erlaubtHier(a), aus:!!a.aus, heim:a.heim || [], mb:Math.min(a.mb || APP, APP_HOECHSTENS), app:!SEITE.includes(artVon(L.fassungen.find(f => f.p === k && f.stand === 'online') || L.fassungen.find(f => f.p === k) || {art:'seite'})), db:!!(d && d.verbunden), geloescht:L.fassungen.filter(f => f.p === k && f.stand === 'weg').length, vars:geheimnisse(a).map(([k, , f]) => [k, f])}; }),
-    staende:L.fassungen.filter(f => an.has(f.p) && f.stand !== 'weg').map(f => ({id:f.id, p:an.get(f.p), text:nameVon(f), nummer:f.nummer, wann:f.wann, stand:f.stand, prozent:f.prozent, dauer:f.dauer, grund:f.grund, foto:fotoVon(f), zeilen:f.zeilen, los:f.los, wartet:f.stand === 'laeuft' ? platz(f) : null})),
+    projekte:[...an.keys()].map(k => { const a = L.apps.find(x => x.kern === k), d = db(a.id); return {id:a.id, name:a.name, satz:a.satz, form:a.form, stunden:a.stunden, ram:speicher.apps[a.id] || 0, cpu:speicher.cpus[a.id] || 0, kerne:KERNE, darf:erlaubtHier(a), aus:!!a.aus, heim:a.heim || [], mb:Math.min(a.mb || APP, APP_HOECHSTENS), app:!SEITE.includes(artVon(L.fassungen.find(f => f.p === k && f.stand === 'online') || L.fassungen.find(f => f.p === k) || {art:'seite'})), db:!!(d && d.verbunden), geloescht:L.fassungen.filter(f => f.p === k && f.stand === 'weg').length, vars:geheimnisse(a).map(([k, , f]) => [k, f])}; }),
+    staende:L.fassungen.filter(f => an.has(f.p) && f.stand !== 'weg').map(f => ({id:f.id, p:an.get(f.p), text:nameVon(f), nummer:f.nummer, wann:f.wann, stand:f.stand, prozent:f.prozent, dauer:f.dauer, grund:f.grund, foto:fotoVon(f), bild:fotoLage(f), zeilen:f.zeilen, los:f.los, wartet:f.stand === 'laeuft' ? platz(f) : null})),
     adressen:[...L.adressen.filter(x => an.has(x.p)).map(x => ({name:x.name, p:an.get(x.p)})), ...[...an.values()].map(id => ({name:voll(id), p:id, fest:true}))]};
 }
