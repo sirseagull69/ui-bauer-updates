@@ -424,6 +424,30 @@ Antworte NUR mit JSON: {"entwuerfe":[{"nr":1,${vorher && vorher.length ? '"offen
     cands.forEach(c => { const e = list.find(x => Number(x.nr) === c.nr); c.seen = !!e; c.offen = vorher && e && Array.isArray(e.offen) ? [...new Set(e.offen.map(x => parseInt(String(x).replace(/^\D+/, ''), 10) - 1).filter(x => vorher[x]))] : null;
       c.design = e ? Math.max(0, Math.min(100, Number(e.punkte) || 0)) : 50; c.why = e ? kurz(e.grund, 170) : ''; c.flaws = e && Array.isArray(e.fehler) ? e.fehler.map(x => (x && typeof x === 'object' ? { kurz: cut(x.kurz, 90), stelle: cut(x.stelle, 80), text: cut(x.text || x.kurz, 300) } : { text: cut(x, 300) })).filter(x => x.text).slice(0, 8) : []; });
   }
+  // Zwei Noten aus zwei Gesprächen schwanken. Bevor eine nachgebesserte Fassung verworfen wird, sieht Claude beide nebeneinander
+  async function nachherBesser(o, p, a, b) {
+    try { const j = parseJson(await call(`Eine Oberfläche wurde nachgebessert. Vergleiche die Fotos von Fassung 1 (davor) und Fassung 2 (danach). Welche würde der Auftraggeber nehmen?
+Auftrag:
+${zitat('auftrag', o.ask)}
+So ist er gemeint: ${p.verstanden || 'wie im Auftrag beschrieben'}${erwartung(p)}
+Im Browser gemessen, Fassung 1:
+${facts(a.report)}
+Fassung 2:
+${facts(b.report)}
+Es zählt, was man sieht und benutzen kann: Ist das Erwartete da, ist es gefüllt statt leer, ist etwas verrutscht oder verloren gegangen? Zu voll ist ein Fehler, mehr gezeigter Inhalt allein nicht. Bei Gleichstand nimm Fassung 1.
+Antworte NUR mit JSON: {"vergleich":"ein kurzer Satz","besser":1}`, { effort: 'low', images: shots(a.report, 'Fassung 1').concat(shots(b.report, 'Fassung 2')) })); return !!j && Number(j.besser) === 2; }
+    catch (e) { if (e && e.aborted) throw e; return false; }
+  }
+  // Mängel, die nur auf Fotos zu sehen sind: Welche sind nach einer Änderung noch da? Ohne Antwort bleiben alle stehen
+  async function nochOffen(o, report, l) {
+    try { const j = parseJson(await call(`Diese Mängel hatte eine Oberfläche, bevor sie geändert wurde. Sieh bei jedem auf den neuen Fotos nach, ob er noch zu sehen ist. Nur halb behoben zählt als offen.
+Auftrag:
+${zitat('auftrag', o.ask)}
+Mängel:
+${nummeriert(l.map(voll => ({ voll })))}
+Antworte NUR mit JSON: {"offen":["Nummern der Mängel, die noch zu sehen sind, leer wenn alle weg sind"]}`, { effort: 'low', images: shots(report, 'Jetzt', true) })); if (!j || !Array.isArray(j.offen)) return l; const n = j.offen.map(x => parseInt(String(x).replace(/^\D+/, ''), 10)); return l.filter((x, i) => n.includes(i + 1)); }
+    catch (e) { if (e && e.aborted) throw e; return l; }
+  }
   const total = c => Math.round(0.6 * (c.design == null ? 50 : c.design) + 0.4 * c.report.score);
 
   async function change(html, task, onText, whole, { zusatz = '', ...extra } = {}) {
@@ -458,6 +482,7 @@ Antworte NUR mit JSON: {"entwuerfe":[{"nr":1,${vorher && vorher.length ? '"offen
     zu.prueft(html); const report = await look(o, html, s => say('progress', Object.assign({ nr: c.nr }, s))); zu.danach(report.issues);
     return Object.assign({}, c, { html, report, flaws: [], rest: [], design: c.design, zu });
   }
+  const wort = f => (f.kurz ? f.kurz.replace(/\.$/, '') + ': ' : '') + f.text;
   const pub = c => ({ nr: c.nr, name: c.name, html: c.html, score: total(c), why: c.why || '', checks: c.report.checks, issues: c.report.issues.map(i => i.text).concat(c.rest || []) });
 
   async function build(o) {
@@ -508,15 +533,19 @@ Antworte NUR mit JSON: {"entwuerfe":[{"nr":1,${vorher && vorher.length ? '"offen
       let next; try { next = await repair(o, best, liste, p, bis); } catch (e) { if (e && e.aborted) throw e; if (!enough() && !hint) hint = Date.now() >= bis - 500 ? 'Nach ' + Math.round(NACHBESSERN / 6e4) + ' Minuten war Schluss, es gilt der beste Stand davor.' : (e && e.message) || ''; break; } // der bisherige Stand bleibt gültig
       if (!next || enough()) break;
       say('progress', { nr: best.nr, part: next.html });
-      const alte = best.flaws || [], wort = f => (f.kurz ? f.kurz.replace(/\.$/, '') + ': ' : '') + f.text;
+      const alte = best.flaws || [];
       if (strong) { const sicht = alte.map(f => ({ voll: f.text })); try { await judge(o, p, [next], sicht); } catch (e) { if (e && e.aborted) throw e; } if (!next.seen) next.design = best.design;
         if (next.offen) { const erst = best.report.issues.length; next.zu.gesehen(next.offen.map(x => x + erst)); next.rest = next.offen.map(x => wort(alte[x])); } }
       // Nur übernehmen, wenn es wirklich nicht schlechter wurde (kleine Schwankung in der Bewertung zählt nicht)
-      if (next.report.score < best.report.score || total(next) < total(best) - 2) { best.rest = alte.slice(0, 3).map(wort); say('progress', { nr: best.nr, part: best.html, punkte: PUNKT.anzeige(liste), marke: null, neu: false, doing: 'Der Stand davor war besser' }); break; } // Der alte Stand bleibt, also auch seine Mängel
+      let schlechter = next.report.score < best.report.score || total(next) < total(best) - 2, verglichen = false; const schwer = new Set(best.report.issues.filter(x => x.hard).map(x => x.k));
+      if (schlechter && next.seen && !next.report.issues.some(x => x.hard && !schwer.has(x.k))) { verglichen = true; say('progress', { nr: best.nr, doing: 'Vergleicht mit dem Stand davor' }); schlechter = !await nachherBesser(o, p, best, next); if (enough()) schlechter = true; }
+      { const z = zeiten.filter(x => x.s === 'repair').pop(); if (z) (z.runden = z.runden || []).push({ technik: [best.report.score, next.report.score], design: strong ? [best.design, next.design] : undefined, verglichen, genommen: !schlechter }); } // zum Nachsehen, warum eine Runde zählte oder nicht
+      if (schlechter) { best.rest = alte.map(wort); say('progress', { nr: best.nr, part: best.html, punkte: PUNKT.anzeige(liste), marke: null, neu: false, doing: 'Der Stand davor war besser' }); break; } // Der alte Stand bleibt, also auch seine Mängel
       // Eine zweite Runde kostet gut zwei Minuten: nur, wenn noch etwas Schweres offen ist oder der Entwurf schwach wirkt
       const gebracht = total(next) >= total(best) + 3; best = next; if (!gebracht) break; // eine Runde ohne spürbare Wirkung wiederholt man nicht
       if (next.design >= 70 && !next.report.issues.some(x => x.hard)) break;
     }
+    if (!best.rest && (best.flaws || []).length) best.rest = best.flaws.map(wort); // kam das Nachbessern nicht zustande, sind die Mängel noch da
     cands[0] = best; say('done');
     return { zeiten, weiter: weiterVon(p), nachgefragt: antworten().slice(0, genommen).map(alsSatz), title: p.titel || '', vorgefuehrt: cut(p.vorgefuehrt, 160).trim(), art, stil, masse, must: p.pflicht || [], hint, ohneUrteil, ohneFotos: !!fotos && art === 'website' && willFotos(o.ask) && !(o.bilder || []).length, best: pub(best), others: cands.slice(1).map(pub) };
   }
@@ -539,7 +568,10 @@ Antworte NUR mit JSON: {"entwuerfe":[{"nr":1,${vorher && vorher.length ? '"offen
         const r2 = await look(o, h2, on); zu.danach(r2.issues); if (r2.score >= rep.score) { html = h2; rep = r2; on({ part: h2 }); }
       } catch (e) { if (e && e.aborted) throw e; }
     }
-    say('done'); return { best: { html, checks: rep.checks, issues: rep.issues.map(i => i.text), score: rep.score } };
+    // Gemessenes steht in rep. Was nur auf den Fotos aufgefallen war, verschwindet nicht durch eine andere Änderung
+    const gemessen = new Set(before.issues.map(i => i.text)); let rest = (o.offen || []).map(x => cut(x, 400)).filter(x => x && !gemessen.has(x) && !/Steht nicht im Auftrag|Erfundene Angaben/.test(x)).slice(0, 8);
+    if (rest.length) { on({ doing: 'Sieht nach den offenen Punkten' }); rest = await nochOffen(o, rep, rest); }
+    say('done'); return { best: { html, checks: rep.checks, issues: rep.issues.map(i => i.text).concat(rest), score: rep.score } };
   }
   return { build, edit };
 }
