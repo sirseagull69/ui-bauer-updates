@@ -59,6 +59,7 @@ app.whenReady().then(async () => {
     ok('Fenster bleibt bei der eigenen Oberfläche', eigene(w.webContents.getURL()) && !eigene('file:///C:/Users/x/Downloads/index.html') && !eigene('file://fremd/freigabe/index.html') && !eigene('https://example.com/index.html'));
     w.destroy(); srv.close(); tcp.close(); udp.close(); }
   const drei = await Promise.all([S.gut, S.neubau, S.gut].map(h => inspect(h))); ok('Drei gleichzeitig, alle sauber', drei.every(r => !r.issues.length) && drei[1].checks.klicks === 5);
+  { const ruf = S.gut.replace('</header>', '</header><a href="tel:01234567890" style="display:inline-block;padding:12px">Direkt</a><button id="ruf">Jetzt anrufen</button><button id="mail">Mail schreiben</button>').replace('</body>', `<script>ruf.onclick=()=>{location.href='tel:'+'01234567890'};mail.onclick=()=>{location.href='mailto:a@example.org'}</script></body>`), r = await inspect(ruf); ok('Anrufen und Mail sind kein Mangel', ruf.includes('ruf.onclick') && !r.issues.some(i => /weg|tot/.test(i.k))); r.issues.forEach(i => console.log('   ', i.text)); }
   const ab = new AbortController(); ab.abort(); ok('Abgebrochene Prüfung startet nicht', await inspect(S.gut, ab.signal).then(() => false, e => !!e.aborted));
   app.exit(bad ? 1 : 0);
 });
