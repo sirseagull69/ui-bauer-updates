@@ -732,8 +732,12 @@ const LIVE = '(' + (() => {
         if (sText !== sNeu) schild.textContent = sText = sNeu; const b = schild.offsetWidth, h = schild.offsetHeight, x = mr && Math.max(6, Math.min(mr[0], innerWidth - 10 - b));
         // Über oder unter der Stelle, wo es weniger verdeckt. Sonst innen, ohne Stelle in der freiesten Ecke
         const zahl = (x, yy) => { let n = 0; for (let i = 0; i < 24; i++){ const e = document.elementFromPoint(x + b*((i % 8) + .5)/8, yy + h*(.2 + .3*(i >> 3))); if (e && (e.closest('button,a,input,select,label') || [...e.childNodes].some(c => c.nodeType === 3 && c.data.trim()))) n++; } return n; };
-        if (mEl && mr && da && Math.abs(g - y) < 2 && !platz){ const L = [['o', mr[1] - s - h - 9], ['u', mr[3] - s + 9]].filter(l => l[1] >= 6 && l[1] + h <= innerHeight - 6); platz = voll || !L.length ? 'i' : L.length < 2 || zahl(x, L[0][1]) <= zahl(x, L[1][1]) ? L[0][0] : L[1][0]; }
-        if (mEl && mr) sl = platz ? [platz === 'i' ? x + 14/sg : x, platz === 'o' ? mr[1] - h - 9 : platz === 'u' ? mr[3] + 9 : mr[1] + 14/sg, 1] : sl; else if (!platz && sText){ const e = 22/sg, l = e, re = innerWidth - b - e, un = innerHeight - h - e, E = [[l, un], [re, un], [re, e], [l, e]].map(p => [p, zahl(p[0], p[1])]), k = Math.min(...E.map(p => p[1])); platz = 'e'; sl = E.find(p => p[1] === k)[0].concat(0); }
+        // ab: etwas Abstand, wenn direkt daneben Text steht. Lieber weiter weg als auf dem Text
+        const ecke = () => { const e = 22/sg, re = innerWidth - b - e, un = innerHeight - h - e; return [[e, un], [re, un], [re, e], [e, e]].map(p => [p[0], p[1], 0, zahl(p[0], p[1])]).sort((a, b) => a[3] - b[3])[0]; };
+        if (mEl && mr && da && Math.abs(g - y) < 2 && !platz){ if (voll) platz = ecke(); else { const L = [], m0 = (mr[1] + mr[3] - h)/2 - s, dazu = (x, yy, strafe) => { if (x >= 6 && x + b <= innerWidth - 6 && yy >= 6 && yy + h <= innerHeight - 6) L.push([x, yy, strafe + zahl(x, yy)]); };
+          for (const ab of [0, h*.8, h*1.6, h*2.6]){ dazu(x, mr[1] - s - h - 9 - ab, ab/h*.4); dazu(x, mr[3] - s + 9 + ab, ab/h*.4 + .1); } dazu(mr[2] + 9, m0, .2); dazu(mr[0] - b - 9, m0, .2);
+          const k = L.sort((a, b) => a[2] - b[2])[0], E = ecke(); platz = k && k[2] <= E[3] + 3 ? [k[0] - mr[0], k[1] + s - mr[1], 1] : E; } }
+        if (mEl && mr){ if (platz) sl = platz[2] ? [mr[0] + platz[0], mr[1] + platz[1], 1] : platz; } else if (!platz && sText) sl = platz = ecke();
         if (sl) schild.style.transform = wo(sl[0], sl[1] - (sl[2] ? s : 0)); schild.style.opacity = sText && (!mEl || da && platz) ? 1 : 0; } }
     requestAnimationFrame(lauf); }; lauf();
 }).toString() + ')()';
