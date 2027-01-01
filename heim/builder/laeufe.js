@@ -1,6 +1,8 @@
 // Bauten auf dem Server. Ein Bau gehört dem Server, nicht dem Browser: Er läuft weiter, wenn das Handy weg ist, und legt sein Ergebnis selbst in den Verlauf.
 // Es läuft immer nur einer. Weitere warten und sagen das auch.
 const { VOLL } = require('./speicher'), { schreiben, lesen } = require('./ablage'), fs = require('fs'), path = require('path');
+// Nummern der Fassungen, dieselbe Regel wie in index.html (nummern, stand): Oberfläche und Server müssen denselben Eintrag schreiben
+const FASSUNGEN = 10, nummern = b => { const l = [b].concat(b.old || []); if (!l.every(x => x.n > 0)) l.forEach((x, i) => { x.n = l.length - i; }); return b; }, fassung = b => ({ html: b.html, checks: b.checks, issues: b.issues, n: b.n, was: b.was, am: b.am, sek: b.sek });
 const KENN = /^[a-z0-9]{4,40}$/i, NACH = 60 * 60e3;
 
 function createLaeufe({ ordner, verlauf, bauen, speicher, an = () => {}, melden = () => {}, grenzen = { claude: 600, pruefen: 1000, not: 250 } }) {
@@ -20,7 +22,7 @@ function createLaeufe({ ordner, verlauf, bauen, speicher, an = () => {}, melden 
       if (alt) { Object.assign(alt.m, x); alt.nr = nr; } else l.log.push({ nr, m: Object.assign({}, x) });
       if (l.rettung && x.state === 'wird geprüft' && x.part) { l.rettung.entwuerfe.push({ nr: x.nr, name: l.namen[x.nr] || 'Entwurf ' + x.nr, html: x.part }); schreiben(RET, JSON.stringify(l.rettung)); }
     } else {
-      if (/^(model|turbo|warten)$/.test(x.stage)) l.log = l.log.filter(e => e.m.stage !== x.stage); l.log.push({ nr, m: x });
+      if (/^(model|turbo|warten|puls)$/.test(x.stage)) l.log = l.log.filter(e => e.m.stage !== x.stage); l.log.push({ nr, m: x });
       if (x.stage === 'draft') { (x.drafts || []).forEach(d => { l.namen[d.nr] = d.name; }); if (l.rettung) Object.assign(l.rettung, { art: x.art, stil: x.stil }); }
       if (x.stage === 'fotos') { x.bilder.forEach(b => { l.bilder.push(b.id); if (l.merken) try { verlauf.bildSichern(b); } catch (e) {} }); if (l.rettung) l.rettung.bilder = l.bilder.slice(); }
     }
@@ -48,7 +50,7 @@ function createLaeufe({ ordner, verlauf, bauen, speicher, an = () => {}, melden 
         beenden(l, ablegen(l, r, opts, alt));
       } catch (e) {
         const abbruch = !voll && l.ac.signal.aborted, da = retten(l), t = voll ? VOLL : abbruch ? 'Abgebrochen.' : (e && e.message) || 'Das hat nicht geklappt.'; if (!abbruch && !(e && typeof e.message === 'string')) console.error('Bau:', e);
-        beenden(l, { error: t + (da ? ' Die fertigen Entwürfe liegen im Verlauf.' : ''), aborted: abbruch });
+        beenden(l, { error: t + (da ? ' Die fertigen Entwürfe liegen unter „Meine Projekte“.' : ''), aborted: abbruch });
       } finally { aus(); l.ac.abort(); l.kinder.forEach(k => k.kill()); }
     }).catch(e => { console.error('Bau:', e); beenden(l, { error: 'Das hat nicht geklappt.' }); });
   }
@@ -56,12 +58,12 @@ function createLaeufe({ ordner, verlauf, bauen, speicher, an = () => {}, melden 
   function ablegen(l, r, opts, alt) {
     if (r.turbo) r.best.turbo = r.turbo.usd;
     if (l.kind === 'edit') {
-      const z = alt || { id: l.ziel, ask: String(opts.ask || l.ask), nr: opts.nr, art: opts.art, html: opts.html, alts: [], issues: opts.offen }; if (!l.merken && !alt) return r;
-      const e = Object.assign({}, z, { bilder: l.bilder, old: [{ html: z.html, checks: z.checks, issues: z.issues }].concat(z.old || []).slice(0, 5), html: r.best.html, checks: r.best.checks, issues: r.best.issues, turbo: (z.turbo || 0) + (r.best.turbo || 0), conv: null, example: false });
+      const z = alt || { id: l.ziel, ask: String(opts.ask || l.ask), nr: opts.nr, art: opts.art, html: opts.html, alts: [], issues: opts.offen }; Object.assign(r, { am: Date.now(), sek: Math.round((Date.now() - l.von) / 1000) }); if (!l.merken && !alt) return r; nummern(z); (z.alts || []).forEach(nummern);
+      const e = Object.assign({}, z, { bilder: l.bilder, old: [fassung(z)].concat(z.old || []).slice(0, FASSUNGEN), n: 1 + Math.max(...[z].concat(z.old || []).map(x => x.n)), was: String(opts.titel || opts.wish), am: r.am, sek: r.sek, html: r.best.html, checks: r.best.checks, issues: r.best.issues, turbo: (z.turbo || 0) + (r.best.turbo || 0), conv: null, example: false });
       try { Object.assign(r, { ziel: e.id }, verlauf.sichern(e)); } catch (x) { console.error('Verlauf: ' + x.message); } return r;
     }
     const id = l.rettung ? l.rettung.id : neueId(); l.rettung = null; fs.rmSync(RET, { force: true }); if (!l.merken) return Object.assign(r, { id });
-    try { Object.assign(r, { id }, verlauf.sichern(Object.assign({ id, art: r.art, vorgefuehrt: r.vorgefuehrt, weiter: r.weiter, nachgefragt: r.nachgefragt, zeiten: r.zeiten, stil: r.stil, bilder: l.bilder, ask: l.ask, alts: r.others }, r.best))); } catch (x) { console.error('Verlauf: ' + x.message); Object.assign(r, { id }); }
+    try { (r.others || []).forEach(nummern); Object.assign(r, { id }, verlauf.sichern(Object.assign({ id, n: 1, geraet: l.device, verstanden: r.verstanden, art: r.art, vorgefuehrt: r.vorgefuehrt, weiter: r.weiter, nachgefragt: r.nachgefragt, zeiten: r.zeiten, stil: r.stil, bilder: l.bilder, ask: l.ask, alts: r.others }, r.best))); } catch (x) { console.error('Verlauf: ' + x.message); Object.assign(r, { id }); }
     return r;
   }
   function beenden(l, r) { if (l.fertig) return; l.fertig = r; l.log = []; melden(l.id, ++l.nr, null, r, kurz(l)); setTimeout(() => alle.delete(l.id), NACH).unref(); }

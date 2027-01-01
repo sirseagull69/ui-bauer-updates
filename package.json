@@ -1,7 +1,7 @@
 {
   "name": "ui-bauer",
   "productName": "UI-Bauer",
-  "version": "2.16.0",
+  "version": "2.17.0",
   "description": "Baut aus einer Beschreibung eine Oberfläche. Nutzt das installierte Claude Code.",
   "author": "sirseagull69",
   "repository": {
@@ -39,6 +39,7 @@
       "schriften.js",
       "index.html",
       "fonts/**",
+      "start/**",
       "build/icon.png",
       "!node_modules/@anthropic-ai/sdk/**/*.{mjs,map,mts,cts}"
     ],

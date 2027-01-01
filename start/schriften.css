@@ -1,0 +1,7 @@
+/* Schriften der Beispiele. Lizenz: SIL Open Font License 1.1 */
+@font-face{font-family:"Bricolage Grotesque";src:url(schriften/bricolage.woff2) format("woff2");font-weight:500 800;font-stretch:75% 100%;font-display:swap}
+@font-face{font-family:"Newsreader";src:url(schriften/newsreader.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Figtree";src:url(schriften/figtree.woff2) format("woff2");font-weight:400 800;font-display:swap}
+@font-face{font-family:"Jost";src:url(schriften/jost.woff2) format("woff2");font-weight:400 500;font-display:swap}
+@font-face{font-family:"Schibsted Grotesk";src:url(schriften/schibsted.woff2) format("woff2");font-weight:400 800;font-display:swap}
+@font-face{font-family:"Young Serif";src:url(schriften/young.woff2) format("woff2");font-weight:400;font-display:swap}

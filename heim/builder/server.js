@@ -60,12 +60,13 @@ function createServer(o) {
   const RAHMEN = fs.readFileSync(path.join(WEB, 'rahmen.html'), 'utf8').replace('__BUILDER__', JSON.stringify(A.origin)), RAHMENREGEL = `default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' data: blob:; style-src 'unsafe-inline' data: blob:; img-src data: blob:; font-src data: blob:; media-src data: blob:; worker-src blob: data:; connect-src data: blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors ${A.origin}; sandbox allow-scripts allow-forms`;
   const VERBOTEN = 'camera=(), microphone=(), geolocation=(), usb=(), serial=(), hid=(), payment=(), clipboard-read=(), display-capture=(), midi=(), local-network-access=()';
   const FEST = { '/bruecke.js': ['bruecke.js', 'text/javascript'], '/danach.js': ['danach.js', 'text/javascript'], '/anmelden.js': ['anmelden.js', 'text/javascript'], '/heim.css': ['heim.css', 'text/css'] }, ALLG = { '/fonts/gsf.woff2': ['fonts/gsf.woff2', 'font/woff2'], '/build/icon.png': ['build/icon.png', 'image/png'], '/favicon.ico': ['build/icon.png', 'image/png'] };
+  const START = new Set(fs.readdirSync(path.join(WURZEL, 'start'), { recursive: true }).map(f => '/start/' + String(f).replace(/\\/g, '/')).filter(f => /\.(js|css|webp|woff2)$/.test(f)));
   const roh = fs.readFileSync(path.join(WURZEL, 'index.html'), 'utf8'), SKRIPT = '\n<script>\n'; if (roh.split(SKRIPT).length !== 2) throw new Error('index.html hat nicht genau ein Hauptskript.');
   const ANMELDEN = fs.readFileSync(path.join(WEB, 'anmelden.html'), 'utf8');
   function start(s) {
     const nonce = randomBytes(18).toString('base64'), g = JSON.stringify({ vorschau: V.origin, version: o.version, verlauf: verlauf.liste(), einstellungen: verlauf.einstellungen(), laufend: laeufe.laufend() }).replace(/</g, '\\u003c').replace(/[\u2028\u2029]/g, '');
-    const [vor, nach] = roh.split(SKRIPT), ende = nach.lastIndexOf('</script>') + 9;
-    return [seitenkopf(nonce), vor.replace(/<head(\s[^>]*)?>/i, m => m + '<link rel="stylesheet" href="/heim.css">') + `\n<script nonce="${nonce}">window.__gnista=${g}</script><script nonce="${nonce}" src="/bruecke.js"></script>\n<script nonce="${nonce}">\n` + nach.slice(0, ende) + `<script nonce="${nonce}" src="/danach.js"></script>` + nach.slice(ende)];
+    const [vor, nach] = roh.split(SKRIPT), ende = nach.lastIndexOf('</script>') + 9, mitNonce = vor.replace(/<script src=/g, `<script nonce="${nonce}" src=`);
+    return [seitenkopf(nonce), mitNonce.replace(/<head(\s[^>]*)?>/i, m => m + '<link rel="stylesheet" href="/heim.css">') + `\n<script nonce="${nonce}">window.__gnista=${g}</script><script nonce="${nonce}" src="/bruecke.js"></script>\n<script nonce="${nonce}">\n` + nach.slice(0, ende) + `<script nonce="${nonce}" src="/danach.js"></script>` + nach.slice(ende)];
   }
   const kekse = r => Object.fromEntries(String(r.headers.cookie || '').split(/;\s*/).map(x => { const i = x.indexOf('='); return [x.slice(0, i), x.slice(i + 1)]; }));
   const keks = (n, w, ms) => `${n}=${w}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${Math.floor(ms / 1000)}${sicher ? '; Secure' : ''}`;
@@ -83,6 +84,8 @@ function createServer(o) {
       if (host !== A.host) return gib(421, { 'Content-Type': 'text/plain; charset=utf-8' }, 'Diese Adresse gehört nicht zum Builder.'); // auch gegen fremde Namen, die auf diese Maschine zeigen
       const von = r.headers.origin, site = r.headers['sec-fetch-site'];
       if (von !== undefined ? von !== A.origin : !liest) return gib(403, {}, ''); if (site && site !== 'same-origin' && !(site === 'none' && liest) && !(liest && r.headers['sec-fetch-mode'] === 'navigate' && r.headers['sec-fetch-dest'] === 'document')) return gib(403, {}, '');
+      // Die Beispiele der Startseite: nur, was beim Start im Ordner lag
+      if (liest && START.has(pfad)) return gib(200, { 'Content-Type': ({ js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', webp: 'image/webp', woff2: 'font/woff2' })[pfad.split('.').pop()], 'Cache-Control': 'no-cache' }, fs.readFileSync(path.join(WURZEL, pfad.slice(1))));
       const f = liest && (ALLG[pfad] || FEST[pfad]); if (f) return gib(200, { 'Content-Type': f[1] + (/^text/.test(f[1]) ? '; charset=utf-8' : ''), 'Cache-Control': 'no-cache' }, fs.readFileSync(path.join(ALLG[pfad] ? WURZEL : WEB, f[0])));
       const c = kekse(r), s = wer.pruefen(c[KEKS]);
       if (pfad === '/anmelden' && r.method === 'POST') { const x = await json(r, 10000), e = await wer.anmelden({ passwort: x && x.passwort, geraet: c[GERAET], ip: ipVon(r), ua: r.headers['user-agent'] }); return e.token ? gibJson({ ok: true }, 200, { 'Set-Cookie': [keks(KEKS, e.token, wer.SITZUNG), keks(GERAET, e.geraet, wer.GERAET)] }) : gibJson(e, e.warten ? 429 : 401); }
