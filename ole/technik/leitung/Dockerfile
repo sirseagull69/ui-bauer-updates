@@ -11,5 +11,6 @@ WORKDIR /leitung
 COPY leitung/package.json leitung/package-lock.json ./
 RUN npm ci --omit=dev --no-audit --no-fund
 COPY leitung/*.js ./
+COPY leitung/foto ./foto
 COPY oberflaeche /oberflaeche
 CMD ["node", "server.js"]

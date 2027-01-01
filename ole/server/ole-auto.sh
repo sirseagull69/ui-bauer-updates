@@ -41,7 +41,8 @@ vorlage_nehmen(){ local f="$EIGEN/vorlage" t h n gut=''
     if passt "$t"; then n="$VORLAGEN/$(sha256sum < "$BRAUCHT" | cut -c1-12)"; rm -rf "$n"; mv "$t" "$n"; gut=ja; else rm -rf "$t"; fi
     [ -n "$gut" ] && ole_suchen || merke ole satz='Diese Datei passt nicht zur neuen Version. Es wurde nichts geändert.'; fi
   rm -f "$f"; }
-jetzt(){ lies "$ZIEL/paket/server/fassung.txt" nummer; }
+# Brach ein Update mittendrin ab, gilt weiter die Nummer davor, dann wird es noch einmal angesetzt
+jetzt(){ local f="$ZIEL/vorher/server/fassung.txt"; [ -e "$ZIEL/unterbrochen" ] && [ -f "$f" ] || f="$ZIEL/paket/server/fassung.txt"; lies "$f" nummer; }
 ole_suchen(){ local f n j art=aktuell
   GRUND=''
   [ -d "$EIGEN/quelle" ] || git init -q --bare "$EIGEN/quelle"
@@ -70,13 +71,13 @@ ole_holen(){ local n aus; n="$(lies "$TAUSCH/ole.txt" neu_nummer)"; [ -n "$n" ] 
     merke ole seit="$(date +%s)"; rm -f "$EIGEN/kaputt-ole" "$EIGEN/erst"; echo "Ole und Valv: Version $n läuft."; selbst; rm -f "$aus"; ole_suchen
   else
     cat "$aus" >&2; rm -f "$aus"; daneben kaputt-ole "$n"; merke ole stand=fehler kaputt="$n" satz="Version $n ließ sich nicht einspielen. Die vorige Version ist von selbst zurück."; return 1; fi; }
-ole_zurueck(){ local j; j="$(jetzt)"
+ole_zurueck(){ local j; j="$(lies "$ZIEL/paket/server/fassung.txt" nummer)"
   [ -n "$j" ] && [ -f "$ZIEL/vorher/server/aktualisieren.sh" ] || { merke ole satz='Es gibt keine vorige Version.'; return 1; }
   warte_frei ole_frei || { merke ole satz='Gerade wird etwas gebaut oder gesichert. Versuch es gleich nochmal.'; return 1; }
   merke ole stand=laeuft satz='Die vorige Version kommt zurück.'
   # Erst wegkopieren: Beim Einspielen wird der Ordner vorher neu beschrieben. Diese Nummer kommt danach nicht mehr von selbst
   rm -rf "$ZIEL/neu"; cp -a "$ZIEL/vorher" "$ZIEL/neu"; mv "$ZIEL/paket/server/fassung.txt" "$EIGEN/fassung.txt"
-  if bash "$ZIEL/neu/server/aktualisieren.sh" "$ZIEL/paket" </dev/null >&2; then echo "$j" > "$EIGEN/weg-ole"; rm -rf "$ZIEL/vorher"; merke ole seit="$(date +%s)"; ole_suchen
+  if bash "$ZIEL/neu/server/aktualisieren.sh" "$ZIEL/paket" </dev/null >&2; then echo "$j" > "$EIGEN/weg-ole"; rm -rf "$ZIEL/vorher" "$ZIEL/unterbrochen"; merke ole seit="$(date +%s)"; ole_suchen
   else cp "$EIGEN/fassung.txt" "$ZIEL/paket/server/"; merke ole stand=fehler satz='Das Zurückholen ging nicht. Es läuft die Version von eben.'; return 1; fi; }
 # Dieses Skript erneuert sich mit, aber nur, wenn das neue auch lesen und prüfen kann
 selbst(){ local n="$ZIEL/paket/server/ole-auto.sh"; [ -s "$n" ] && ! cmp -s "$n" "$ICH" || return 0
