@@ -244,7 +244,12 @@ const STOERT = /^(kontrast|klein|schnitt|tippen|tot|ueberlappt|raus|dialog|neust
 // So lange darf Claude beim Nachbessern insgesamt schreiben. Danach gilt der beste Stand
 const NACHBESSERN = 5 * 60 * 1000;
 
-function createEngine({ ask, inspect, fotos, emit = () => {}, signal, enough = () => false }) {
+// Rückfragen und nächste Schritte aus der Planung: nur, was vollständig und kurz genug ist
+const fragenVon = p => (Array.isArray(p.fragen) ? p.fragen : []).map(f => ({ frage: cut(f && f.frage, 70).trim(), antworten: [...new Set((f && Array.isArray(f.antworten) ? f.antworten : []).map(a => cut(a, 28).trim()).filter(Boolean))].slice(0, 3) })).filter(f => f.frage && f.antworten.length > 1).slice(0, 2);
+const weiterVon = p => (Array.isArray(p.weiter) ? p.weiter : []).map(w => ({ kurz: cut(w && w.kurz, 28).trim(), wunsch: cut(w && w.wunsch, 240).trim() })).filter(w => w.kurz && w.wunsch).slice(0, 2);
+const alsSatz = a => cut(a.frage, 70) + ' ' + cut(a.antwort, 300);
+
+function createEngine({ ask, inspect, fotos, emit = () => {}, signal, enough = () => false, antworten = () => [] }) {
   let quelle = null, art = 'app', stil = '', frei = false, masse = null; const regeln = () => (frei && FREI[art] ? FREI[art] : ART[art]) + (stil ? '\n\nGewünschter Stil, geht allen anderen Regeln vor und muss auf den ersten Blick zu erkennen sein: ' + stil : '') + '\n\n' + (frei ? TECH.replace(' Schriften nur aus Systemschrift-Stapeln.', '').replace('Verboten, weil', SCHRIFTREGEL() + '\nVerboten, weil') : TECH) + INHALT;
   const stop = () => { if (signal && signal.aborted) throw { message: 'Abgebrochen.', aborted: true }; };
   let zeiten = [], von = 0; // wie lange jeder Schritt gedauert hat
@@ -343,8 +348,10 @@ ${count > 1 && o.frei ? `ALLE ${count} Richtungen zeigen alles unter "erwartet" 
 
 ${o.frei ? 'Mitgelieferte Schriften, höchstens zwei je Richtung, jede Richtung mit einer anderen Hauptschrift:\n- ' + SCHRIFT.liste() + '\nLeg außerdem die Maße fest, die zu diesem Thema passen ("masse"): Eine Seite mit einem einzigen Gedanken hat wenige Wörter und eine riesige Hauptzeile, eine Seite, auf der man Fakten sucht, darf oben mehr zeigen und kleiner setzen.\n' : ''}
 Antworte NUR mit JSON, in dieser Reihenfolge:
-{"verstanden":"ein einfacher Satz ohne Fachwörter: was gebaut wird, für wen und in welchem Stil, höchstens 18 Wörter","titel":"2-4 Wörter","stil":"nur wenn der Auftrag einen Stil nennt: was das konkret für Flächen, Farben, Kanten und Licht heißt, 1-2 Sätze; sonst leer","art":"website | app | spiel${o.frei ? ' | design' : ''}","vorbild":"nur wenn der Auftrag ein bekanntes Produkt als Vorbild nennt: dessen Name; sonst leer","erwartet":["3 bis 6 Dinge, die man bei diesem Auftrag im ersten Bildschirm sehen und tun können will, je 2-8 Wörter"],"vorgefuehrt":"was davon ohne Internet und ohne Server nicht wirklich gehen kann (Antworten einer KI, Nachrichten an andere, Bezahlen, Live-Daten), 2-8 Wörter; sonst leer","nutzer":"beginnt mit Für, höchstens 8 Wörter","aufgabe":"das eine Ziel, höchstens 8 Wörter","erster_blick":"was man in den ersten fünf Sekunden sieht, ein Satz",${o.frei ? '"erkennbar":"woran man ohne ein Wort zu lesen sieht, worum es geht, konkret. app: der Inhalt und die Bedienung selbst. Sonst: das Foto oder das eine Zeichen aus dem Fach",' : ''}"weglassen":["3 Dinge, die bewusst fehlen, je 1-3 Wörter, nichts davon aus erwartet"],"abschnitte":["3 bis 5, je eine Aussage"],"pflicht":["2 bis 4 prüfbare Punkte"],${o.frei ? '"masse":{"woerter_oben":"Zahl: höchstens so viele Wörter im ersten Bildschirm, 15 bis 200","h1_px":"Zahl: Mindestgröße der Hauptzeile am Desktop, 32 bis 220"},' : ''}"fotos":["bis zu 3 englische Suchbegriffe für echte Fotos, je 1-3 Wörter, konkret und oft fotografiert, z. B. rye bread, keine Fachwörter; leer nur, wenn echte Fotos zum Thema gar nicht passen. Nennt der Auftrag Fotos oder Bilder, oder geht es um einen Ort, ein Handwerk, Essen, Sport oder Natur, oder lebt eine App von Bildern (Fotos, Rezepte, Reisen, Kleidung): immer 2-3 Begriffe"],"richtungen":[{"name":"1-2 Wörter","idee":"ein Satz, wie es wirkt","aufbau":"erster Bildschirm und Abfolge, Desktop und Handy","farben":"höchstens 4 Hexwerte mit Rolle, hell und dunkel","schrift":"${o.frei ? 'Schriftname(n) aus der Liste mit Ersatz' : 'Systemschrift-Stapel'}, Größen, Gewichte","besonders":"das eine Gestaltungsdetail, das man sich merkt, kein anderes Bedienkonzept"}]}
-Genau ${count} Richtung${count > 1 ? 'en' : ''}.`;
+{"verstanden":"ein einfacher Satz ohne Fachwörter: was gebaut wird, für wen und in welchem Stil, höchstens 18 Wörter","titel":"2-4 Wörter","stil":"nur wenn der Auftrag einen Stil nennt: was das konkret für Flächen, Farben, Kanten und Licht heißt, 1-2 Sätze; sonst leer","art":"website | app | spiel${o.frei ? ' | design' : ''}","vorbild":"nur wenn der Auftrag ein bekanntes Produkt als Vorbild nennt: dessen Name; sonst leer","erwartet":["3 bis 6 Dinge, die man bei diesem Auftrag im ersten Bildschirm sehen und tun können will, je 2-8 Wörter"],"vorgefuehrt":"was davon ohne Internet und ohne Server nicht wirklich gehen kann (Antworten einer KI, Nachrichten an andere, Bezahlen, Live-Daten), 2-8 Wörter; sonst leer","fragen":[{"frage":"kurze Frage in Du-Form, höchstens 7 Wörter","antworten":["so wird es ohne Antwort gebaut, 1-3 Wörter","2. Möglichkeit, 1-3 Wörter","3. Möglichkeit, 1-3 Wörter"]}],"weiter":[{"kurz":"2-3 Wörter, Ding und Tätigkeit","wunsch":"derselbe Schritt als Änderungswunsch in einem Satz"},{"kurz":"","wunsch":""}],"nutzer":"beginnt mit Für, höchstens 8 Wörter","aufgabe":"das eine Ziel, höchstens 8 Wörter","erster_blick":"was man in den ersten fünf Sekunden sieht, ein Satz",${o.frei ? '"erkennbar":"woran man ohne ein Wort zu lesen sieht, worum es geht, konkret. app: der Inhalt und die Bedienung selbst. Sonst: das Foto oder das eine Zeichen aus dem Fach",' : ''}"weglassen":["3 Dinge, die bewusst fehlen, je 1-3 Wörter, nichts davon aus erwartet"],"abschnitte":["3 bis 5, je eine Aussage"],"pflicht":["2 bis 4 prüfbare Punkte"],${o.frei ? '"masse":{"woerter_oben":"Zahl: höchstens so viele Wörter im ersten Bildschirm, 15 bis 200","h1_px":"Zahl: Mindestgröße der Hauptzeile am Desktop, 32 bis 220"},' : ''}"fotos":["bis zu 3 englische Suchbegriffe für echte Fotos, je 1-3 Wörter, konkret und oft fotografiert, z. B. rye bread, keine Fachwörter; leer nur, wenn echte Fotos zum Thema gar nicht passen. Nennt der Auftrag Fotos oder Bilder, oder geht es um einen Ort, ein Handwerk, Essen, Sport oder Natur, oder lebt eine App von Bildern (Fotos, Rezepte, Reisen, Kleidung): immer 2-3 Begriffe"],"richtungen":[{"name":"1-2 Wörter","idee":"ein Satz, wie es wirkt","aufbau":"erster Bildschirm und Abfolge, Desktop und Handy","farben":"höchstens 4 Hexwerte mit Rolle, hell und dunkel","schrift":"${o.frei ? 'Schriftname(n) aus der Liste mit Ersatz' : 'Systemschrift-Stapel'}, Größen, Gewichte","besonders":"das eine Gestaltungsdetail, das man sich merkt, kein anderes Bedienkonzept"}]}
+Genau ${count} Richtung${count > 1 ? 'en' : ''}.
+Zu "fragen": Gebaut wird sofort mit der ersten Antwort, niemand muss antworten. Frag nur, was der Auftrag offen lässt und was Aufbau oder Funktion spürbar ändert, zum Beispiel was Besucher am Ende tun sollen. Frag nicht nach Farben, Stil, Technik oder Dingen, die schon im Auftrag stehen. Die Antworten müssen ohne Server machbar sein. Ist alles klar: leere Liste. Alle Felder oben gehen von der ersten Antwort aus.
+Zu "weiter": was als Nächstes wirklich nützt und jetzt noch nicht gebaut wird. Ohne Server machbar, keine Gestaltungswünsche, nichts Erfundenes.`;
     let letzte = '', wort = ''; const zeigen = t => { const x = teilPlan(t), k = JSON.stringify(x); if (k !== letzte) { letzte = k; say('planung', { plan: x }); } };
     for (let i = 0; i < 2; i++) {
       wort = String(await call(prompt, Object.assign({ onText: zeigen }, bildAnhang(o)))); const p = parseJson(wort);
@@ -480,7 +487,11 @@ Antworte NUR mit JSON: {"offen":["Nummern der Mängel, die noch zu sehen sind, l
 
   async function build(o) {
     const strong = o.mode !== 'fast', count = strong ? 3 : 1; fest = o.model || ''; schnell = !strong; quelle = o.ask; alt = new Set(); gemeldet = []; zeiten = [];
-    if (o.frei == null) o.frei = true; frei = !!o.frei; say('plan'); const p = await plan(o, count); await fotosDazu(o, p);
+    if (o.frei == null) o.frei = true; frei = !!o.frei; say('plan'); const p = await plan(o, count), fragen = fragenVon(p); if (fragen.length) say('fragen', { fragen });
+    // Antworten auf die Rückfragen. Die erste Möglichkeit ist schon so geplant, nur etwas anderes ändert den Bau
+    let genommen = 0; const neueAntworten = () => { const alle = (antworten() || []).slice(0, 2), n = alle.slice(genommen).filter(a => !fragen.some(f => f.frage === a.frage && f.antworten[0] === a.antwort)); genommen = alle.length;
+      if (n.length) { o.ask += '\nDazu auf Nachfrage gesagt: ' + n.map(alsSatz).join('. '); quelle = o.ask; p.erwartet = (Array.isArray(p.erwartet) ? p.erwartet : []).concat(n.map(alsSatz)); } return n; };
+    await fotosDazu(o, p); if (neueAntworten().length) p.weglassen = []; // früh genug: Die Entwürfe entstehen gleich mit der Antwort
     say('draft', { title: p.titel, art, stil, drafts: p.richtungen.map((r, i) => ({ nr: i + 1, name: cut(r.name, 40), idea: kurz(r.idee, 170), special: kurz(r.besonders, 150), colors: [...new Set((JSON.stringify(r.farben || '').match(/#[0-9a-f]{6}\b/gi) || []).map(x => x.toLowerCase()))].slice(0, 6), state: 'baut', chars: 0 })) });
     let lastErr = null, offen = p.richtungen.length; const fertig = () => { if (!--offen) say('check'); };
     const cands = (await Promise.all(p.richtungen.map(async (r, i) => {
@@ -504,12 +515,22 @@ Antworte NUR mit JSON: {"offen":["Nummern der Mängel, die noch zu sehen sind, l
     cands.sort((a, b) => total(b) - total(a)); let best = cands[0];
     if (strong) say('picked', { nr: best.nr, why: best.why });
 
-    const rounds = strong ? 2 : 1, bis = Date.now() + NACHBESSERN; let hint = '';
+    let hint = '';
+    const dazu = neueAntworten();
+    if (dazu.length && !enough()) {
+      say('repair', { issues: dazu.length, antwort: true }); say('progress', { nr: best.nr, doing: 'Baut deine Antwort ein', punkte: null, marke: null });
+      try {
+        const html = await change(best.html, `Ändere diese Oberfläche: Der Auftraggeber hat während des Bauens eine Rückfrage beantwortet. Bau das vollständig ein, mit allem, was dazugehört, und entferne, was nicht mehr dazu passt. Stil und alles andere bleiben.\nUrsprünglicher Auftrag:\n${zitat('auftrag', o.ask)}\nAntwort:\n${zitat('wunsch', dazu.map(alsSatz).join('\n'))}\n${bildRegel(o)}`, null, true);
+        if (html === best.html) throw { message: 'Es hat sich nichts geändert.' };
+        say('progress', { nr: best.nr, part: html, doing: 'Wird noch mal geprüft' }); best = Object.assign({}, best, { html, report: await look(o, html, s => say('progress', Object.assign({ nr: best.nr }, s))) });
+      } catch (e) { if (e && e.aborted) throw e; if (!enough()) hint = 'Deine Antwort „' + cut(dazu[0].antwort, 60) + '“ ist noch nicht eingebaut. Schreib sie als Änderung.'; }
+    } else if (dazu.length) hint = 'Deine Antwort „' + cut(dazu[0].antwort, 60) + '“ ist noch nicht eingebaut. Schreib sie als Änderung.';
+    const rounds = strong ? 2 : 1, bis = Date.now() + NACHBESSERN;
     for (let i = 0; i < rounds && !enough() && !(i && bis - Date.now() < NACHBESSERN / 2); i++) { // eine zweite Runde nur, wenn noch genug Zeit ist
       const hard = best.report.issues.some(x => x.hard), need = strong ? (best.report.issues.length || (best.flaws || []).length) : hard || best.report.issues.some(x => STOERT.test(x.k));
       if (!need) break;
       const liste = PUNKT.punkteVon(best.report.issues, best.flaws); say('repair', { round: i + 1, issues: liste.length }); say('progress', { nr: best.nr, doing: 'Sieht sich die Stellen an', punkte: PUNKT.anzeige(liste), marke: null, neu: false });
-      let next; try { next = await repair(o, best, liste, p, bis); } catch (e) { if (e && e.aborted) throw e; if (!enough()) hint = Date.now() >= bis - 500 ? 'Nach ' + Math.round(NACHBESSERN / 6e4) + ' Minuten war Schluss, es gilt der beste Stand davor.' : (e && e.message) || ''; break; } // der bisherige Stand bleibt gültig
+      let next; try { next = await repair(o, best, liste, p, bis); } catch (e) { if (e && e.aborted) throw e; if (!enough() && !hint) hint = Date.now() >= bis - 500 ? 'Nach ' + Math.round(NACHBESSERN / 6e4) + ' Minuten war Schluss, es gilt der beste Stand davor.' : (e && e.message) || ''; break; } // der bisherige Stand bleibt gültig
       if (!next || enough()) break;
       say('progress', { nr: best.nr, part: next.html });
       const alte = best.flaws || [];
@@ -526,7 +547,7 @@ Antworte NUR mit JSON: {"offen":["Nummern der Mängel, die noch zu sehen sind, l
     }
     if (!best.rest && (best.flaws || []).length) best.rest = best.flaws.map(wort); // kam das Nachbessern nicht zustande, sind die Mängel noch da
     cands[0] = best; say('done');
-    return { zeiten, title: p.titel || '', vorgefuehrt: cut(p.vorgefuehrt, 160).trim(), art, stil, masse, must: p.pflicht || [], hint, ohneUrteil, ohneFotos: !!fotos && art === 'website' && willFotos(o.ask) && !(o.bilder || []).length, best: pub(best), others: cands.slice(1).map(pub) };
+    return { zeiten, weiter: weiterVon(p), nachgefragt: antworten().slice(0, genommen).map(alsSatz), title: p.titel || '', vorgefuehrt: cut(p.vorgefuehrt, 160).trim(), art, stil, masse, must: p.pflicht || [], hint, ohneUrteil, ohneFotos: !!fotos && art === 'website' && willFotos(o.ask) && !(o.bilder || []).length, best: pub(best), others: cands.slice(1).map(pub) };
   }
 
   async function edit(o) {
