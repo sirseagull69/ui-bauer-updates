@@ -51,6 +51,12 @@ Voraussetzung: Claude Code ist installiert und angemeldet (`claude -p "Sag Hallo
 
 **Turbo:** Mit eigenem API-Schlüssel (Einstellungen, Turbo) schreibt Opus 5.5 im schnellen Modus der Claude-API, bezahlt mit API-Guthaben. Opus 5.6 hat dort noch keinen schnellen Modus. Die App zeigt die Kosten je Bau, hält bei der gewählten Grenze an und nimmt für jeden Schritt, der nicht schnell geht, das normale Claude Code. Den Schlüssel verschlüsselt Windows, die Oberfläche bekommt ihn nach dem Eintragen nie zurück.
 
+**Text ändern:** Auf einen Text in der Vorschau klicken und schreiben. Enter oder ein Klick daneben übernimmt, Esc bricht ab. Das geht ohne Claude und sofort. Die App setzt den Text nur ein, wenn im Code eindeutig ist, welche Stelle gemeint ist (`textTauschen` in `index.html`). Texte, die die Seite selbst zusammensetzt oder im Skript vergleicht, gehen als fertiger Wunsch an Claude.
+
+**Rückfragen beim Bauen:** Lässt der Auftrag etwas Wichtiges offen, stehen höchstens zwei kurze Fragen an der Stelle der Schrittleiste. Gebaut wird sofort mit der ersten Antwort. Eine andere Antwort kommt noch in die Entwürfe, wenn sie früh genug da ist, sonst baut Claude sie vor dem Nachbessern in den besten Entwurf ein (eine Anfrage mehr).
+
+**Nächste Schritte:** Nach dem Bau stehen höchstens zwei Vorschläge neben dem Eingabefeld. Ein Klick schreibt den Wunsch ins Feld, abgeschickt wird er von Hand. Fehlen noch echte Angaben, öffnet der erste „Text ändern“.
+
 **Stelle anklicken:** In die Vorschau klicken, dann betrifft der nächste Wunsch genau diese Stelle. Ein weiterer Klick wählt neu, Esc beendet. Gewählt wird, was man dort sieht, auch wenn eine durchsichtige Fläche davor liegt. Auf Zeichnungen (Canvas) und großen Flächen gilt der Punkt im Kreis. Claude bekommt dazu ein Foto der Vorschau mit der Marke.
 
 Claude Code läuft dabei ohne persönliche Notizen (CLAUDE.md, Gedächtnis), Erweiterungen und Werkzeuge. Meldet es beim Start doch Werkzeuge, bricht die App ab. Gebaute Seiten kommen weder in der Prüfung noch in der Vorschau ins Netz.
