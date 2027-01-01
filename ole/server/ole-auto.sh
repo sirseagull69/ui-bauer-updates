@@ -88,12 +88,17 @@ TEILE=(heim ':(glob)*.js' index.html package.json fonts schriften build/icon.png
 b(){ runuser -u "$(stat -c %U "$BUILDER")" -- env HOME="$(getent passwd "$(stat -c %U "$BUILDER")" | cut -d: -f6)" git -C "$BUILDER" "$@"; }
 fassung_von(){ b show "$1:package.json" 2>/dev/null | sed -n 's/^ *"version": *"\([0-9.]*\)".*/\1/p' | head -n 1; }
 tag_von(){ b log -1 --date=format-local:%d.%m.%Y --format=%cd "$1" -- "${TEILE[@]}" 2>/dev/null; }
+# Wurde der Verlauf auf GitHub neu geschrieben, kennt er den Stand hier nicht mehr und jedes Update scheitert. Dann an denselben Stand im neuen Verlauf anknüpfen: gleich ist, wo alles außer dem Ordner ole übereinstimmt
+ohne_ole(){ b ls-tree "$1" | grep -v $'\t'"$ORDNER\$"; }
+anknuepfen(){ local c hier; b merge-base --is-ancestor HEAD "$1" && return 0; hier="$(ohne_ole HEAD)"; [ -n "$hier" ] || return 0
+  for c in $(b rev-list -n 300 "$1"); do [ "$(ohne_ole "$c")" != "$hier" ] || { b reset -q --keep "$c" && echo "Gnista Builder: an den neuen Verlauf angeknüpft ($c)."; return 0; }; done; }
 builder_suchen(){ local n
   # Wo er wohnt, weiß Docker: der Ordner heim, darüber liegt der Klon
   BUILDER="$(docker inspect gnista-builder-builder-1 -f '{{index .Config.Labels "com.docker.compose.project.working_dir"}}' 2>/dev/null)"; BUILDER="${BUILDER%/heim}"
   [ -n "$BUILDER" ] && [ -d "$BUILDER/.git" ] && [ -f "$BUILDER/heim/heim.sh" ] || { rm -f "$TAUSCH/builder.txt"; return 1; }
   merke builder name='Gnista Builder' nummer="$(fassung_von HEAD)" datum="$(tag_von HEAD)" geprueft="$(date +%s)" zurueck=
   if ! b fetch -q --no-tags origin 2>/dev/null || ! n="$(b rev-parse '@{u}' 2>/dev/null)"; then merke builder stand=fehler satz='GitHub antwortet gerade nicht.' neu_nummer= neu_datum=; punkte builder </dev/null; return 1; fi
+  anknuepfen "$n"
   [ "$(mal kaputt-builder "$n")" != 0 ] && merke builder kaputt="$(fassung_von "$n")" || merke builder kaputt=
   if [ "$(b rev-parse HEAD)" = "$n" ] || b diff --quiet HEAD "$n" -- "${TEILE[@]}"; then merke builder stand=aktuell satz= neu_nummer= neu_datum=; punkte builder </dev/null
   else merke builder stand=neu satz= neu_nummer="$(fassung_von "$n")" neu_datum="$(tag_von "$n")"; b log --no-merges --format=%s "HEAD..$n" -- "${TEILE[@]}" | head -n 6 | punkte builder; fi; }
