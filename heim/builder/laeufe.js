@@ -22,7 +22,7 @@ function createLaeufe({ ordner, verlauf, bauen, speicher, an = () => {}, melden 
       if (alt) { Object.assign(alt.m, x); alt.nr = nr; } else l.log.push({ nr, m: Object.assign({}, x) });
       if (l.rettung && x.state === 'wird geprüft' && x.part) { l.rettung.entwuerfe.push({ nr: x.nr, name: l.namen[x.nr] || 'Entwurf ' + x.nr, html: x.part }); schreiben(RET, JSON.stringify(l.rettung)); }
     } else {
-      if (/^(model|turbo|warten)$/.test(x.stage)) l.log = l.log.filter(e => e.m.stage !== x.stage); l.log.push({ nr, m: x });
+      if (/^(model|turbo|warten|puls)$/.test(x.stage)) l.log = l.log.filter(e => e.m.stage !== x.stage); l.log.push({ nr, m: x });
       if (x.stage === 'draft') { (x.drafts || []).forEach(d => { l.namen[d.nr] = d.name; }); if (l.rettung) Object.assign(l.rettung, { art: x.art, stil: x.stil }); }
       if (x.stage === 'fotos') { x.bilder.forEach(b => { l.bilder.push(b.id); if (l.merken) try { verlauf.bildSichern(b); } catch (e) {} }); if (l.rettung) l.rettung.bilder = l.bilder.slice(); }
     }

@@ -260,7 +260,9 @@ function createEngine({ ask, inspect, fotos, emit = () => {}, signal, enough = (
   const SCHRITT = /^(plan|draft|check|judge|repair|edit|done)$/;
   const say = (stage, more) => { if (SCHRITT.test(stage)) { const t = Date.now(), z = zeiten[zeiten.length - 1]; if (z) z.sek += Math.round((t - von) / 1000); von = t; if (stage !== 'done' && !(z && z.s === stage)) zeiten.push({ s: stage, sek: 0 }); } emit(Object.assign({ stage }, more)); };
   let fest = '', schnell = false; // vom Nutzer gewähltes Modell, sonst je Schritt
-  async function call(input, { bau, leicht, bis, ...opt } = {}) { stop(); if (bis) opt.frist = Math.max(1000, bis - Date.now()); const r = await ask(Object.assign({ input, model: fest || (leicht || bau && schnell ? MODELL.schnell : MODELL.gut) }, opt)); stop(); if (r.error) throw { message: r.error }; return r.text || ''; }
+  // Lebenszeichen beim Denken und Schreiben, damit die Anzeige auch in langen Schritten nur zeigt, was wirklich passiert
+  let puls = 0, pulsT = 0; const lebt = () => { if (Date.now() - pulsT > 1500) { pulsT = Date.now(); say('puls', { n: ++puls }); } };
+  async function call(input, { bau, leicht, bis, ...opt } = {}) { stop(); const { onText, onThink } = opt; if (!onThink) { opt.onThink = lebt; opt.onText = t => { lebt(); if (onText) onText(t); }; } if (bis) opt.frist = Math.max(1000, bis - Date.now()); const r = await ask(Object.assign({ input, model: fest || (leicht || bau && schnell ? MODELL.schnell : MODELL.gut) }, opt)); stop(); if (r.error) throw { message: r.error }; return r.text || ''; }
 
   // Prüfen mit eingesetzten Bildern. Ein mitgegebenes Bild, das nirgends vorkommt, ist ein Mangel.
   async function look(o, html, on) {
