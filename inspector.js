@@ -248,7 +248,8 @@ async function run(html, signal, on = () => {}) {
   try {
     c.setAudioMuted(true); c.setWindowOpenHandler(() => ({ action: 'deny' }));
     c.setWebRTCIPHandlingPolicy('disable_non_proxied_udp'); // WebRTC läuft an der Netzsperre vorbei
-    let first = true; c.on('will-navigate', e => { e.preventDefault(); if (!first) add({ k: 'weg', hard: true, text: 'Ein Link oder Formular verlässt die Seite: ' + String(e.url || '').slice(0, 80) }); });
+    // Anrufen und Mail schreiben verlassen die Seite nicht, sie sind das, was der Knopf tun soll
+    let first = true; c.on('will-navigate', e => { e.preventDefault(); if (/^(tel|mailto|sms):/i.test(String(e.url || ''))) return void c.executeJavaScript('window.__tat++;0').catch(() => {}); if (!first) add({ k: 'weg', hard: true, text: 'Ein Link oder Formular verlässt die Seite: ' + String(e.url || '').slice(0, 80) }); });
     c.on('will-prevent-unload', e => e.preventDefault());
     await zu; await limit(c.loadURL('about:blank'), 12000); c.debugger.attach('1.3'); const cdp = (m, p) => limit(c.debugger.sendCommand(m, p), 12000);
     c.debugger.on('message', (e, m, p) => {
