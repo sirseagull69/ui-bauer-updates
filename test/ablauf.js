@@ -10,6 +10,9 @@ const J = (...p) => JSON.stringify({ entwuerfe: p.map(([nr, punkte, fehler]) => 
   assert.equal(applyPatches('a b c', '<<<<<<< SUCHEN\nb\n=======\n$& X\n>>>>>>> ERSETZEN').html, 'a $& X c');
   assert.equal(applyPatches('a b b', '<<<<<<< SUCHEN\nb\n=======\nX\n>>>>>>> ERSETZEN').ok, false);
   assert.equal(applyPatches('a b c', '<<<<<<< SUCHEN\nb\n=======\n>>>>>>> ERSETZEN').ok, true, 'Löschen');
+  assert.equal(applyPatches('x{\n  a:1;\n=======\n  b:2;\n}', '<<<<<<< SUCHEN\n  a:1;\n=======\n  b:2;\n=======\n  a:1;\n  b:2;\n>>>>>>> ERSETZEN').html, 'x{\n  a:1;\n  b:2;\n}', 'übrige Trennzeile lässt sich entfernen');
+  // Zwei Trennzeilen in einem Block: nicht einsetzen, sondern nachfragen, sonst steht „=======“ im Code
+  for (const mitte of ['  a:3;\n=======\n', '=======\n']) { const z = applyPatches('x{\n  a:1;\n}', '<<<<<<< SUCHEN\n  a:1;\n=======\n' + mitte + '  a:2;\n>>>>>>> ERSETZEN'); assert.equal(z.ok, false); assert.equal(z.missed.length, 1); assert.equal(z.html, 'x{\n  a:1;\n}'); }
   // Leerraum darf abweichen, Unpassendes kommt zurück, der Rest gilt
   let ap = applyPatches('x {\n  a: 1;\n}\ny', '<<<<<<< SUCHEN\nx { a: 1; }\n=======\nz\n>>>>>>> ERSETZEN\n<<<<<<< SUCHEN\nfehlt\n=======\nq\n>>>>>>> ERSETZEN'); assert.equal(ap.html, 'z\ny'); assert.equal(ap.missed.length, 1); assert.equal(ap.ok, false);
   // Nachbessern zum Mitansehen: welcher Punkt ist dran, wo sitzt er, und am Ende zählt die Messung
@@ -115,6 +118,8 @@ const J = (...p) => JSON.stringify({ entwuerfe: p.map(([nr, punkte, fehler]) => 
         return { text: k === 'plan' ? PLAN(o.mode === 'fast' ? 1 : 3) : k === 'judge' ? J([1, 90, ['x']], [2, 50], [3, 50]) : k === 'draft' ? H('a').slice(0, 30) : k === 'more' ? H('a').slice(30) : k === 'other' ? '' : '<<<<<<< SUCHEN\nfehlt\n=======\nb\n>>>>>>> ERSETZEN' }; } }); await e[was || 'build'](o); return [...new Set(l)].sort(); };
     assert.deepEqual(await mit({ ask: 'x', mode: 'fast' }), ['draft ' + S, 'more ' + S, 'other ' + S, 'plan ' + O, 'repair ' + S]);
     assert.ok((await mit({ ask: 'x' })).every(x => x.endsWith(O))); assert.ok((await mit({ ask: 'x', mode: 'fast', model: F })).every(x => x.endsWith(F)));
+    { const e = createEngine({ inspect: async () => rep(100), ask: async () => ({ text: '<<<<<<< SUCHEN\nalt\n=======\nneu\n>>>>>>> ERSETZEN' }) }), r = await e.edit({ ask: 'x', wish: 'y', art: 'design', html: '<!DOCTYPE html><html><head><style>.t{\na:1;\n=======\nb:2;\n}</style></head><body>alt</body></html>' });
+      assert(r.best.issues.some(i => /Trennzeile/.test(i)), 'übrige Trennzeile wird als Mangel gemeldet'); }
     const g = []; const e = createEngine({ inspect: async () => rep(100), ask: async q => { g.push(q.model); return { text: '<<<<<<< SUCHEN\nalt\n=======\nneu\n>>>>>>> ERSETZEN' }; } }); await e.edit({ ask: 'x', wish: 'y', html: H('alt') }); await e.edit({ ask: 'x', wish: 'y', html: H('alt'), model: S }); assert.deepEqual(g, [O, S]); }
   // Ändern
   r = rig({ edit: () => '<<<<<<< SUCHEN\nalt\n=======\nneu\n>>>>>>> ERSETZEN' }, () => rep(100)); assert.equal((await r.eng.edit({ ask: 'x', wish: 'y', html: H('alt') })).best.html, H('neu'));

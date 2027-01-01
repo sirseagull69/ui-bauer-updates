@@ -79,13 +79,18 @@ function cleanHtml(t) {
 const isWhole = h => /<\/html>\s*$/i.test(h);
 
 // Änderungen als Suchen/Ersetzen-Blöcke. Jeder Suchtext muss genau eine Stelle treffen; Leerraum darf abweichen.
-// Was nicht passt, kommt in missed zurück, der Rest ist angewendet.
+// Was nicht passt, kommt in missed zurück, der Rest ist angewendet. Steht im neuen Text selbst eine Trennzeile, war der Block verrutscht und wird nicht eingesetzt.
+const TRENNER = /^[ \t]*(?:={7}|<{5,}[ \t]*SUCHEN|>{5,}[ \t]*ERSETZEN)[ \t]*$/m;
 function applyPatches(html, answer) {
   const re = /<{5,}\s*SUCHEN\r?\n([\s\S]*?)\r?\n={5,}\r?\n([\s\S]*?)\r?\n?>{5,}\s*ERSETZEN/g, missed = []; let m, n = 0;
   html = html.replace(/\r\n/g, '\n');
   while ((m = re.exec(answer))) {
-    const find = m[1].replace(/\r\n/g, '\n'), put = m[2].replace(/\r\n/g, '\n'); let at = -1, len = find.length, why = 'Stelle nicht gefunden';
-    if (find.trim()) {
+    let find = m[1].replace(/\r\n/g, '\n'), put = m[2].replace(/\r\n/g, '\n');
+    // Steht die Trennzeile wirklich so im Dokument, soll der Block sie entfernen: dann zählt die letzte
+    if (TRENNER.test(put)) { const l = (find + '\n=======\n' + put).split(/\n={7}(?:\n|$)/), p = l.pop(), f = l.join('\n=======\n'); if (/\n={7}\n/.test(f) && html.includes(f)) { find = f; put = p; } }
+    let at = -1, len = find.length, why = 'Stelle nicht gefunden';
+    if (TRENNER.test(put)) why = 'Der Block enthält zwei Trennzeilen, gebraucht wird genau eine';
+    else if (find.trim()) {
       at = html.indexOf(find);
       if (at >= 0 && html.indexOf(find, at + 1) >= 0) { at = -1; why = 'Stelle kommt mehrfach vor'; }
       else if (at < 0) {
@@ -272,6 +277,7 @@ function createEngine({ ask, inspect, fotos, emit = () => {}, signal, enough = (
     if (d && art === 'website' && (d.woerter > maxW || d.knoepfe > 12)) { rep.issues.push({ k: 'voll', hard: true, text: 'Der erste Bildschirm ist zu voll: ' + d.woerter + ' Wörter, ' + d.knoepfe + ' Bedienelemente. Streichen, nicht verkleinern' }); rep.score = Math.max(0, rep.score - 18); }
     if (d && art === 'website' && d.h1 && (d.h1 < minH || d.h1 < d.h2 * (masse ? 1.1 : 1.25))) { rep.issues.push({ k: 'rang', hard: true, text: masse && d.h1 >= minH ? 'Die Hauptüberschrift (' + d.h1 + 'px) hebt sich nicht ab: Abschnitte darunter sind mit ' + d.h2 + 'px genauso groß oder fast so groß. Die Abschnitte kleiner setzen' : 'Die Hauptüberschrift ist mit ' + d.h1 + 'px zu klein' + (d.h2 ? ' (Abschnitte darunter: ' + d.h2 + 'px)' : '') + (masse ? '. Geplant waren mindestens ' + minH + 'px, und größer als jede andere Schrift' : '. Am Desktop mindestens 64px und deutlich größer als jede andere Schrift') }); rep.score = Math.max(0, rep.score - 18); }
     if (d && d.groessen > (art === 'website' ? 6 : 8)) { rep.issues.push({ k: 'groessen', text: d.groessen + ' verschiedene Schriftgrößen auf einem Bildschirm. Ähnliche kleine Größen zusammenlegen, die Hauptüberschrift bleibt unverändert groß' }); rep.score = Math.max(0, rep.score - 5); }
+    if (TRENNER.test(html)) { rep.issues.push({ k: 'rest', hard: true, text: 'Im Code steht eine übrig gebliebene Trennzeile eines Änderungsblocks (=======, SUCHEN oder ERSETZEN). Die Zeile entfernen' }); rep.score = Math.max(0, rep.score - 18); }
     const netz = funk(html); if (netz.length) { rep.issues.push({ k: 'funk', hard: true, text: 'Der Code will ins Netz (' + netz.join(', ') + '). Die Seite muss ganz ohne Netz auskommen: diese Stellen entfernen' }); rep.score = Math.max(0, rep.score - 18); }
     const b = rep.checks && rep.checks.beispiele, leer = art === 'app' && { fehlt: 'Die Beispieleinträge lassen sich nicht auf einmal entfernen. Es fehlt ein unauffälliger Knopf „Beispiele entfernen“ bei den Einträgen, eigene Einträge bleiben stehen', wirkungslos: 'Der Knopf zum Entfernen der Beispiele nimmt sie nicht weg (oder sichert das nicht)', 'zurück': 'Entfernte Beispiele sind nach dem Neuladen wieder da. Auch den leeren Zustand sichern' }[b];
     if (leer) { rep.issues.push({ k: 'beispiele', hard: true, text: leer }); rep.score = Math.max(0, rep.score - 18); }
@@ -473,7 +479,7 @@ Antworte NUR mit JSON: {"offen":["Nummern der Mängel, die noch zu sehen sind, l
     if (/<{5,}\s*SUCHEN/.test(t)) {
       let r = applyPatches(html, t);
       if (r.missed.length) { // nur die unpassenden Stellen noch einmal holen, nicht die ganze Seite
-        const q = await call(`Diese Änderungsblöcke ließen sich nicht einsetzen, weil der Suchtext nicht genau eine Stelle trifft. Gib nur diese Blöcke noch einmal aus, mit einem Suchtext, der im Dokument unten zeichengenau genau einmal vorkommt.\n\n${r.missed.map(x => `(${x.why})\n<<<<<<< SUCHEN\n${x.find}\n=======\n${x.put}\n>>>>>>> ERSETZEN`).join('\n\n')}\n\n${PATCH.split('\nIst ein kompletter')[0]}\n\nDokument:\n${r.html}`, { effort: 'low', bau: true, bis: extra.bis });
+        const q = await call(`Diese Änderungsblöcke ließen sich nicht einsetzen, der Grund steht jeweils davor. Gib nur diese Blöcke noch einmal aus, mit einem Suchtext, der im Dokument unten zeichengenau genau einmal vorkommt.\n\n${r.missed.map(x => `(${x.why})\n<<<<<<< SUCHEN\n${x.find}\n=======\n${x.put}\n>>>>>>> ERSETZEN`).join('\n\n')}\n\n${PATCH.split('\nIst ein kompletter')[0]}\n\nDokument:\n${r.html}`, { effort: 'low', bau: true, bis: extra.bis });
         r = applyPatches(r.html, q);
       }
       if (r.ok && isWhole(r.html)) return r.html;
