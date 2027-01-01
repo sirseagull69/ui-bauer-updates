@@ -38,10 +38,10 @@ Schutz
 - Port 80 leitet auf die verschlüsselte Adresse um. Nur die Anleitung /geraet und das Zertifikat selbst gehen dort ohne Verschlüsselung, weil ein neues Gerät sonst nicht herankäme.
 - Der Schlüssel des Zertifikats liegt in der nächtlichen Sicherung. Diese Sicherung gehört nur dir.
 
-Neue Fassungen kommen von selbst
+Updates kommen von selbst
 - Der Server sieht dreimal am Tag und nachts bei GitHub nach (Projekt ui-bauer-updates, Ordner ole) und spielt Neues zwischen 4 und 6 Uhr ein. Den Gnista Builder erneuert er auf demselben Weg, mit dessen eigenem heim.sh.
 - Ole und Valv gelten nur mit gültiger Unterschrift. Wird gerade etwas gebaut oder gesichert, wartet er.
-- Daten, Sicherungen und Einstellungen bleiben. Startet die neue Fassung nicht, kommt die alte von selbst zurück. Nach zwei Versuchen lässt er diese Fassung in Ruhe. Der alte Stand liegt in /srv/ole/vorher.
+- Daten, Sicherungen und Einstellungen bleiben. Startet die neue Version nicht, kommt die alte von selbst zurück. Nach zwei Versuchen lässt er diese Version in Ruhe. Der alte Stand liegt in /srv/ole/vorher.
 - Einmal einrichten: sudo bash server/ole-auto.sh einrichten
 - Nachsehen, was er getan hat: sudo journalctl -u ole-auto
 - Ganz abschalten: sudo systemctl disable --now ole-auto.timer ole-auto.path

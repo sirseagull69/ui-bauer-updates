@@ -46,7 +46,7 @@ const TUN = {
 /* Davor fragt die Tür auf dem Server noch einmal nach dem Passwort */
 const HEIKEL = new Set(['app-weg', 'db-weg', 'db-ganz-weg', 'app-zeigen', 'db-zeigen']);
 const LESEN = new Set(['tab-zeilen', 'leute', 'ordner', 'dateien', 'app-zeigen', 'db-zeigen', 'app-auftrag', 'app-dateien', 'getan', 'umzug-suchen', 'updates-suchen', 'updates-holen', 'updates-zurueck', 'updates-auto']);
-/* Was gerade nicht gestört werden darf. Danach fragt der Dienst für neue Fassungen, bevor er Ole kurz ausschaltet */
+/* Was gerade nicht gestört werden darf. Danach fragt der Dienst für Updates, bevor er Ole kurz ausschaltet */
 let arbeit = 0;
 const beschaeftigt = async tun => { arbeit++; try { return await tun(); } finally { arbeit--; } };
 const schick = (a, s, o) => { a.writeHead(s, {'Content-Type':'application/json; charset=utf-8', 'Cache-Control':'no-store'}); a.end(JSON.stringify(o ?? {})); };

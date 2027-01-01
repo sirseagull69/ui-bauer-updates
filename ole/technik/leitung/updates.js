@@ -1,4 +1,4 @@
-/* Neue Fassungen: Geholt und eingespielt werden sie von einem Dienst auf dem Server selbst (server/ole-auto.sh), weil Ole sich nicht im Laufen austauschen kann.
+/* Updates: Geholt und eingespielt werden sie von einem Dienst auf dem Server selbst (server/ole-auto.sh), weil Ole sich nicht im Laufen austauschen kann.
    Hier wird nur gelesen, was er in den Ordner /update schreibt, und ihm ein Zettel mit einem von wenigen festen Wünschen hingelegt. */
 import fs from 'node:fs';
 import {Hinweis, SERVER} from './lager.js';
@@ -16,5 +16,5 @@ function lege(name, text){ fs.writeFileSync(ORT + '.' + name + '.neu', text, {mo
 function wunsch(text){ const s = stand(); if (!s) throw new Hinweis('Die automatischen Updates sind auf diesem Server noch nicht eingerichtet.'); if (s.wartet && s.wartet !== text) throw new Hinweis('Es läuft schon etwas. Warte kurz.'); if (!s.wartet) lege('wunsch', text); return {updates:stand()}; }
 export const suchen = () => wunsch('suchen');
 export function holen(id){ if (!Object.hasOwn(DIENST, id)) throw new Hinweis('Das gibt es hier nicht.'); return wunsch('holen ' + id); }
-export function zurueck(id){ if (id !== 'ole' || !stand()?.teile.find(t => t.id === id)?.zurueck) throw new Hinweis('Es gibt keine vorige Fassung.'); return wunsch('zurueck ' + id); }
+export function zurueck(id){ if (id !== 'ole' || !stand()?.teile.find(t => t.id === id)?.zurueck) throw new Hinweis('Es gibt keine vorige Version.'); return wunsch('zurueck ' + id); }
 export function auto(an){ if (!stand()) throw new Hinweis('Die automatischen Updates sind auf diesem Server noch nicht eingerichtet.'); lege('auto', an ? 'an' : 'aus'); return {updates:stand()}; }

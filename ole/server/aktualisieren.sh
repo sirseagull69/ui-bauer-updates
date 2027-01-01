@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Spielt eine neue Fassung von Ole und Valv ein. Liegt im neuen Paket und wird von dort gestartet:
+# Spielt eine neue Version von Ole und Valv ein. Liegt im neuen Paket und wird von dort gestartet:
 # sudo bash /srv/ole/neu/server/aktualisieren.sh /srv/ole/paket
 # Daten, Sicherungen und Einstellungen (technik/.env) werden nicht angefasst. Geht etwas schief, kommt der alte Stand von selbst zurück.
 set -euo pipefail
@@ -30,7 +30,7 @@ SUMME='cd "$1" && sha256sum ./*.js && cd "$2" && find . -type f | LC_ALL=C sort 
 drin(){ docker exec gnista-leitung sh -c "$SUMME" sh /leitung /oberflaeche; }
 soll(){ sh -c "$SUMME" sh "$1/technik/leitung" "$1/technik/oberflaeche"; }
 
-sag 'Der alte Stand ist aufgehoben. Die neue Fassung wird eingespielt, das dauert ein, zwei Minuten ...'
+sag 'Der alte Stand ist aufgehoben. Das Update wird eingespielt, das dauert ein, zwei Minuten ...'
 grund=''
 einsetzen "$NEU" || grund='Die Dateien ließen sich nicht ersetzen.'
 if [ -z "$grund" ]; then starten || grund="$(grep -v 'karte=' "$PROTOKOLL" | tail -n 12)"; fi
@@ -43,5 +43,5 @@ if [ -n "$grund" ]; then
 fi
 # Das vorvorige Programm braucht niemand mehr
 [ -z "$UR" ] || docker image rm "$UR" >/dev/null 2>&1 || true
-sag 'FERTIG. Die neue Fassung läuft.'
+sag 'FERTIG. Die neue Version läuft.'
 echo "  Lade Ole und Valv im Browser einmal neu. Der alte Stand liegt noch unter $WEG."; echo
