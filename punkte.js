@@ -32,7 +32,11 @@ function ort(html, find) {
     const auf = davor.lastIndexOf('{'), teil = auf > davor.lastIndexOf('}') ? davor.slice(0, auf).split(/[{};]|\*\/|>\s*\n/).pop() + '{' : '';
     for (const m of (teil + find).matchAll(/([^{};]+)\{/g)) for (let s of m[1].replace(/\/\*[\s\S]*?\*\//g, '').split(',')) {
       s = s.replace(/::?[\w-]+(\([^)]*\))?/g, '').replace(/\[data-theme[^\]]*\]/g, '').trim(); if (s && !/^@|^(html|body|\*|from|to|[\d.]+%)$|[()]/.test(s) && !sel.includes(s)) sel.push(s); }
-  } else if (at >= 0 && offen('script')) { for (const m of find.matchAll(/(?:getElementById\(\s*['"]|querySelector\(\s*['"]#)([\w-]+)/g)) sel.push('#' + m[1]); }
+  } else if (at >= 0 && offen('script')) { // im Programm: was direkt oder über einen Namen angesprochen wird, sonst die Zeichenfläche
+    const HOLT = `(?:document\\.)?(?:getElementById|querySelector|\\$)\\(\\s*['"]([#.]?[\\w-]+)['"]`, dazu = s => { const id = /^[#.]/.test(s) ? s : '#' + s; if (!sel.includes(id)) sel.push(id); };
+    for (const m of find.matchAll(new RegExp(HOLT, 'g'))) dazu(m[1]);
+    for (const m of html.matchAll(new RegExp(`([\\w$]+)\\s*[=:]\\s*` + HOLT, 'g'))) if (new RegExp('(^|[^\\w$])' + m[1].replace(/\$/g, '\\$') + '(?![\\w$])').test(find)) dazu(m[2]);
+    if (!sel.length && /<canvas\b/i.test(html)) sel.push('canvas'); }
   else {
     for (const m of find.matchAll(/<([a-z][\w-]*)\b([^>]*)>/gi)) { const id = /\bid=["']?([\w-]+)/.exec(m[2]), c = /\bclass=["']?([\w-]+)/.exec(m[2]); if (id) sel.push('#' + id[1]); else if (c) sel.push(m[1].toLowerCase() + '.' + c[1]); else if (/^(h1|nav|header|footer|main)$/i.test(m[1])) sel.push(m[1].toLowerCase()); if (sel.length) break; }
     const t = find.replace(/<[^>]*>/g, '\n').split('\n').map(x => x.replace(/&[a-z]+;/g, ' ').trim()).filter(x => x.length > 3 && !/[<>{}=]/.test(x)); if (t.length) text.push(knapp(t[0], 60).replace(/\s*…$/, ''));
