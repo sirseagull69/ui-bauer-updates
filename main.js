@@ -124,20 +124,21 @@ app.whenReady().then(() => {
   });
   // Der große Ablauf: kind ist 'build' (neu) oder 'edit' (vorhandene Oberfläche ändern)
   annehmen('bauer:make', async (e, { id, kind, opts }) => {
-    let genug = false; const ac = new AbortController(), kids = new Set(), model = String(opts.model || '');
-    runs.set(id, { kill: () => { ac.abort(); kids.forEach(k => k.kill()); }, enough: () => { genug = true; kids.forEach(k => k.kill()); } });
+    let genug = false; const gesagt = [], ac = new AbortController(), kids = new Set(), model = String(opts.model || '');
+    runs.set(id, { kill: () => { ac.abort(); kids.forEach(k => k.kill()); }, enough: () => { genug = true; kids.forEach(k => k.kill()); }, antwort: a => { if (gesagt.length < 2) gesagt.push(a); } });
     const emit = m => { if (!e.sender.isDestroyed()) e.sender.send('bauer:event', { id, m }); };
     const normal = o => runClaude(Object.assign({ model, sysFile, cwd: workDir, onModel: name => emit({ stage: 'model', name }), onWarten: grund => emit({ stage: 'warten', grund }) }, o));
     const tb = opts.turbo === true ? turbo.bau({ ersatz: normal, melden: x => emit({ stage: 'turbo', usd: x.usd, grund: x.grund }) }) : null;
     const ask = async o => { const r = tb ? tb.start(Object.assign({ onModel: name => emit({ stage: 'model', name }) }, o)) : normal(o); kids.add(r); try { return await r.promise; } finally { kids.delete(r); } };
     const balken = v => { if (win && !win.isDestroyed()) win.setProgressBar(v); }; balken(2);
-    try { const eng = createEngine({ ask, inspect: (h, on) => inspect(einbetten(h), ac.signal, on), fotos: s => fotos(s, ac.signal), emit, signal: ac.signal, enough: () => genug }); const r = await (kind === 'edit' ? eng.edit(opts) : eng.build(opts)); if (tb) r.turbo = { usd: tb.kosten(), grund: tb.grund() }; melden(kind === 'edit' ? 'Änderung ist fertig' : '„' + r.best.name + '“ ist fertig', String(opts.wish || opts.ask || '').slice(0, 120)); return r; }
+    try { const eng = createEngine({ ask, inspect: (h, on) => inspect(einbetten(h), ac.signal, on), fotos: s => fotos(s, ac.signal), emit, signal: ac.signal, enough: () => genug, antworten: () => gesagt }); const r = await (kind === 'edit' ? eng.edit(opts) : eng.build(opts)); if (tb) r.turbo = { usd: tb.kosten(), grund: tb.grund() }; melden(kind === 'edit' ? 'Änderung ist fertig' : '„' + r.best.name + '“ ist fertig', String(opts.wish || opts.ask || '').slice(0, 120)); return r; }
     catch (x) { if (!ac.signal.aborted) melden('Das hat nicht geklappt', (x && x.message) || ''); return { error: (x && x.message) || 'Das hat nicht geklappt.', aborted: ac.signal.aborted }; }
     finally { ac.abort(); runs.delete(id); balken(-1); }
   });
   // Titelleiste und Fenstergrund gehen mit der Oberfläche mit
   hoeren('bauer:aussehen', (e, x) => { const q = x && x.quelle === 'dark' ? 'dark' : 'system'; if (nativeTheme.themeSource !== q) nativeTheme.themeSource = q; if (win && !win.isDestroyed()) win.setBackgroundColor(x && x.dunkel ? '#210c05' : '#fff8f2'); });
   hoeren('bauer:enough', (e, id) => { const r = runs.get(id); if (r && r.enough) r.enough(); }); // Nachbessern überspringen, bisher Bester gilt
+  hoeren('bauer:antwort', (e, x) => { const r = x && runs.get(x.id); if (r && r.antwort) r.antwort({ frage: String(x.frage), antwort: String(x.antwort) }); }); // Rückfrage beantwortet, gebaut wird weiter
   hoeren('bauer:abort', (e, id) => { const r = runs.get(id); if (r) r.kill(); });
   annehmen('bauer:schriften', () => schriftDaten()); // mitgelieferte Schriften für Vorschau, Speichern und Online-Stellen
   // Foto der Vorschau mit der angeklickten Stelle: das ganze Bild und bei einem Punkt ein Ausschnitt darum

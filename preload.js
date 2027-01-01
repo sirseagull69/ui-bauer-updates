@@ -9,6 +9,7 @@ contextBridge.exposeInMainWorld('bauer', {
   run: (id, input, model) => ipcRenderer.invoke('bauer:run', { id, input: String(input), model: String(model || '') }),
   make: async (id, kind, opts, fn) => { events.set(id, fn); try { return await ipcRenderer.invoke('bauer:make', { id, kind, opts }); } finally { events.delete(id); } },
   enough: id => ipcRenderer.send('bauer:enough', id),
+  antwort: (id, frage, antwort) => ipcRenderer.send('bauer:antwort', { id, frage: String(frage), antwort: String(antwort) }),
   abort: id => ipcRenderer.send('bauer:abort', id),
   onText: (id, fn) => { listeners.set(id, fn); return () => listeners.delete(id); },
   save: (name, html) => ipcRenderer.invoke('bauer:save', { name, html }),
