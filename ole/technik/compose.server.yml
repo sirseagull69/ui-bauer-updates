@@ -7,16 +7,36 @@ services:
       - ${UPDATES:-../../update}:/update
     environment:
       HEIMNETZ: ${HEIMNETZ:-}
+      HANDY_PORT: ${HANDY_PORT:-8899}
   tor:
     # Erst nur auf der Maschine selbst. start.sh trägt TOR_ADRESSE ein, sobald Verschlüsselung und Anmeldung geprüft sind
     ports: !override
       - "${TOR_ADRESSE:-127.0.0.1}:${PORT_AUSSEN:-80}:${PORT_AUSSEN:-80}"
       - "${TOR_ADRESSE:-127.0.0.1}:443:443"
-    volumes: [zertifikate:/zert]
+    volumes: [zertifikate:/zert, handy:/handy]
     # Hier hängen andere Programme dieses Servers, die auch durch das Tor erreichbar sind, zum Beispiel der Gnista Builder. Zu den Datenbanken kommen sie nicht
     networks: { fremd: {} }
+  # Der Weg fürs Handy (leitung/handy.js). Zum Tor kommt er nur über eine Datei-Leitung, ein gemeinsames Netz gibt es nicht
+  handy:
+    image: smedja-valv/leitung
+    container_name: gnista-handy
+    restart: unless-stopped
+    init: true
+    command: ["node", "--max-old-space-size=48", "handy.js"]
+    environment: { ENDUNG: "${ENDUNG:-home.arpa}", HANDY_PORT: "${HANDY_PORT:-8899}", SERVER_ADRESSE: "${SERVER_ADRESSE:-}" }
+    ports: ["${TOR_ADRESSE:-127.0.0.1}:${HANDY_PORT:-8899}:${HANDY_PORT:-8899}"]
+    volumes: [handy:/handy:ro]
+    networks: [handy]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    memswap_limit: 128m
+    depends_on: [leitung]
 networks:
+  handy: { name: gnista-handy }
   # Legt start.sh an. Es gehört niemandem allein, darum bleibt es stehen, auch wenn Ole aus ist
   fremd: { external: true, name: gnista-fremd }
 volumes:
+  handy: { name: gnista-handy }
   zertifikate: { name: gnista-zertifikate }

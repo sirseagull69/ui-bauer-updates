@@ -54,15 +54,16 @@ if command -v systemctl >/dev/null && [ "$(systemctl is-enabled docker 2>/dev/nu
 fi
 
 # Ist eine Tür schon von einem anderen Programm belegt? Dann keine andere nehmen, sonst ändern sich alle Adressen
-frei(){ local p="$1" anderer
-  anderer="$(docker ps --filter "publish=$p" --format '{{.Names}}' | grep -v '^gnista-tor$' | head -n 1 || true)"
-  if [ -z "$anderer" ] && [ -z "$(docker ps -q --filter 'name=^gnista-tor$' --filter "publish=$p")" ]; then
+frei(){ local p="$1" wer="${2:-gnista-tor}" anderer
+  anderer="$(docker ps --filter "publish=$p" --format '{{.Names}}' | grep -v "^$wer\$" | head -n 1 || true)"
+  if [ -z "$anderer" ] && [ -z "$(docker ps -q --filter "name=^$wer\$" --filter "publish=$p")" ]; then
     if command -v ss >/dev/null && [ -n "$(ss -Hltn "sport = :$p" 2>/dev/null)" ]; then anderer="$(ss -Hltnp "sport = :$p" 2>/dev/null | sed -n 's/.*users:(("\([^"]*\)".*/\1/p' | head -n 1)"; anderer="${anderer:-einem Programm, dessen Namen ich hier nicht sehe}"; fi
     # Ohne das Programm ss reicht der Versuch, ob dort jemand antwortet
     if [ -z "$anderer" ] && (exec 3<>"/dev/tcp/127.0.0.1/$p") 2>/dev/null; then anderer='einem Programm, dessen Namen ich hier nicht sehe'; fi
   fi
   [ -z "$anderer" ] || ende "Port $p ist schon belegt, und zwar von: $anderer. Ole nimmt absichtlich keinen anderen, weil sich sonst alle Adressen ändern. Beende das Programm oder gib ihm einen anderen Port, und starte dann nochmal."; }
 frei "$PORT"; [ "$SCHEMA" != https ] || frei 443
+HANDY="$(wert HANDY_PORT)"; frei "${HANDY:-8899}" gnista-handy
 compose(){ docker compose -f compose.yml -f compose.server.yml "$@"; }
 
 # Das Netz für andere Programme hinter dem Tor. Ohne eigenen Weg nach draußen, es verbindet nur das Tor mit ihnen
