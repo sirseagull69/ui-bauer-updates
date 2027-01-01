@@ -3,28 +3,14 @@ body.g{margin:0;background:var(--grund);color:var(--text);min-height:100svh;over
 svg.i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .g main:focus-visible{outline:0}
 main{padding-bottom:24px}
-.g .kopf2{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:16px 24px;margin:14px 0 26px}
-.g .kopf2 p{margin-top:8px;font-size:18px}
-.abstand{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
 .g .abschnitt{margin:34px 0 14px;font-size:26px;font-weight:450;letter-spacing:-.04em}
 /* Projekte */
-.g .projekte{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:14px}
-.g .projekt{position:relative;display:flex;flex-direction:column;min-height:236px;padding:22px 24px;border-radius:var(--rund-4);background:var(--flaeche);color:var(--text);text-decoration:none;transition:border-radius .45s var(--weich)}
-@media(hover:hover){.g .projekt:hover{border-radius:54px}}
-.g .projekt .g-form{width:84px;margin-bottom:auto}.g .projekt .g-marke{position:absolute;right:20px;top:22px}
-.g .projekt h3{margin:22px 0 2px;font-size:24px;font-weight:450;letter-spacing:-.035em;line-height:1.1}
-.g .projekt p{font-size:16px;line-height:1.35;color:var(--text-leise);overflow-wrap:anywhere}
-.g .g-haus{min-height:370px}
-.g .g-haus .g-leise{font-size:19px;line-height:1.4;margin:12px 0 22px}
 .punkt{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:9px;flex:none}
 .g .g-zeit .g-form{align-self:center}
 .g-zeit a{color:var(--text);text-underline-offset:4px;text-decoration-color:var(--stufe-3)}
 /* Datenbank */
 .db{display:grid;grid-template-columns:250px minmax(0,1fr);gap:14px;align-items:start}
 .werkzeug{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
-.werkzeug .suchen{flex:1 1 200px}
-.suchen{min-height:52px;width:100%;padding:0 20px!important;border-radius:26px;background:var(--flaeche);font-size:17px!important;outline:0}
-.suchen:focus{box-shadow:inset 0 0 0 3px var(--glut)}.suchen::placeholder{color:var(--text-leise);opacity:1}
 .g .g-daten td{padding-block:4px;height:54px}
 .g .g-daten th small{display:block;font-weight:420;font-size:15px}
 .g .g-daten td button{min-height:44px;font-weight:550;text-align:left;text-decoration:underline;text-decoration-color:var(--stufe-3);text-underline-offset:5px}
@@ -32,67 +18,43 @@ main{padding-bottom:24px}
 .sql textarea:focus{box-shadow:inset 0 0 0 3px var(--glut)}
 .g .beispiele{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 18px}
 /* Listen von Fassungen */
-.g .fassungen a{display:grid;grid-template-columns:44px minmax(0,1fr) auto auto;align-items:center;gap:6px 18px;min-height:76px;padding:10px 22px 10px 16px;border-radius:var(--rund-2);background:var(--flaeche);color:var(--text);text-decoration:none;font-weight:550;line-height:1.3;transition:border-radius .3s var(--weich)}
 .kopf-reihe{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 18px;margin-bottom:14px}.g .kopf-reihe .abschnitt{margin-bottom:0}.kopf-reihe>.g-reihe{margin:0!important;min-width:0}.kopf-reihe:has(.abschnitt){align-items:flex-end;margin-bottom:22px}
 .g .g-formular #wcode textarea.code{min-height:min(34svh,320px);font-size:15px;line-height:1.5;resize:vertical;white-space:pre;overflow:auto;tab-size:2}#wcode[hidden],#wordner[hidden]{display:none}#wcode{gap:18px}
 .geloescht{margin-top:14px}.g .textknopf{background:none;padding:8px 2px;min-height:44px;text-decoration:underline;text-underline-offset:4px;font-weight:550;cursor:pointer;color:var(--text)}
-.g .fassungen{display:grid;gap:6px;list-style:none}
-.g .fassungen li:first-child a{border-radius:30px 30px 18px 18px}.g .fassungen li:last-child a{border-radius:18px 18px 30px 30px}.g .fassungen li:only-child a{border-radius:30px}
-@media(hover:hover){.g .fassungen a:hover{border-radius:30px}}
-.g .fassungen small{display:block;font-weight:420;font-size:15px;color:var(--text-leise)}
-.g .fassungen time{font-weight:420;font-size:15px;color:var(--text-leise);min-width:7.4em;text-align:right}
-.g .g-kachel .fassungen a{background:none}
 .g .protokoll{display:grid;gap:0;font-size:16px;line-height:1.4;font-variant-numeric:tabular-nums}
 .g .protokoll li{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;padding:8px 0;border-top:1.5px solid var(--linie);overflow-wrap:anywhere}
 .g .protokoll li:first-child{border:0}.g .protokoll span:first-child{color:var(--text-leise)}
 .g .protokoll .fehler{color:var(--gefahr-text);font-weight:550}
 .g .g-kachel>h2+*{margin-top:14px}
-.g .stufen{display:grid;gap:4px;margin:4px 0 22px;font-size:19px}
-.g .stufen li{display:flex;align-items:center;gap:12px;color:var(--text-leise);min-height:34px}
-.g .stufen li::before{content:"";width:16px;height:16px;border-radius:50%;background:var(--feld);box-shadow:inset 0 0 0 2px var(--feld-rand)}
-.g .stufen .fertig{color:var(--text)}.g .stufen .fertig::before{background:var(--gut);box-shadow:none}
-.g .stufen .jetzt{color:var(--text);font-weight:550}.g .stufen .jetzt::before{background:var(--glutwelt-6);box-shadow:0 0 0 1.5px #b87a00}
-.g .stufen .kaputt{color:var(--gefahr-text);font-weight:550}.g .stufen .kaputt::before{background:var(--gefahr);box-shadow:none;border-radius:5px}
+#vorhang .stufen{display:grid;gap:4px;margin:4px 0 22px;font-size:19px}
+#vorhang .stufen li{display:flex;align-items:center;gap:12px;color:var(--text-leise);min-height:34px}
+#vorhang .stufen li::before{content:"";width:16px;height:16px;border-radius:50%;background:var(--feld);box-shadow:inset 0 0 0 2px var(--feld-rand)}
+#vorhang .stufen .fertig{color:var(--text)}#vorhang .stufen .fertig::before{background:var(--gut);box-shadow:none}
+#vorhang .stufen .jetzt{color:var(--text);font-weight:550}#vorhang .stufen .jetzt::before{background:var(--glutwelt-6);box-shadow:0 0 0 1.5px #b87a00}
+#vorhang .stufen .kaputt{color:var(--gefahr-text);font-weight:550}#vorhang .stufen .kaputt::before{background:var(--gefahr);box-shadow:none;border-radius:5px}
 /* Logs */
-.g .logs{border-radius:var(--rund-4);background:var(--flaeche);padding:10px 26px}
-.g .logs li{display:grid;grid-template-columns:84px 150px minmax(0,1fr) auto;gap:16px;align-items:center;min-height:50px;padding:9px 0;border-top:1.5px solid var(--linie);line-height:1.35;overflow-wrap:anywhere}
-.g .logs li:first-child{border-top-color:transparent}
-.g .logs time{font-size:15px;color:var(--text-leise);font-variant-numeric:tabular-nums}
-.g .logs .wer{font-weight:550;font-size:16px;display:flex;align-items:center}
 /* Dialog */
 .g .g-dialog{width:min(540px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:auto;scrollbar-width:thin;scrollbar-color:var(--linie) transparent}
 .g .g-zeile>.g-knopf{flex:none}
 .g .g-dialog .g-formular{margin-top:20px}.g .g-dialog .g-formular p{margin:0}
 .g .g-dialog fieldset{border:0;margin:0;padding:0;min-width:0}.g .g-dialog legend{font-weight:550;font-size:17px;padding:0;margin-bottom:8px}
-.auf-grund .g-pille[aria-pressed=false]{background:var(--flaeche)}
-@media(max-width:1080px){.g .projekte{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:900px){.db{grid-template-columns:minmax(0,1fr)}.db .tabs{display:flex;overflow-x:auto;gap:6px;scrollbar-width:none;margin-inline:-16px;padding-inline:16px}.db .tabs li{flex:none}.g .db .tabs button{min-height:52px;border-radius:18px!important}.g .db .tabs button[aria-current=true]{border-radius:26px!important}}
 @media(max-width:760px){
  body.g{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}
- .g .g-haus{min-height:0}.g .g-haus>.g-form{position:relative;top:auto;right:auto;translate:none;align-self:center;width:210px;margin:6px 0 26px}
- .g .projekte{gap:8px;grid-template-columns:minmax(0,1fr)}
  .g .rolle{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding:4px 16px}.g .rolle>*{flex:none}
  .g .g-reiter button{padding:0 12px;font-size:15px}
-.g .projekt{display:grid;grid-template-columns:52px minmax(0,1fr) auto;column-gap:14px;align-items:center;min-height:96px;padding:14px 18px 14px 16px}
- .g .projekt .g-form{grid-area:1/1/3/2;width:52px;margin:0}.g .projekt .g-marke{position:static;grid-area:1/3/3/4}.g .projekt h3{grid-area:1/2;margin:0;align-self:end;font-size:21px}.g .projekt p{grid-area:2/2;align-self:start;font-size:15px}
- .g .fassungen a{grid-template-columns:40px minmax(0,1fr) auto;padding:12px 16px 12px 12px;column-gap:12px}.g .fassungen time{grid-area:2/2/3/4;text-align:left}.g .fassungen .g-form{grid-row:1/3}
- .g .logs{padding:6px 18px}.g .logs li{grid-template-columns:auto minmax(0,1fr) auto;gap:2px 12px;padding:12px 0}.g .logs li .txt{grid-area:2/1/3/3}.g .logs li>:last-child{grid-area:2/3}.g .logs .wer{grid-area:1/2/2/4}
  .weg{display:none}
  .g .g-fuss{padding-top:20px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
-
 .g .g-daten .zahl:not(:last-child){padding-right:34px}
-
 /* Valv: Geschwister in Indigo */
 html[data-produkt=valv] .g .g-liste [aria-current=true]{background:var(--indigo-hell)}
 html[data-produkt=valv] .g .g-daten td button{text-decoration-color:var(--indigowelt-3)}
 .g .g-kennzahl a{display:inline-flex;align-items:center;min-height:44px;color:var(--text);text-underline-offset:4px}
 .g .adresse{display:grid;grid-template-columns:44px minmax(0,1fr) auto 160px;border-top:1.5px solid var(--linie);overflow-wrap:anywhere}.g .adresse:first-child{border:0}
 @media(max-width:760px){.g .adresse{grid-template-columns:40px minmax(0,1fr) auto;padding:14px 0}.g .adresse>span:nth-child(2){grid-column:2/4}.g .adresse .g-marke{grid-area:2/2;justify-self:start}.g .adresse{column-gap:12px}.g .adresse .g-knopf{grid-area:2/3;padding:0 14px}
- html[data-produkt=valv] .g .projekt .g-marke{grid-area:3/2;justify-self:start;margin-top:6px}html[data-produkt=valv] .g .projekt .g-form{grid-row:1/4}
  .g-meldungen{grid-template-columns:minmax(0,1fr)} .g .g-meldungen .g-meldung{max-width:calc(100vw - 32px);white-space:normal;line-height:1.3}}
-
 .marke{display:flex;align-items:center;min-height:48px;color:var(--text);text-decoration:none}.marke svg{flex:none}.marke b{font-weight:550;letter-spacing:-.04em}
 #kopf{display:flex;align-items:center}
 #nav a{display:flex;align-items:center;text-decoration:none;transition:border-radius .3s var(--weich),background .2s}
@@ -101,9 +63,8 @@ html[data-produkt=valv] .g .g-daten td button{text-decoration-color:var(--indigo
 body.g{--rand:clamp(20px,8vw,240px);padding-bottom:calc(112px + env(safe-area-inset-bottom,0px))}
 #kopf{padding:22px clamp(20px,3.200vw,96px) 0;gap:8px 34px;justify-content:flex-start}
 .marke{gap:12px;margin-right:auto}.marke svg{width:30px;height:30px}.marke b{font-size:22px}
-#geraete[hidden]{display:none!important}
-#erklaer,#geraete,#drueben{display:inline-flex;align-items:center;min-height:48px;padding:0;border:0;background:none;color:var(--text);font:inherit;font-weight:550;font-size:17px;white-space:nowrap;text-decoration:none;cursor:pointer}
-@media(hover:hover){#erklaer:hover,#geraete:hover,#drueben:hover{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1.5px}}
+#drueben{display:inline-flex;align-items:center;min-height:48px;padding:0;border:0;background:none;color:var(--text);font:inherit;font-weight:550;font-size:17px;white-space:nowrap;text-decoration:none;cursor:pointer}
+@media(hover:hover){#drueben:hover{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1.5px}}
 #nav{position:fixed;z-index:20;left:50%;translate:-50% 0;bottom:calc(24px + env(safe-area-inset-bottom,0px));display:flex;gap:4px;padding:5px;border-radius:31px;background:var(--flaeche);box-shadow:0 18px 40px -20px color-mix(in srgb,var(--schattenton) 40%,transparent)}
 #nav a{min-height:50px;padding:0 22px;border-radius:25px;color:var(--text-leise);font-size:17px;font-weight:550;gap:0}#nav svg{display:none}
 #nav a[aria-current]{background:var(--text);color:var(--flaeche);border-radius:25px}
@@ -111,7 +72,6 @@ body.g{--rand:clamp(20px,8vw,240px);padding-bottom:calc(112px + env(safe-area-in
 /* Was unter die Leiste rollt, blendet sanft aus */
 body.g:not(.auftakt)::after{content:"";position:fixed;z-index:19;inset:auto 0 0;height:calc(128px + env(safe-area-inset-bottom,0px));background:linear-gradient(to top,var(--grund) 46%,transparent);pointer-events:none}
 .g .g-meldungen{bottom:calc(104px + env(safe-area-inset-bottom,0px))}
-
 #buehne{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);grid-template-rows:auto minmax(0,1fr);column-gap:clamp(28px,4.500vw,120px);padding:clamp(18px,2.400vw,44px) var(--rand) clamp(36px,4vw,72px)}
 #ansage{grid-area:1/1/3/-1;display:grid;grid-template-columns:subgrid;grid-template-rows:subgrid;position:relative;z-index:1}
 #ansage .oben{grid-area:1/1/2/-1;position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;column-gap:32px}
@@ -126,38 +86,20 @@ body.g:not(.auftakt)::after{content:"";position:fixed;z-index:19;inset:auto 0 0;
 #kulisse{grid-area:2/1;align-self:center;justify-self:center;width:100%;display:grid;justify-items:center}
 #gross{width:min(100%,62svh);margin:clamp(14px,2vw,40px) 0}
 /* Start: füllt den ersten Bildschirm, rechts stehen die Projekte */
-#buehne.gross{min-height:calc(100svh - 70px);padding-bottom:120px}
-#buehne.gross.mit{grid-template-columns:minmax(0,10fr) minmax(0,10fr) minmax(130px,3fr)}
-.neben{grid-area:2/3;align-self:stretch;display:flex;flex-direction:column;justify-content:space-evenly;gap:24px}
-.neben a,.reihe a{display:grid;justify-items:center;gap:14px;color:var(--text-leise);text-decoration:none;font-size:17px;line-height:1.3;text-align:center;border-radius:var(--rund-3)}
-.neben b,.reihe b{color:var(--text);font-weight:550;margin-right:.35em;overflow-wrap:anywhere}
 .wort{white-space:nowrap}
-.neben .g-form{width:min(100%,17svh,190px)}
-.neben .g-form,.reihe .g-form{transition:rotate .8s var(--weich),scale .8s var(--weich)}@media(hover:hover){:is(.neben,.reihe) a:hover .g-form{rotate:10deg;scale:1.05}}
-.reihe{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:36px 24px;margin-bottom:clamp(48px,6vw,88px)}.reihe .g-form{width:130px}
 /* Arbeitsseiten: die Form steht klein daneben, der Inhalt kommt gleich */
-#buehne.klein{grid-template-columns:minmax(0,1fr) clamp(180px,17vw,340px);padding-bottom:clamp(28px,2.600vw,48px)}
-#buehne.klein #kulisse{grid-area:1/2/3/3}#buehne.klein #gross{width:100%;margin:0}
-#buehne.klein .oben{grid-column:1}#buehne.klein .text{grid-area:2/1;align-self:start;margin-top:18px}.g #buehne.klein .g-reihe{margin-top:22px}
 /* Projekt und Fassung */
 #buehne.form #gross{width:min(100%,46svh)}
-.g .stufen{margin:20px 0 0;font-size:20px;gap:6px}
+#vorhang .stufen{margin:20px 0 0;font-size:20px;gap:6px}
 main{padding:0 var(--rand) 24px}.g .g-fuss{padding-inline:var(--rand);justify-content:center}.g .g-fuss>:first-child{margin:0}
-.zahlen a{color:inherit;display:inline-flex;align-items:center;min-height:44px;margin-block:-10px;text-underline-offset:4px}
 /* große Zahlen, frei auf der Seite */
-.g .zahlen{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-bottom:clamp(34px,4.500vw,64px)}
-.zahlen b{font-size:clamp(56px,8.400vw,132px);font-weight:340;line-height:.9;letter-spacing:-.075em;font-variant-numeric:tabular-nums}.zahlen i{font-style:normal;font-size:clamp(20px,2vw,30px);font-weight:520;letter-spacing:-.03em;margin-left:.45em}.zahlen span{display:block;margin-top:12px;font-size:18px;color:var(--text-leise)}
 /* zwei Spalten ohne Kästen */
-.g .paar{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(36px,6vw,96px);margin-top:clamp(48px,6vw,88px)}.g .paar.fassung{grid-template-columns:minmax(0,5fr) minmax(0,7fr);margin-top:0}
-.g .paar h2,.g .abschnitt{margin:0 0 24px;font-size:clamp(34px,3.600vw,54px);font-weight:340;letter-spacing:-.055em;line-height:1}.g .paar h2 b{font-weight:550}.g .abschnitt{margin:56px 0 22px;font-weight:550}
-.g .verlauf li{display:grid;grid-template-columns:62px 48px minmax(0,1fr);gap:16px;align-items:center;padding:14px 0;border-top:1.500px solid var(--linie);font-size:21px;font-weight:520;letter-spacing:-.02em;line-height:1.2}.g .verlauf li:first-child{border:0}.verlauf time{font-size:16px;font-weight:420;letter-spacing:0;color:var(--text-leise)}.verlauf small{display:block;margin-top:3px;font-size:16px;font-weight:420;letter-spacing:0;color:var(--text-leise)}.verlauf a{color:inherit;text-decoration:none}@media(hover:hover){.verlauf a:hover{text-decoration:underline;text-underline-offset:4px}}
-.g .paar .g-legende{font-size:17px;gap:10px 20px}
+.g .abschnitt{margin:0 0 24px;font-size:clamp(34px,3.600vw,54px);font-weight:340;letter-spacing:-.055em;line-height:1}.g .abschnitt{margin:56px 0 22px;font-weight:550}
 .gross-satz{font-size:clamp(26px,2.600vw,38px);font-weight:450;letter-spacing:-.04em;line-height:1.1}.g .gross-satz+p{margin-top:14px;font-size:18px}
 .g .protokoll{font-size:18px}.g .protokoll li{padding:13px 0}
-.g .werkzeug .suchen{flex:1 1 240px}
 /* Kurze Einführung und erste Schritte */
-.auftakt :is(#hell,#nav,#erklaer,#geraete,#drueben,main,.g-fuss){display:none!important}
-.g.auftakt{padding-bottom:0}.auftakt #buehne.gross{padding-bottom:clamp(36px,6vw,90px)}
+.auftakt :is(#nav,#drueben,main,.g-fuss){display:none!important}
+.g.auftakt{padding-bottom:0}
 #ansage h1:focus{outline:0}
 .g .erklaert{list-style:none;margin:0;padding:0;display:grid;gap:26px;max-width:660px}.g #ansage p+.erklaert{margin-top:30px}
 .erklaert li{display:grid;grid-template-columns:56px minmax(0,1fr);gap:4px 14px;align-items:start;font-size:19px;line-height:1.38;color:var(--text-leise)}
@@ -165,44 +107,22 @@ main{padding:0 var(--rand) 24px}.g .g-fuss{padding-inline:var(--rand);justify-co
 .erklaert b{display:block;font-size:26px;font-weight:450;letter-spacing:-.035em;line-height:1.15;color:var(--text);margin-bottom:4px}
 .erklaert.zwei li{grid-template-columns:minmax(0,1fr);gap:0}.erklaert.zwei i{font-size:18px;line-height:1.4;letter-spacing:0;font-weight:420;color:var(--text-leise)}
 .punkte{display:flex;gap:8px;align-items:center;align-self:center;margin-left:14px}.punkte i{width:10px;height:10px;border-radius:50%;background:var(--stufe-2)}.punkte .an{width:28px;border-radius:5px;background:var(--text)}html[data-produkt=valv] .punkte i:not(.an){background:var(--indigowelt-4)}
-.nur-ton{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.erste{margin-bottom:clamp(52px,6vw,96px)}
-.erste header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:30px}
-.g .erste h2{margin:0;font-size:clamp(34px,3.600vw,54px);font-weight:340;letter-spacing:-.055em;line-height:1}.g .erste h2 b{font-weight:550}
-.g .erste ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(24px,4vw,72px)}
-.erste li{display:flex;flex-direction:column;align-items:flex-start}
-.erste i{font-style:normal;font-size:72px;font-weight:340;line-height:1;letter-spacing:-.06em;height:72px}.erste i svg{width:52px;height:52px;margin:10px 0 0 -4px;stroke-width:2;stroke:var(--gut)}
-.g .erste h3{margin:14px 0 0;font-size:24px;font-weight:450;letter-spacing:-.04em;line-height:1.15}.g .erste p{margin-top:6px;font-size:18px;line-height:1.38;color:var(--text-leise);max-width:19em}
-.erste .g-knopf{margin-top:18px}.erste #erstweg{margin:0}
-.erste .fertig :is(h3){color:var(--text-leise)}
-.g .welche{margin:18px 0}.g .welche button{display:flex;align-items:center;gap:14px;width:100%;text-align:left}.welche .g-form{width:38px;flex:none}
 .g .g-leer{display:flex;flex-direction:column;align-items:center;text-align:center}.g .g-leer canvas{margin:0 auto}.g .g-leer .g-knopf{align-self:center;width:auto;margin-top:20px}
-
-@media(max-width:900px){.g .paar,.g .paar.fassung,.g .erste ol{grid-template-columns:minmax(0,1fr)}
- .erste li{display:grid;grid-template-columns:52px minmax(0,1fr);column-gap:12px}.erste i{grid-row:1/4;font-size:56px;height:auto}.erste i svg{width:40px;height:40px;margin-top:6px}.g .erste h3{margin:4px 0 0}.erste .g-knopf{justify-self:start}
- #buehne.gross.mit{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}#buehne.mit #ansage{grid-row:1/4}
- .neben{grid-area:3/1/4/-1;flex-direction:row;justify-content:flex-start;gap:24px;margin-top:24px}.neben a{flex:0 1 150px;align-content:start}.neben .g-form{width:96px}}
 @media(max-width:760px){
  body.g{--rand:20px;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
- #kopf{padding:10px var(--rand) 0;gap:0 18px}#erklaer,#geraete,#drueben{font-size:16px}
+ #kopf{padding:10px var(--rand) 0;gap:0 18px}#drueben{font-size:16px}
  #nav{left:10px;right:10px;translate:none;bottom:calc(10px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px}
  #nav a{flex-direction:column;justify-content:center;gap:2px;min-height:56px;padding:0;font-size:15px;letter-spacing:-.02em}#nav svg{display:block}
  .g .g-meldungen{bottom:calc(88px + env(safe-area-inset-bottom,0px))}
- #buehne,#buehne.gross.mit,#buehne.klein{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto auto;padding-top:14px;padding-bottom:36px}#buehne.gross{min-height:0;padding-bottom:36px}
- .auftakt #buehne.gross{padding-bottom:28px}
- #ansage,#buehne.mit #ansage{grid-area:1/1/5/2}#ansage .text,#buehne.klein .text{grid-area:2/1;margin-top:14px}#kulisse{grid-area:3/1}.neben{grid-area:4/1/5/2;margin-top:18px;justify-content:space-between;gap:10px}
- .g #ansage h1{font-size:clamp(42px,13.500vw,76px)}.g #ansage .g-reihe,.g #buehne.klein .g-reihe{margin-top:20px}.g #ansage .g-knopf{min-height:52px;padding:0 20px;font-size:17px}
+ #buehne{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto auto;padding-top:14px;padding-bottom:36px}
+ #ansage{grid-area:1/1/5/2}#ansage .text{grid-area:2/1;margin-top:14px}#kulisse{grid-area:3/1}
+ .g #ansage h1{font-size:clamp(42px,13.500vw,76px)}.g #ansage .g-reihe{margin-top:20px}.g #ansage .g-knopf{min-height:52px;padding:0 20px;font-size:17px}
  #ansage .oben{grid-template-columns:minmax(0,1fr)}
  #gross{width:min(66vw,36svh);margin:26px 0 0}#buehne.form #gross{width:min(52vw,28svh);margin:18px 0 0}
- #buehne.klein #kulisse{display:none}#buehne.klein{padding-bottom:28px}
  .auftakt #ansage .text{display:flex;flex-direction:column}.auftakt #kulisse #gross{width:min(56vw,28svh)}
  .auftakt .punkte{margin-left:4px}.erklaert li{grid-template-columns:44px minmax(0,1fr);font-size:17px}.erklaert i{font-size:50px}.erklaert b{font-size:22px}
- .erste{display:grid;grid-template-columns:minmax(0,1fr)}.erste header{display:contents}.g .erste h2{margin-bottom:22px}.erste #erstweg{order:3;justify-self:start;margin-top:12px}
- .g .zahlen{gap:0;grid-template-columns:minmax(0,1fr)}.zahlen>div{display:grid;grid-template-columns:auto 1fr;align-items:baseline;padding:14px 0;border-top:1.500px solid var(--linie)}.zahlen>div:first-child{border:0;padding-top:0}.zahlen b{font-size:62px}.zahlen span{grid-column:1/-1;margin-top:4px}
- .reihe{grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 12px}.reihe .g-form{width:108px}
  .g .rolle{margin-inline:-20px;padding-inline:20px}.db .tabs{margin-inline:-20px!important;padding-inline:20px!important}
 }
-
 /* Dazugekommen, seit es echt läuft */
 .g .spalte{display:grid;grid-template-columns:minmax(0,1fr) 140px;gap:8px;margin-bottom:8px}
 .g .adresse .ziel{color:var(--text);text-underline-offset:4px;overflow-wrap:anywhere}
@@ -211,7 +131,6 @@ main{padding:0 var(--rand) 24px}.g .g-fuss{padding-inline:var(--rand);justify-co
 .g .adresse .g-marke{justify-self:start;white-space:nowrap}
 .g .adresse .g-leise{white-space:nowrap}
 @media(max-width:760px){.g .adresse .g-knopf,.g .adresse .g-leise{grid-area:3/2;justify-self:start}}
-
 /* ---- Vorhang: eine große Form, während etwas passiert ---- */
 #vorhang{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;padding:clamp(20px,5vw,90px);background:var(--grund);color:var(--text);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:clamp(20px,6vw,120px);animation:vorhang .3s ease-out}
 #gross,#vorhang .g-form{border-radius:9999px}#vorhang .g-form{width:min(38vw,70svh);aspect-ratio:1;justify-self:end}#vorhang h2{font-size:clamp(40px,5vw,92px);font-weight:340;letter-spacing:-.055em;line-height:1}#vorhang h2 b{font-weight:550}#vorhang p{margin-top:18px;font-size:clamp(18px,1.4vw,24px);color:var(--text-leise);max-width:26ch}#vorhang .stufen{margin:24px 0 26px}
@@ -219,47 +138,28 @@ main{padding:0 var(--rand) 24px}.g .g-fuss{padding-inline:var(--rand);justify-co
 @media(max-width:760px){#vorhang{grid-template-columns:minmax(0,1fr);align-content:center}#vorhang .g-form{width:min(70vw,44svh);justify-self:center}}
 @media(prefers-reduced-motion:reduce){#vorhang{animation:none}}
 .tuer{display:flex;flex-direction:column;align-items:flex-start}.tuer p{margin:0 0 10px;color:var(--text-leise,inherit)}.tuer .menge{margin-top:auto;font-weight:550;color:var(--text)}.tuer .g-knopf{margin:2px 0 6px}
-
 /* ---- Dashboard der Startseite, Karten aus Gnista in Kontur ---- */
 .g .g-dash{margin-bottom:clamp(36px,4vw,64px)}
 .g .g-dash>.g-kachel{min-width:0}
 .g .g-dash .g-kachel>h2+:is(div,ul,ol){margin-top:16px}
 .g .g-dash .klein{font-size:15px;margin:2px 0 16px}
 .g .g-dash .g-legende{margin:6px 0 14px}
-.g .dienste{list-style:none;margin:0;padding:0}
-.g .dienste .g-dienst{border-top:1.5px solid var(--linie-fein);min-height:72px}.g .dienste .g-dienst:first-child{border:0}
-.g .dienste b{min-width:0;overflow-wrap:anywhere}
-.g .g-dienst b a,.g .g-zeit a{color:inherit;text-decoration:none}@media(hover:hover){.g .g-dienst b a:hover,.g .g-zeit a:hover{text-decoration:underline;text-underline-offset:4px}}
-.g .dienste a.g-knopf{display:inline-flex;align-items:center;text-decoration:none}
+.g .g-zeit a{color:inherit;text-decoration:none}@media(hover:hover){.g .g-zeit a:hover{text-decoration:underline;text-underline-offset:4px}}
 /* Mit Projekten ist die Bühne flacher, damit das Dashboard gleich zu sehen ist */
-#buehne.gross.dash{min-height:0;padding-bottom:clamp(28px,3vw,52px)}#buehne.gross.dash #gross{width:min(100%,38svh);margin:0}
-.g #buehne.dash .g-reihe{margin-top:22px}
-.erste:last-child{margin:clamp(48px,6vw,88px) 0 0}
-#kopien>:first-child{display:none}#kopien{gap:0}.g-dash .w5 #kopien ol li>*{min-height:68px}
 html[data-produkt=valv] #wann{--stufe-0:#f1f0fb;--stufe-1:#dcdcff;--stufe-2:#b3b2f5;--stufe-3:#8584e6;--stufe-4:#5a5ad0;--stufe-5:#3d3cb4}
-.g .g-dash .w5 #kopien>ul{gap:6px}.g .g-dash .w5 #kopien>ul>li{grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:12px}.g .g-dash .w5 #kopien h3{font-size:17px;overflow-wrap:anywhere}
 /* Karten und Felder haben die Farbe der Seite, eine feine Linie gibt ihnen die Kante */
-.g .suchen,.g .sql textarea{background:var(--feld);box-shadow:inset 0 0 0 1.5px var(--feld-rand)}.g .suchen:focus,.g .sql textarea:focus{box-shadow:inset 0 0 0 3px var(--glut)}
-.g .fassungen a,.g .logs,.g .projekt{box-shadow:inset 0 0 0 1.5px var(--linie)}@media(hover:hover){.g .fassungen a:hover{box-shadow:inset 0 0 0 1.5px var(--feld-rand)}}
-.g .fassungen li a{border-radius:27px!important}
+.g .sql textarea{background:var(--feld);box-shadow:inset 0 0 0 1.5px var(--feld-rand)}.g .sql textarea:focus{box-shadow:inset 0 0 0 3px var(--glut)}
 #nav{box-shadow:0 0 0 1.5px var(--feld-rand),0 18px 40px -20px color-mix(in srgb,var(--schattenton) 40%,transparent)}
 .g .db .tabs button{box-shadow:inset 0 0 0 1.5px var(--linie)}
-
 /* ---- Gnista 2.0, Kontur, Stand 31.12.2026: eigene Anpassungen, die drei Dateien in gnista/ bleiben unverändert ---- */
-#hell{display:inline-flex;align-items:center;min-height:48px;padding:0;border:0;background:none;color:var(--text);font:inherit;font-weight:550;font-size:17px;white-space:nowrap;cursor:pointer}
-@media(hover:hover){#hell:hover{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1.5px}}
-#hell svg{display:none}
 /* Am Handy ist oben wenig Platz, dort steht nur das Zeichen */
-@media(max-width:760px){#hell{min-width:44px;justify-content:center;margin-right:-10px}#hell svg{display:block}#hell span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 /* Tiefe kommt aus Linien, nicht aus Schatten */
 .g .g-band>.teile>i{box-shadow:none}
 .g .abschnitt{font-weight:340}.g .abschnitt:not(:has(b)){font-weight:550}.g :is(h1,h2,h3) b{font-weight:550}
 html[data-produkt=valv][data-theme=dark] #wann{--stufe-0:#1e1d3a;--stufe-1:#2a2958;--stufe-2:#3d3cb4;--stufe-3:#5a5ad0;--stufe-4:#8584e6;--stufe-5:#b3b2f5}
 #ansage .tuer{margin-top:28px}
 @media(max-width:760px){.g .kopf-reihe>.rolle{padding-inline:0}}
-@media(max-width:400px){#kopf{gap:0 12px}#erklaer,#geraete,#drueben{font-size:15px}#hell{margin-right:-8px}.marke b{font-size:20px}}
-
-
+@media(max-width:400px){#kopf{gap:0 12px}#drueben{font-size:15px}.marke b{font-size:20px}}
 /* ---- Übersichtlich: flacher Kopf mit kleiner Form, darunter gleich die Karten ---- */
 body.g:not(.auftakt){--rand:clamp(20px,4.5vw,140px)}
 #buehne.flach{grid-template-columns:clamp(84px,7.5vw,132px) minmax(0,1fr);grid-template-rows:auto auto;column-gap:clamp(18px,2vw,34px);padding-top:14px;padding-bottom:26px;align-items:center}
@@ -270,10 +170,9 @@ body.g:not(.auftakt){--rand:clamp(20px,4.5vw,140px)}
 .g #buehne.flach p{flex:1 1 420px;max-width:46em;font-size:18px}
 .g #buehne.flach .g-reihe{margin:0}.g #buehne.flach .g-knopf{min-height:52px;font-size:17px}
 #buehne.flach .zurueck{min-height:44px;font-size:17px;margin-bottom:-4px}
-.g .g-dash{margin-bottom:14px}.erste:last-child{margin-top:44px}
+.g .g-dash{margin-bottom:14px}
 .g .haupt{margin-bottom:14px}
 .g .g-dash .g-karte>.g-reihe{margin-bottom:12px}
-.g .dienste .g-reihe{gap:6px;margin:0;flex-wrap:nowrap}
 .g .gross-satz{font-size:clamp(22px,2vw,30px)}
 @media(max-width:760px){
  #nav{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
@@ -282,11 +181,8 @@ body.g:not(.auftakt){--rand:clamp(20px,4.5vw,140px)}
  #buehne.flach .text{grid-area:2/1/3/-1;margin-top:12px}.g #buehne.flach p{flex-basis:100%;font-size:17px}
  .g #buehne.flach h1{font-size:clamp(30px,9vw,40px)}
  .g .haupt{display:flex;width:100%;overflow-x:auto;scrollbar-width:none;justify-content:flex-start}.g .haupt button{flex:1 0 auto}
- .g .dienste .g-dienst:has(>.g-reihe)>.g-marke.gut{display:inline-flex}
- .g .dienste .g-dienst:has(.g-reihe){display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px 12px;padding:14px 0}.g .dienste .g-dienst>.g-reihe{grid-column:2/-1;justify-self:start}
 }
 @media(max-width:400px){.g .g-dash>.w3.g-kennzahl .gross{font-size:36px}.g .g-dash>.w3{padding-inline:16px}}
-
 /* ---- Neues Design vom 31.12.2026, nach den Entwürfen „Ole“ und „Valv“: farbiger Kopf mit Linien, der Inhalt liegt als helles Blatt darauf ---- */
 /* Ole ist beerenrot statt orange. Gelb bleibt der Funke, Rot bleibt Gefahr */
 html[data-produkt=smedja]{--grund:#fff6f5;--flaeche:#fff6f5;--feld:#fff6f5;--text:#33101e;--text-leise:#704452;--glut:#b3205a;--glut-dunkel:#8f1647;--feld-rand:#a56478;--creme:#ffe6ec;--pfirsich:#ffc6d3;--pfirsich-hell:#ffdde5;--linie:#efced7;--linie-fein:#f6dfe4;--schattenton:#460a22;--daten-1:#c92a66;
@@ -349,3 +245,37 @@ html[data-theme=dark] .g .g-plakat:is(.ton1,.ton2,.ton4,.ton5){--strich:#ffb0c2}
 body.g.auftakt{background:var(--kopf)}
 /* Das Passwort wird auf dem farbigen Grund eingegeben */
 #buehne .tuer{--feld:transparent;--feld-rand:rgba(255,255,255,.7);max-width:460px;color:#fff}#buehne .tuer input{color:#fff}#buehne .tuer .g-leise{color:var(--text-leise)}
+
+/* ---- Abgleich mit dem Designsystem vom 01.01.2027: große Bausteine statt eigener Teile ---- */
+html[data-produkt=smedja]{--plakat-glut:#a81e52}
+#netz>*{margin:0 var(--rand)}#netz{background:var(--kopf)}
+/* Zahlen, Verlauf und Platz stehen frei auf dem Blatt. Der Abstand darf klein bleiben, hier soll nichts leer wirken */
+.g main .g-zahlen{margin:36px 0 0}.g main .g-zahlen b{font-size:clamp(54px,6.400vw,104px)}
+.g main .g-paar{margin:clamp(36px,4vw,60px) 0}.g .g-paar h2{margin:0 0 20px;font-size:clamp(30px,2.800vw,44px);font-weight:340;letter-spacing:-.05em;line-height:1.05}
+.g main>.g-erste{margin:clamp(30px,3.600vw,56px) 0}
+/* Beim Bauen trägt die Kulisse den Text selbst */
+#buehne.bau{display:flex;flex-direction:column;align-items:stretch}#buehne.bau #ansage{display:block;order:-1}.g #buehne.bau>#kulisse.g-kulisse{position:relative;inset:auto;z-index:0;min-height:clamp(430px,58svh,640px)}
+/* Eine Datei über der Seite: der Rand zeigt, dass Ole sie nimmt */
+.zieht body::before{content:"";position:fixed;z-index:90;inset:10px;border:3px dashed var(--glut);border-radius:34px;pointer-events:none}
+.g .ablage{padding:18px 20px!important;border-radius:28px;box-shadow:inset 0 0 0 1.5px var(--feld-rand)}.zieht .ablage{background:var(--creme)}
+.g .ablage legend{float:left;width:100%}.g .ablage .g-reihe{clear:both}@media(hover:none){.ablage .maus{display:none}}
+.g .g-dialog .g-zeitreise{margin-top:6px}.g .g-zeitreise article{min-height:170px}
+.eins :is(input[type=range],.enden,.g-schieber){display:none!important}
+.g .werkzeug .g-suche{flex:1 1 240px}
+.g .g-dash .g-wert{padding-inline:0;background:none;box-shadow:none;border-radius:0}
+.g #updates .g-updates{margin:6px 0 4px}
+#melder{--hoehe:min(64svh,680px)}
+.g #melder .feld{height:auto;min-height:200px;max-height:var(--hoehe)}
+.g #band+p{margin-top:10px}
+@media(max-width:760px){#nav{grid-auto-columns:auto;justify-content:space-between}#nav a{padding:0 7px}
+ .g #melder .oben>select{flex:1 1 40%}.g #melder .oben>input{order:3}}
+.g #buehne.bau>#kulisse.bau{display:grid;justify-items:start;min-height:clamp(420px,54svh,600px)}
+/* Zahl links, Form rechts: über den Linien steht kein Text */
+@media(min-width:761px){.g #buehne.bau .satz{max-width:54%}.g #buehne.bau .satz h1{font-size:clamp(120px,16vw,270px)}.g #buehne.bau .bild>.ding{right:0;width:min(38vw,54svh)}}
+@media(max-width:760px){.g #buehne.bau .satz h1{font-size:34vw}.g #buehne.bau .bild>.ding{right:-12vw;bottom:-22vw;width:64vw}}
+.g .eins .blaetter{padding-top:4px}.g .eins .g-zeitreise{gap:0}
+@media(max-width:400px){#nav{left:6px;right:6px;gap:0}#nav a{padding:0 4px;letter-spacing:-.035em}}
+/* Plakate: die Form rückt so weit, dass kein Wort auf Linien steht */
+@media(min-width:901px){.g .g-plakate .g-plakat:last-child:nth-child(odd):not(:first-child)>.g-form{right:3%}}
+@media(max-width:760px){.g .g-plakate .g-plakat>.g-form{width:210px;right:-56px;bottom:-24px;top:auto}.g .g-plakate .g-plakat:first-child>.g-form{width:250px;right:-64px;bottom:60px}}
+@media(max-width:760px){html[data-produkt=valv] #nav a{padding:0 11px;letter-spacing:-.02em}}

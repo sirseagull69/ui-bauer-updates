@@ -1,5 +1,6 @@
-nummer=22
+nummer=23
 datum=01.01.2027
-neu=Neues Design für Ole und Valv
-neu=Gelöschte Datenbanken zurückholen oder endgültig löschen
-neu=Ole, Valv und der Gnista Builder erneuern sich nachts von selbst
+neu=Eigene Seite für Einstellungen, auch für neue Fassungen von Ole und dem Gnista Builder
+neu=Ordner, ZIP und Dateien lassen sich hineinziehen
+neu=Meldungen kann man durchsuchen und anhalten, alte Stände holt man mit einem Regler zurück
+neu=Die Seiten laden schneller und melden sich, wenn der Server nicht antwortet
