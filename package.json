@@ -39,6 +39,7 @@
       "schriften.js",
       "index.html",
       "fonts/**",
+      "start/**",
       "build/icon.png",
       "!node_modules/@anthropic-ai/sdk/**/*.{mjs,map,mts,cts}"
     ],
