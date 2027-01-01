@@ -1,5 +1,6 @@
-nummer=27
+nummer=28
 datum=01.01.2027
 neu=Neuer Look mit weichem Licht, für Ole und Valv, am Computer und am Handy
 neu=Ole macht von jeder App ein Bild und zeigt sie so, wie sie wirklich aussieht
 neu=Zwei Fassungen einer App lassen sich mit einem Schieber vergleichen
+neu=Updates gehen auch nach einem Stromausfall von selbst weiter
