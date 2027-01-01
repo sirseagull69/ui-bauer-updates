@@ -1,5 +1,5 @@
 #!/bin/bash
-# Holt neue Fassungen von selbst: Ole und Valv und den Gnista Builder, beide aus demselben GitHub-Projekt. Ole und Valv liegen dort im Ordner ole.
+# Holt neue Versionen von selbst: Ole und Valv und den Gnista Builder, beide aus demselben GitHub-Projekt. Ole und Valv liegen dort im Ordner ole.
 # Liegt auf Debian als /usr/local/sbin/ole-auto und wird von systemd gestartet (nachts, ein paar Mal am Tag und sofort, wenn in Ole jemand darauf tippt).
 # Von außen kommt niemand herein: Der Server fragt bei GitHub nach. Ole und Valv gelten nur mit der Unterschrift, deren Gegenstück hier steht.
 set -uo pipefail
@@ -32,14 +32,14 @@ ole_suchen(){ local f n j art=aktuell
   GRUND=''
   [ -d "$EIGEN/quelle" ] || git init -q --bare "$EIGEN/quelle"
   if ! f="$(g fetch -q --no-tags --depth 1 "$QUELLE" +refs/heads/main:refs/ole/neu 2>&1)"; then
-    case "$f" in *'could not read Username'*|*'not found'*|*'Authentication failed'*) GRUND='Das GitHub-Projekt ist noch nicht öffentlich.';; *"couldn't find remote ref"*) GRUND='Im GitHub-Projekt liegt noch keine Fassung.';; *) GRUND='GitHub antwortet gerade nicht.';; esac
+    case "$f" in *'could not read Username'*|*'not found'*|*'Authentication failed'*) GRUND='Das GitHub-Projekt ist noch nicht öffentlich.';; *"couldn't find remote ref"*) GRUND='Im GitHub-Projekt liegt noch keine Version.';; *) GRUND='GitHub antwortet gerade nicht.';; esac
   else
     rm -rf "$ZIEL/neu"; mkdir "$ZIEL/neu"
-    if ! g archive "refs/ole/neu:$ORDNER" 2>/dev/null | tar -x --no-same-owner --no-same-permissions -C "$ZIEL/neu" 2>/dev/null; then GRUND='Im GitHub-Projekt liegt noch keine Fassung.'
-    elif ! echt "$ZIEL/neu"; then GRUND='Die Unterschrift der neuen Fassung stimmt nicht. Es wurde nichts geändert.'
-    else n="$(lies "$ZIEL/neu/server/fassung.txt" nummer)"; [[ "$n" =~ ^[0-9]{1,6}$ ]] || GRUND='Im GitHub-Projekt liegt keine lesbare Fassung.'; fi; fi
+    if ! g archive "refs/ole/neu:$ORDNER" 2>/dev/null | tar -x --no-same-owner --no-same-permissions -C "$ZIEL/neu" 2>/dev/null; then GRUND='Im GitHub-Projekt liegt noch keine Version.'
+    elif ! echt "$ZIEL/neu"; then GRUND='Die Unterschrift der neuen Version stimmt nicht. Es wurde nichts geändert.'
+    else n="$(lies "$ZIEL/neu/server/fassung.txt" nummer)"; [[ "$n" =~ ^[0-9]{1,6}$ ]] || GRUND='Im GitHub-Projekt liegt keine lesbare Version.'; fi; fi
   j="$(jetzt)"; merke ole name='Ole und Valv' nummer="$j" datum="$(lies "$ZIEL/paket/server/fassung.txt" datum)" geprueft="$(date +%s)"
-  # Zurück geht es nur, wenn eine ganze alte Fassung daliegt und die jetzige eine Nummer hat, die danach ausgelassen werden kann
+  # Zurück geht es nur, wenn eine ganze alte Version daliegt und die jetzige eine Nummer hat, die danach ausgelassen werden kann
   merke ole zurueck="$([ -n "$j" ] && [ -f "$ZIEL/vorher/server/aktualisieren.sh" ] && echo ja)"
   if [ -n "$GRUND" ]; then merke ole stand=fehler satz="$GRUND" neu_nummer= neu_datum=; punkte ole </dev/null; return 1; fi
   if [ "$n" -gt "${j:-0}" ]; then art=neu; merke ole neu_nummer="$n" neu_datum="$(lies "$ZIEL/neu/server/fassung.txt" datum)"; sed -n 's/^neu=//p' "$ZIEL/neu/server/fassung.txt" | head -n 12 | punkte ole
@@ -49,20 +49,20 @@ ole_suchen(){ local f n j art=aktuell
 ole_frei(){ ! docker exec gnista-leitung node -e 'fetch("http://127.0.0.1:8080/ruhig").then(r=>process.exit(r.status===409?0:1),()=>process.exit(1))' >/dev/null 2>&1; }
 ole_holen(){ local n aus; n="$(lies "$TAUSCH/ole.txt" neu_nummer)"; [ -n "$n" ] || return 0
   warte_frei ole_frei || { merke ole stand=neu satz='Gerade wird etwas gebaut oder gesichert. Versuch es gleich nochmal.'; return 1; }
-  merke ole stand=laeuft satz='Die neue Fassung wird eingespielt.'
+  merke ole stand=laeuft satz='Das Update wird eingespielt.'
   aus="$(mktemp)"
   if bash "$ZIEL/neu/server/aktualisieren.sh" "$ZIEL/paket" </dev/null >"$aus" 2>&1; then
-    merke ole seit="$(date +%s)"; rm -f "$EIGEN/kaputt-ole" "$EIGEN/erst"; echo "Ole und Valv: Fassung $n läuft."; selbst; rm -f "$aus"; ole_suchen
+    merke ole seit="$(date +%s)"; rm -f "$EIGEN/kaputt-ole" "$EIGEN/erst"; echo "Ole und Valv: Version $n läuft."; selbst; rm -f "$aus"; ole_suchen
   else
-    cat "$aus" >&2; rm -f "$aus"; daneben kaputt-ole "$n"; merke ole stand=fehler kaputt="$n" satz="Fassung $n ließ sich nicht einspielen. Die vorige ist von selbst zurück."; return 1; fi; }
+    cat "$aus" >&2; rm -f "$aus"; daneben kaputt-ole "$n"; merke ole stand=fehler kaputt="$n" satz="Version $n ließ sich nicht einspielen. Die vorige Version ist von selbst zurück."; return 1; fi; }
 ole_zurueck(){ local j; j="$(jetzt)"
-  [ -n "$j" ] && [ -f "$ZIEL/vorher/server/aktualisieren.sh" ] || { merke ole satz='Es gibt keine vorige Fassung.'; return 1; }
+  [ -n "$j" ] && [ -f "$ZIEL/vorher/server/aktualisieren.sh" ] || { merke ole satz='Es gibt keine vorige Version.'; return 1; }
   warte_frei ole_frei || { merke ole satz='Gerade wird etwas gebaut oder gesichert. Versuch es gleich nochmal.'; return 1; }
-  merke ole stand=laeuft satz='Die vorige Fassung kommt zurück.'
+  merke ole stand=laeuft satz='Die vorige Version kommt zurück.'
   # Erst wegkopieren: Beim Einspielen wird der Ordner vorher neu beschrieben. Diese Nummer kommt danach nicht mehr von selbst
   rm -rf "$ZIEL/neu"; cp -a "$ZIEL/vorher" "$ZIEL/neu"; mv "$ZIEL/paket/server/fassung.txt" "$EIGEN/fassung.txt"
   if bash "$ZIEL/neu/server/aktualisieren.sh" "$ZIEL/paket" </dev/null >&2; then echo "$j" > "$EIGEN/weg-ole"; rm -rf "$ZIEL/vorher"; merke ole seit="$(date +%s)"; ole_suchen
-  else cp "$EIGEN/fassung.txt" "$ZIEL/paket/server/"; merke ole stand=fehler satz='Das Zurückholen ging nicht. Es läuft die Fassung von eben.'; return 1; fi; }
+  else cp "$EIGEN/fassung.txt" "$ZIEL/paket/server/"; merke ole stand=fehler satz='Das Zurückholen ging nicht. Es läuft die Version von eben.'; return 1; fi; }
 # Dieses Skript erneuert sich mit, aber nur, wenn das neue auch lesen und prüfen kann
 selbst(){ local n="$ZIEL/paket/server/ole-auto.sh"; [ -s "$n" ] && ! cmp -s "$n" "$ICH" || return 0
   bash -n "$n" && bash "$n" probe >/dev/null 2>&1 || { echo 'Das neue Update-Skript besteht die Probe nicht, das alte bleibt.' >&2; return 0; }
@@ -86,9 +86,9 @@ builder_frei(){ [ ! -e "$BUILDER/heim/daten/rettung.json" ] && ! docker exec gni
 builder_holen(){ local n; [ "$(lies "$TAUSCH/builder.txt" stand)" = neu ] || return 0; n="$(b rev-parse '@{u}')"
   [ -n "$(docker ps -q --filter name='^gnista-builder-builder-1$')" ] || { merke builder satz='Der Builder ist gerade aus. Starte ihn zuerst.'; return 1; }
   warte_frei builder_frei || { merke builder satz='Der Builder baut gerade etwas. Versuch es gleich nochmal.'; return 1; }
-  merke builder stand=laeuft satz='Die neue Fassung wird eingespielt, das dauert ein paar Minuten.'
-  if (umask 022; cd "$BUILDER/heim" && ./heim.sh aktualisieren) </dev/null >&2 && [ "$(b rev-parse HEAD)" = "$n" ]; then rm -f "$EIGEN/kaputt-builder"; merke builder seit="$(date +%s)"; echo 'Gnista Builder: neue Fassung läuft.'; builder_suchen
-  else daneben kaputt-builder "$n"; merke builder stand=fehler kaputt="$(fassung_von "$n")" satz='Die neue Fassung ließ sich nicht einspielen. Die vorige ist von selbst zurück.'; return 1; fi; }
+  merke builder stand=laeuft satz='Das Update wird eingespielt, das dauert ein paar Minuten.'
+  if (umask 022; cd "$BUILDER/heim" && ./heim.sh aktualisieren) </dev/null >&2 && [ "$(b rev-parse HEAD)" = "$n" ]; then rm -f "$EIGEN/kaputt-builder"; merke builder seit="$(date +%s)"; echo 'Gnista Builder: neue Version läuft.'; builder_suchen
+  else daneben kaputt-builder "$n"; merke builder stand=fehler kaputt="$(fassung_von "$n")" satz='Das Update ließ sich nicht einspielen. Die vorige Version ist von selbst zurück.'; return 1; fi; }
 
 # ---- Ablauf
 warte_frei(){ local i; for i in $(seq "${GEDULD:-40}"); do "$1" && return 0; sleep 15; done; return 1; }
@@ -113,7 +113,7 @@ lauf(){ local w='' n r=0
   return $r; }
 dienst(){ local d=/etc/systemd/system
   printf '[Unit]\nDescription=Ole, Valv und Gnista Builder erneuern\nAfter=network-online.target docker.service\nWants=network-online.target\n[Service]\nType=oneshot\nExecStart=%s\nTimeoutStartSec=5400\nNice=5\n' "$ICH" > $d/ole-auto.service
-  printf '[Unit]\nDescription=Nach neuen Fassungen sehen\n[Timer]\nOnCalendar=*-*-* 04,05:05,35:00 Europe/Berlin\nOnCalendar=*-*-* 10,16,22:10:00 Europe/Berlin\nOnBootSec=5min\n[Install]\nWantedBy=timers.target\n' > $d/ole-auto.timer
+  printf '[Unit]\nDescription=Nach Updates sehen\n[Timer]\nOnCalendar=*-*-* 04,05:05,35:00 Europe/Berlin\nOnCalendar=*-*-* 10,16,22:10:00 Europe/Berlin\nOnBootSec=5min\n[Install]\nWantedBy=timers.target\n' > $d/ole-auto.timer
   printf '[Unit]\nDescription=Sofort erneuern, wenn es in Ole jemand will\n[Path]\nPathExists=%s/wunsch\n[Install]\nWantedBy=paths.target\n' "$TAUSCH" > $d/ole-auto.path
   chmod 644 $d/ole-auto.*; systemctl daemon-reload; systemctl enable -q ole-auto.timer ole-auto.path; systemctl restart ole-auto.timer ole-auto.path; }
 einrichten(){ local i w
@@ -127,9 +127,9 @@ einrichten(){ local i w
   ole_suchen || true
   [ -z "$GRUND" ] || halt "$GRUND"
   dienst
-  printf '\n  GitHub ist verbunden. Die neue Fassung wird eingespielt, das dauert ein paar Minuten ...\n'
+  printf '\n  GitHub ist verbunden. Das Update wird eingespielt, das dauert ein paar Minuten ...\n'
   "$ICH" || { lies $TAUSCH/ole.txt satz; halt 'Das Einspielen ging nicht.'; }
-  printf '\n  FERTIG. Es läuft Fassung %s. Ab jetzt geht alles von selbst, du kannst das Fenster zumachen.\n\n' "$(jetzt)"; }
+  printf '\n  FERTIG. Es läuft Version %s. Ab jetzt geht alles von selbst, du kannst das Fenster zumachen.\n\n' "$(jetzt)"; }
 case "${1:-}" in
   '') lauf;;
   einrichten) einrichten;;
