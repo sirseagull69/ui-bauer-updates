@@ -329,7 +329,7 @@ function stelleWeg(){ stelle = null; anhang(); zeigen(false); }
 // Text ändern: Ein Klick macht den Text in der Vorschau beschreibbar. Gemeldet wird nur alter und neuer Text, in den Code setzt ihn die App ein (textTauschen)
 const SCHREIBER = '<script>(' + (() => {
   let an = false, feld = null, knoten = null, rest = null, alt = '', nr = 0, zahl = 0, letzter = null; const W = document.documentElement, stil = document.createElement('style'), offen = document.createElement('style');
-  stil.textContent = '*{cursor:text!important}gnista-text{display:inline!important;outline:3px solid #5b57d6!important;outline-offset:4px!important;border-radius:3px!important;box-shadow:0 0 0 4px #fff!important;background:#fff!important;color:#1a1a1a!important;-webkit-text-fill-color:#1a1a1a!important;user-select:text!important;-webkit-user-select:text!important;caret-color:#5b57d6!important}'; offen.textContent = '*{pointer-events:auto!important}';
+  stil.textContent = '*{cursor:text!important}gnista-text{display:inline!important;outline:3px solid #5b57d6!important;outline-offset:3px!important;border-radius:3px!important;user-select:text!important;-webkit-user-select:text!important;caret-color:#5b57d6!important}'; offen.textContent = '*{pointer-events:auto!important}';
   const glatt = t => t.replace(/\s+/g, ' ').trim(), sag = x => parent.postMessage({text:x}, '*'), ohne = 'script,style,noscript,template,textarea,title,select,svg,gnista-text';
   const alle = () => { const w = document.createTreeWalker(document.body, 4), l = []; while (w.nextNode()) if (w.currentNode.data.trim() && !w.currentNode.parentElement.closest(ohne)) l.push(w.currentNode); return l; };
   const trifft = (n, x, y) => { const r = document.createRange(); r.selectNodeContents(n); return [...r.getClientRects()].some(q => x >= q.left - 2 && x <= q.right + 2 && y >= q.top - 2 && y <= q.bottom + 2); };
@@ -371,16 +371,31 @@ function textTauschen(html, alt, neu, nr, zahl){
   if (!fertig.length && code.length === 1 && !/[<>&\\]/.test(neu)){ const auf = html.lastIndexOf('<script', code[0][0]), json = /^<script[^>]*json/i.test(html.slice(auf, auf + 200)); return {html:setze(code[0], json ? neu.replace(/"/g, '\\"') : neu.replace(/['"`]/g, '\\$&').replace(/\$\{/g, '\\${')), skript:true}; }
   return null;
 }
+// Manche Seiten schreiben einen Text beim Start neu. Dann wäre die Änderung nach dem Öffnen wieder weg: Die geänderte Seite lädt deshalb einmal unsichtbar, und ihr Text wird gezählt
+function bleibt(html, neu){ return new Promise(fertig => {
+  const glatt = t => t.replace(/\s+/g, ' ').trim(), zaehle = (d, t) => { const g = x => x.replace(/\s+/g, ' ').trim(), w = d.createTreeWalker(d.body, 4); let n = 0; while (w.nextNode()) if (g(w.currentNode.data) === t && !w.currentNode.parentElement.closest('script,style,noscript,template,textarea,title,select,svg')) n++; return n; }, T = glatt(neu);
+  const soll = zaehle(new DOMParser().parseFromString(html, 'text/html'), T), f = document.createElement('iframe'), pv = $('pv'), marke = 'probe' + Math.random().toString(36).slice(2);
+  const ende = ok => { clearTimeout(uhr); removeEventListener('message', hoer); f.remove(); fertig(ok); }, hoer = e => { if (e.source === f.contentWindow && e.data && e.data.probe === marke) ende(Number(e.data.n) >= soll); }, uhr = setTimeout(() => ende(true), 5000); // antwortet sie nicht, gilt die Änderung
+  const js = JSON.stringify([T, marke]).replace(/</g, '\\u003c');
+  f.setAttribute('sandbox', 'allow-scripts'); f.tabIndex = -1; f.setAttribute('aria-hidden', 'true'); f.style.cssText = 'position:fixed;left:0;top:0;border:0;opacity:0;pointer-events:none;z-index:-1;width:' + pv.offsetWidth + 'px;height:' + pv.offsetHeight + 'px'; addEventListener('message', hoer); document.body.append(f);
+  f.srcdoc = themed(html).replace(/<head(\s[^>]*)?>/i, m => m + '<script>addEventListener("load",()=>setTimeout(()=>{const [t,m]=' + js + ';parent.postMessage({probe:m,n:(' + zaehle.toString() + ')(document,t)},"*")},500))<\/script>'); }); }
+let probe = Promise.resolve(); // eine Textänderung nach der anderen
 let schreibt = false, stapel = null, hoehe = 0; // stapel: Stände vor jeder Textänderung, solange sonst nichts dazwischenkommt
 addEventListener('message', e => { if (e.source !== $('pv').contentWindow || !e.data || e.data.textDa !== true) return; if (schreibt) e.source.postMessage({texten:true, y:hoehe}, '*'); hoehe = 0; });
 let nachlauf = 0; // ein angefangener Text kommt noch an, wenn man zum Beenden klickt
 function texten(on){ if (schreibt && !on) nachlauf = Date.now() + 600; schreibt = on; $('texten').setAttribute('aria-pressed', on); if (phase === 'done') $('ask').placeholder = on ? 'Klick in der Seite auf einen Text' : 'Was soll ich daran ändern?'; $('frame').classList.toggle('zeig', on || zeigt); const w = $('pv').contentWindow; if (w) w.postMessage({texten:on}, '*'); }
-addEventListener('message', e => { if (!(schreibt || Date.now() < nachlauf) || e.source !== $('pv').contentWindow || !e.data || !('text' in e.data)) return; const t = e.data.text, b = build(); if (!b || busy) return; if (!t) return schreibt && texten(false);
+addEventListener('message', e => { if (!(schreibt || Date.now() < nachlauf) || e.source !== $('pv').contentWindow || !e.data || !('text' in e.data)) return; const q = e.source, x = e.data.text, b = build(); if (!x || x.kein) return textNeu(q, x, b); probe = probe.then(() => build() === b && textNeu(q, x, b)).catch(() => {}); });
+async function textNeu(quelle, t, b){ if (!b || busy) return; if (!t) return schreibt && texten(false);
   if (t.kein) return meldung('Hier steht kein Text, den du direkt ändern kannst.'); if (typeof t.alt !== 'string' || typeof t.neu !== 'string' || !t.alt.trim() || t.neu.length > 4000) return;
   const r = t.neu && textTauschen(b.html, t.alt, t.neu, Number(t.nr), Number(t.zahl));
-  if (!r){ e.source.postMessage({textAlt:true}, '*'); texten(false); $('ask').value = t.neu ? 'Ändere den Text „' + t.alt + '“ in „' + t.neu + '“.' : 'Entferne den Text „' + t.alt + '“.'; $('ask').dispatchEvent(new Event('input')); $('ask').focus(); return msg(t.neu ? 'Diesen Text setzt die Seite erst selbst zusammen. Schick den Wunsch ab, dann ändert ihn Claude.' : 'Schick den Wunsch ab, dann entfernt Claude den Text sauber.'); }
+  const zuClaude = () => { quelle.postMessage({textAlt:true}, '*'); texten(false); $('ask').value = t.neu ? 'Ändere den Text „' + t.alt + '“ in „' + t.neu + '“.' : 'Entferne den Text „' + t.alt + '“.'; $('ask').dispatchEvent(new Event('input')); $('ask').focus(); return msg(t.neu ? 'Diesen Text setzt die Seite selbst zusammen. Schick den Wunsch ab, dann ändert ihn Claude.' : 'Schick den Wunsch ab, dann entfernt Claude den Text sauber.'); };
+  if (!r) return zuClaude();
   if (!stapel || stapel.b !== b || stapel.jetzt !== b.html){ stapel = {b, l:[]}; b.old = [{html:b.html, checks:b.checks, issues:b.issues}].concat(b.old || []).slice(0, 5); }
-  stapel.l.push(b.html); stapel.jetzt = r.html; Object.assign(b, {html:r.html, conv:null, example:false}); save(); msg(''); render(); if (r.skript || t.weg){ hoehe = Math.max(0, Number(t.y) || 0); show(b.html); } meldung('Text geändert.', () => { if (build() === b) $('undo').click(); }); });
+  stapel.l.push(b.html); stapel.jetzt = r.html; Object.assign(b, {html:r.html, conv:null, example:false}); save(); msg(''); render(); if (r.skript || t.weg){ hoehe = Math.max(0, Number(t.y) || 0); show(b.html); } meldung('Text geändert.', () => { if (build() === b) $('undo').click(); });
+  if (r.skript || await bleibt(r.html, t.neu) || build() !== b || b.html !== r.html || busy) return;
+  textZurueck(b); save(); render(); zuClaude(); if (t.weg) show(b.html); const w = document.querySelector('.meldungen'); if (w) w.replaceChildren(); meldung('Das muss Claude ändern.'); }
+// Nimmt die letzte Änderung zurück, Textänderungen einzeln
+function textZurueck(b){ if (stapel && stapel.b === b && stapel.jetzt === b.html && stapel.l.length > 1){ b.html = stapel.jetzt = stapel.l.pop(); b.conv = null; } else { Object.assign(b, b.old.shift(), {conv:null}); stapel = null; } }
 // Rückfragen beim Bauen: Die erste Antwort ist schon gewählt, gebaut wird sofort damit
 let fragen = [], gesagt = [];
 function rueckfrage(){ const R = $('rueck'), f = pstep < 4 && !editing && phase === 'gen' && window.bauer && window.bauer.antwort ? fragen[0] : null, k = f ? f.frage : ''; R.hidden = !f; $('leiste').hidden = !!f; if (R.dataset.k === k) return; R.dataset.k = k; R.textContent = ''; if (!f) return;
@@ -892,7 +907,7 @@ $('ask').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey
 $('f').addEventListener('submit', e => { e.preventDefault(); if (busy) busy.abort(); else run($('ask').value.trim(), canEdit()); });
 if (PRO){ LOOKS.forEach(l => { const o = document.createElement('option'); o.value = l[0]; o.textContent = l[1]; $('selStyle').append(o); });
   $('selStyle').onchange = e => { D.set.style = e.target.value; save(); }; $('selMode').onchange = e => { D.set.mode = e.target.value; save(); render(); };
-  $('undo').onclick = () => { const b = build(); if (busy || !b || !b.old || !b.old.length) return; if (stapel && stapel.b === b && stapel.jetzt === b.html && stapel.l.length > 1){ b.html = stapel.jetzt = stapel.l.pop(); b.conv = null; } else { Object.assign(b, b.old.shift(), {conv:null}); stapel = null; } save(); render(true); meldung('Zurückgenommen.'); }; }
+  $('undo').onclick = () => { const b = build(); if (busy || !b || !b.old || !b.old.length) return; textZurueck(b); save(); render(true); meldung('Zurückgenommen.'); }; }
 $('again').onclick = () => { const b = build(); if (b && !busy){ neu = bilderVon(b).map(id => BILD.get(id)).filter(x => x && !x.quelle); run(voll(b)); } };
 $('bildDazu').onclick = () => $('datei').click(); $('datei').onchange = e => { bilderDazu([...e.target.files]); e.target.value = ''; }; $('zeigen').onclick = () => { if (zeigt) return stelleWeg(); if (schreibt) texten(false); stelle = null; anhang(); zeigen(true); }; $('texten').onclick = () => { if (!schreibt) return textAn(); texten(false); schritte(build()); };
 $('ask').addEventListener('paste', e => { const f = [...(e.clipboardData ? e.clipboardData.files : [])]; if (f.length){ e.preventDefault(); bilderDazu(f); } });
