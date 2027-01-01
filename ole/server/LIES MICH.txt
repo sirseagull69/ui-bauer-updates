@@ -45,6 +45,7 @@ Updates kommen von selbst
 - Einmal einrichten: sudo bash server/ole-auto.sh einrichten
 - Nachsehen, was er getan hat: sudo journalctl -u ole-auto
 - Ganz abschalten: sudo systemctl disable --now ole-auto.timer ole-auto.path
+- Die Gnista-Vorlage (technik/oberflaeche/gnista) ist nicht öffentlich. Jeder Stand liegt in /srv/ole/gnista und wird beim Einspielen dazugelegt. Braucht eine Version eine neue, zeigt Ole unter „Updates“ den Knopf „Datei wählen“. Bis dahin läuft die alte Version weiter.
 - Von Hand geht es weiter so: Paket nach /srv/ole/neu legen, dann sudo bash /srv/ole/neu/server/aktualisieren.sh /srv/ole/paket
 
 Andere Programme hinter dem Tor

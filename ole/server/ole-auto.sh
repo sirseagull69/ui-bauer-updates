@@ -27,6 +27,20 @@ daneben(){ printf 'was=%s\nmal=%s\n' "$2" "$(( $(mal "$1" "$2") + 1 ))" > "$EIGE
 g(){ git -C "$EIGEN/quelle" "$@"; }
 # Im Ordner liegt eine Liste aller Dateien mit Prüfsummen (server/siegel) und die Unterschrift darunter (server/siegel.sig). Es muss genau das daliegen, was in der Liste steht
 echt(){ ( cd "$1" && [ -z "$(find . ! -type f ! -type d)" ] && ssh-keygen -q -Y verify -f "$EIGEN/unterschrift" -I ole -n ole-und-valv -s server/siegel.sig < server/siegel && find . -type f ! -path './server/siegel*' | sort | xargs -d '\n' sha256sum | cmp -s - server/siegel ) >/dev/null 2>&1; }
+# Die Gnista-Vorlage ist nicht öffentlich und liegt nur hier, je Stand ein Ordner (siehe aktualisieren.sh). Braucht eine Version eine, die es hier noch nicht gibt, wartet sie, bis jemand die Datei in Ole hochlädt
+VORLAGEN=$ZIEL/gnista; BRAUCHT=$ZIEL/neu/server/vorlage.txt
+passt(){ [ -d "$1" ] && ( cd "$1" && find . -type f | sort | xargs -d '\n' sha256sum | cmp -s - "$BRAUCHT" ); }
+vorlage_da(){ [ ! -f "$BRAUCHT" ] || passt "$VORLAGEN/$(sha256sum < "$BRAUCHT" | cut -c1-12)" || passt "$ZIEL/paket/technik/oberflaeche/gnista"; }
+fehlt(){ [ "$(lies "$TAUSCH/ole.txt" vorlage)" = fehlt ]; }
+# Angenommen wird nur, was Datei für Datei zur unterschriebenen Liste passt
+vorlage_nehmen(){ local f="$EIGEN/vorlage" t h n gut=''
+  rm -rf "$f"; [ -f "$TAUSCH/vorlage" ] && [ ! -L "$TAUSCH/vorlage" ] && mv "$TAUSCH/vorlage" "$f"; rm -rf "$TAUSCH/vorlage"; [ -f "$f" ] || return 1
+  if ole_suchen && fehlt; then
+    mkdir -p -m 700 "$VORLAGEN"; t="$(mktemp -d "$VORLAGEN/.neu.XXXXXX")"
+    while read -r h n; do n="${n#./}"; [[ "$n" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || break; timeout 30 tar -xzOf "$f" "gnista/$n" 2>/dev/null | head -c 8000000 > "$t/$n"; done < "$BRAUCHT"
+    if passt "$t"; then n="$VORLAGEN/$(sha256sum < "$BRAUCHT" | cut -c1-12)"; rm -rf "$n"; mv "$t" "$n"; gut=ja; else rm -rf "$t"; fi
+    [ -n "$gut" ] && ole_suchen || merke ole satz='Diese Datei passt nicht zur neuen Version. Es wurde nichts geändert.'; fi
+  rm -f "$f"; }
 jetzt(){ lies "$ZIEL/paket/server/fassung.txt" nummer; }
 ole_suchen(){ local f n j art=aktuell
   GRUND=''
@@ -41,13 +55,14 @@ ole_suchen(){ local f n j art=aktuell
   j="$(jetzt)"; merke ole name='Ole und Valv' nummer="$j" datum="$(lies "$ZIEL/paket/server/fassung.txt" datum)" geprueft="$(date +%s)"
   # Zurück geht es nur, wenn eine ganze alte Version daliegt und die jetzige eine Nummer hat, die danach ausgelassen werden kann
   merke ole zurueck="$([ -n "$j" ] && [ -f "$ZIEL/vorher/server/aktualisieren.sh" ] && echo ja)"
-  if [ -n "$GRUND" ]; then merke ole stand=fehler satz="$GRUND" neu_nummer= neu_datum=; punkte ole </dev/null; return 1; fi
+  if [ -n "$GRUND" ]; then merke ole stand=fehler satz="$GRUND" vorlage= neu_nummer= neu_datum=; punkte ole </dev/null; return 1; fi
   if [ "$n" -gt "${j:-0}" ]; then art=neu; merke ole neu_nummer="$n" neu_datum="$(lies "$ZIEL/neu/server/fassung.txt" datum)"; sed -n 's/^neu=//p' "$ZIEL/neu/server/fassung.txt" | head -n 12 | punkte ole
   else merke ole neu_nummer= neu_datum=; punkte ole </dev/null; fi
   [ "$(mal kaputt-ole "$n")" != 0 ] && merke ole kaputt="$n" || merke ole kaputt=
+  if [ $art = neu ] && ! vorlage_da; then merke ole vorlage=fehlt; else merke ole vorlage=; fi
   merke ole stand=$art satz=; }
 ole_frei(){ ! docker exec gnista-leitung node -e 'fetch("http://127.0.0.1:8080/ruhig").then(r=>process.exit(r.status===409?0:1),()=>process.exit(1))' >/dev/null 2>&1; }
-ole_holen(){ local n aus; n="$(lies "$TAUSCH/ole.txt" neu_nummer)"; [ -n "$n" ] || return 0
+ole_holen(){ local n aus; n="$(lies "$TAUSCH/ole.txt" neu_nummer)"; [ -n "$n" ] && ! fehlt || return 0
   warte_frei ole_frei || { merke ole stand=neu satz='Gerade wird etwas gebaut oder gesichert. Versuch es gleich nochmal.'; return 1; }
   merke ole stand=laeuft satz='Das Update wird eingespielt.'
   aus="$(mktemp)"
@@ -104,6 +119,7 @@ lauf(){ local w='' n r=0
     'holen ole') ole_suchen && ole_holen;;
     'holen builder') builder_suchen && builder_holen;;
     'zurueck ole') ole_zurueck;;
+    vorlage) vorlage_nehmen;;
     *)
       # Beim allerersten Mal gleich, sonst nur nachts. Was zweimal nicht ging oder von Hand zurückgenommen wurde, kommt nicht von selbst
       if ole_suchen; then n="$(lies "$TAUSCH/ole.txt" neu_nummer)"
