@@ -193,6 +193,12 @@ async function leermachen(muster) {
 
 // Läuft vor der geprüften Seite: 3D-Zeichnungen behalten ihr Bild, sonst sieht der Klicktest dort immer eine leere Fläche und hält jeden Knopf für tot
 function leinwand() { const P = HTMLCanvasElement.prototype, alt = P.getContext; P.getContext = function (art, o) { return alt.call(this, art, /webgl/.test(art) ? Object.assign({}, o, { preserveDrawingBuffer: true }) : o); }; }
+// Läuft vor der geprüften Seite: Dateiauswahl, Speichern und Teilen öffnen nur ein Fenster des Geräts. In der Seite ändert sich dabei nichts, der Knopf ist trotzdem nicht tot
+function still() { const P = HTMLElement.prototype, alt = P.click, tat = () => { window.__tat++; }, datei = e => e instanceof HTMLInputElement && e.type === 'file' && !e.disabled;
+  P.click = function () { if (datei(this)) return tat(); if (this instanceof HTMLAnchorElement && this.hasAttribute('download') && this.hasAttribute('href')) tat(); return alt.call(this); };
+  const I = HTMLInputElement.prototype, zeig = I.showPicker; if (zeig) I.showPicker = function () { return datei(this) ? tat() : zeig.call(this); };
+  ['showOpenFilePicker', 'showSaveFilePicker'].forEach(k => { if (window[k]) window[k] = () => { tat(); return Promise.reject(new DOMException('Abgebrochen', 'AbortError')); }; });
+  try { Object.defineProperty(navigator, 'share', { configurable: true, value: () => { tat(); return Promise.resolve(); } }); } catch (e) {} }
 // Läuft in der geprüften Seite: Gibt es eine große Zeichenfläche, und ist darauf schon etwas zu sehen? null: keine, false: noch leer, true: gezeichnet
 function gezeichnet() {
   const k = document.createElement('canvas'), x = k.getContext('2d', { willReadFrequently: true }); k.width = 48; k.height = 32;
@@ -235,7 +241,7 @@ const WEIGHT = { hard: 18, soft: 5, haengt: 60 };
 async function run(html, signal, on = () => {}) {
   const issues = [], shots = [], errs = new Set(), blocked = new Set(), checks = { klicks: 0, groessen: 0, bilder: 0 };
   const add = i => { if (!issues.some(x => x.text === i.text)) issues.push(i); };
-  const nr = 's' + (++zahl), page = (dark, inhalt) => { seiten.set(nr, html.replace(/<html([^>]*)>/i, (m, a) => '<html' + a.replace(/\sdata-theme=("[^"]*"|'[^']*')/i, '') + ' data-theme="' + (dark ? 'dark' : 'light') + '">').replace(/<head(\s[^>]*)?>/i, m => m + '<script>window.__dlg=[];["alert","confirm","prompt"].forEach(function(k){window[k]=function(){window.__dlg.push(k);return k==="confirm"}});[[Element.prototype,"requestFullscreen"],[window,"print"]].forEach(function(x){window.__tat=0;x[0][x[1]]=function(){window.__tat++;return Promise.resolve()}});(' + leinwand + ')();' + (inhalt === undefined ? '' : '(' + speicher + ')(' + JSON.stringify(inhalt).replace(/</g, '\\u003c') + ')') + '</script>')); return 'pruefseite://' + nr; };
+  const nr = 's' + (++zahl), page = (dark, inhalt) => { seiten.set(nr, html.replace(/<html([^>]*)>/i, (m, a) => '<html' + a.replace(/\sdata-theme=("[^"]*"|'[^']*')/i, '') + ' data-theme="' + (dark ? 'dark' : 'light') + '">').replace(/<head(\s[^>]*)?>/i, m => m + '<script>window.__dlg=[];["alert","confirm","prompt"].forEach(function(k){window[k]=function(){window.__dlg.push(k);return k==="confirm"}});[[Element.prototype,"requestFullscreen"],[window,"print"]].forEach(function(x){window.__tat=0;x[0][x[1]]=function(){window.__tat++;return Promise.resolve()}});(' + leinwand + ')();(' + still + ')();' + (inhalt === undefined ? '' : '(' + speicher + ')(' + JSON.stringify(inhalt).replace(/</g, '\\u003c') + ')') + '</script>')); return 'pruefseite://' + nr; };
   const w = new BrowserWindow({ show: false, width: 1280, height: 800, webPreferences: { session: isolated(), sandbox: true, contextIsolation: true, nodeIntegration: false, offscreen: true, backgroundThrottling: false, disableDialogs: true } });
   const c = w.webContents, kill = () => { seiten.delete(nr); if (!w.isDestroyed()) w.destroy(); };
   if (signal) signal.addEventListener('abort', kill, { once: true });
