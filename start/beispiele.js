@@ -240,7 +240,7 @@ const wann = t => t === 0 ? "heute" : t === 1 ? "morgen" : "in " + t + " Tagen";
 const BEISPIELE = {
   website: {
     wort: "Website", gestalt: "quer", breite: 1180, sieger: 1, stile: ["In Einzelteilen", "Jahresringe", "Der Stuhlturm"], warum: "Das Holz trägt die ganze Seite, und der Anruf ist sofort zu sehen.", name: "Schreinerei", farbe: "pfirsich", form: 1, bildFuer: "hobeln",
-    satz: "Eine Website für meine Schreinerei, mit einem Knopf zum Anrufen.",
+    satz: "Eine Website für meine Schreinerei, mit großen Fotos und einem Knopf zum Anrufen.",
     verstanden: "Eine Seite, die sofort zeigt, was du baust. Oben ein Bild, das man sich merkt, darunter drei Arbeiten, und der Anruf ist überall einen Tipp entfernt.",
     fertig: "Deine Seite steht. Texte und Fotos sind Beispiele, tausch sie einfach aus.",
     vorschlaege: ["Öffnungszeiten dazu", "Kontaktformular dazu", "Mach es dunkel"],
