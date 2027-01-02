@@ -2,7 +2,7 @@
 // Es läuft immer nur einer. Weitere warten und sagen das auch.
 const { VOLL } = require('./speicher'), { schreiben, lesen } = require('./ablage'), fs = require('fs'), path = require('path');
 // Nummern der Fassungen, dieselbe Regel wie in index.html (nummern, stand): Oberfläche und Server müssen denselben Eintrag schreiben
-const FASSUNGEN = 10, nummern = b => { const l = [b].concat(b.old || []); if (!l.every(x => x.n > 0)) l.forEach((x, i) => { x.n = l.length - i; }); return b; }, fassung = b => ({ html: b.html, checks: b.checks, issues: b.issues, n: b.n, was: b.was, am: b.am, sek: b.sek });
+const FASSUNGEN = 10, nummern = b => { const l = [b].concat(b.old || []); if (!l.every(x => x.n > 0)) l.forEach((x, i) => { x.n = l.length - i; }); return b; }, fassung = b => ({ html: b.html, checks: b.checks, issues: b.issues, n: b.n, was: b.was, am: b.am, sek: b.sek, zettel: b.zettel });
 const KENN = /^[a-z0-9]{4,40}$/i, NACH = 60 * 60e3;
 
 function createLaeufe({ ordner, verlauf, bauen, speicher, an = () => {}, melden = () => {}, grenzen = { claude: 600, pruefen: 1000, not: 250 } }) {
@@ -59,7 +59,7 @@ function createLaeufe({ ordner, verlauf, bauen, speicher, an = () => {}, melden 
     if (r.turbo) r.best.turbo = r.turbo.usd;
     if (l.kind === 'edit') {
       const z = alt || { id: l.ziel, ask: String(opts.ask || l.ask), nr: opts.nr, art: opts.art, html: opts.html, alts: [], issues: opts.offen }; Object.assign(r, { am: Date.now(), sek: Math.round((Date.now() - l.von) / 1000) }); if (!l.merken && !alt) return r; nummern(z); (z.alts || []).forEach(nummern);
-      const e = Object.assign({}, z, { bilder: l.bilder, old: [fassung(z)].concat(z.old || []).slice(0, FASSUNGEN), n: 1 + Math.max(...[z].concat(z.old || []).map(x => x.n)), was: String(opts.titel || opts.wish), am: r.am, sek: r.sek, html: r.best.html, checks: r.best.checks, issues: r.best.issues, turbo: (z.turbo || 0) + (r.best.turbo || 0), conv: null, example: false });
+      const e = Object.assign({}, z, { bilder: l.bilder, old: [fassung(z)].concat(z.old || []).slice(0, FASSUNGEN), n: 1 + Math.max(...[z].concat(z.old || []).map(x => x.n)), was: String(opts.titel || opts.wish), am: r.am, sek: r.sek, html: r.best.html, checks: r.best.checks, issues: r.best.issues, zettel: r.best.zettel, turbo: (z.turbo || 0) + (r.best.turbo || 0), conv: null, example: false });
       try { Object.assign(r, { ziel: e.id }, verlauf.sichern(e)); } catch (x) { console.error('Verlauf: ' + x.message); } return r;
     }
     const id = l.rettung ? l.rettung.id : neueId(); l.rettung = null; fs.rmSync(RET, { force: true }); if (!l.merken) return Object.assign(r, { id });
