@@ -31,7 +31,7 @@ function createVerlauf(ordner, { melden = () => {} } = {}) {
   }
   // Gelöschtes bleibt 30 Tage im Papierkorb
   const loeschen = id => { const f = pfad(V, id); if (!da.has(id)) return; const z = new Date(); fs.renameSync(f, pfad(P, id)); fs.utimesSync(pfad(P, id), z, z); da.delete(id); melden(); };
-  const bildSichern = b => { if (!b || typeof b !== 'object' || !/^data:image\/(webp|jpeg|png|gif|avif);base64,[A-Za-z0-9+/=]+$/.test(b.voll) || !/^data:image\/(webp|jpeg|png|gif|avif);base64,[A-Za-z0-9+/=]+$/.test(b.klein)) throw fehler('Dieses Bild ist unlesbar.'); const f = pfad(B, b.id); if (!fs.existsSync(f)) { schreiben(f, JSON.stringify(b)); return true; } return false; };
+  const bildSichern = b => { if (!b || typeof b !== 'object' || !/^data:(image\/(webp|jpeg|png|gif|avif)|video\/(mp4|webm));base64,[A-Za-z0-9+/=]+$/.test(b.voll) || !/^data:image\/(webp|jpeg|png|gif|avif);base64,[A-Za-z0-9+/=]+$/.test(b.klein)) throw fehler('Dieses Bild ist unlesbar.'); const f = pfad(B, b.id); if (!fs.existsSync(f)) { schreiben(f, JSON.stringify(b)); return true; } return false; };
   const bild = id => lesen(pfad(B, id));
 
   // Einlesen aus der Windows-App. Zweimal dieselbe Datei verdoppelt nichts, und was hier weiterbearbeitet wurde, bleibt.

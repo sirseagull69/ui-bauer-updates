@@ -62,15 +62,16 @@ ${seite}
 Antworte NUR mit JSON: {"angaben":[{"art":"1 bis 2 Wörter, zum Beispiel Name oder Öffnungszeiten","stelle":"1 bis 12 aufeinanderfolgende Wörter, zeichengenau aus dem Text der Seite","zitat":"die Worte des Betreibers, aus denen genau das hervorgeht, zeichengenau aus dem Auftrag. Leer, wenn er es nicht gesagt hat"}]}`;
 
   // Der ganze Stand für die Anzeige.
-  // fotos: freie Fotos auf der Seite, die nicht vom Nutzer sind ({datei, name}).
+  // fotos: Fotos und Videos auf der Seite ({datei, name, eigen, video}). Eigene brauchen keinen Haken, freie sind nur Beispiele. ohne: was ganz fehlt, „Foto“ oder „Video“
   // angaben: von Claude gelesen (fehlt bei älteren Projekten). selbst: vom Nutzer eingetragen. gemeldet: als ausgedacht gemeldet. haken: abgehakte Kennungen
-  function stand({ html, quelle, angaben, selbst = [], gemeldet = [], haken = [], fotos = [] }) {
+  function stand({ html, quelle, angaben, selbst = [], gemeldet = [], haken = [], fotos = [], ohne = [] }) {
     const da = glatt(texte(html).join(' ')), l = [], ja = new Set(haken), dazu = (x, art) => { const id = glatt(x.s); if (!steht(da, id) || l.some(y => y.id === id)) return; l.push({ id, name: x.t, text: x.s, beleg: art === 'gesagt' ? x.q : '', art, ok: art === 'selbst' || ja.has(id) }); };
     selbst.forEach(x => dazu(x, 'selbst')); (angaben || []).forEach(x => dazu(x, x.q ? 'gesagt' : 'fremd'));
     gemeldet.forEach(s => { const g = glatt(s); if (!l.some(y => y.id.includes(g))) dazu({ t: 'Angabe', s }, 'fremd'); });
     gezaehlt(html, quelle, l.map(x => ({ s: x.text }))).forEach(x => dazu(x, x.q ? 'gesagt' : 'fremd'));
-    fotos.forEach(f => { const id = 'foto:' + f.datei + ':' + glatt(f.name); l.push({ id, name: 'Foto', text: f.name, datei: f.datei, beleg: '', art: 'foto', ok: ja.has(id) }); });
-    const rang = { fremd: 0, foto: 1, gesagt: 2, selbst: 3 }, leer = fehlt(html); l.sort((a, b) => rang[a.art] - rang[b.art]);
+    fotos.forEach(f => { const id = 'foto:' + f.datei + ':' + glatt(f.name); l.push({ id, name: f.video ? 'Video' : 'Foto', text: f.name, datei: f.datei, beleg: '', art: f.eigen ? 'eigen' : 'foto', ok: !!f.eigen || ja.has(id) }); });
+    ohne.forEach(n => l.push({ id: 'ohne:' + n, name: n, text: n === 'Video' ? 'Kein Video dabei' : 'Keine Fotos dabei', beleg: '', art: 'ohne', ok: ja.has('ohne:' + n) }));
+    const rang = { ohne: 0, fremd: 0, foto: 1, gesagt: 2, eigen: 3, selbst: 3 }, leer = fehlt(html); l.sort((a, b) => rang[a.art] - rang[b.art]);
     const offen = l.filter(x => !x.ok).length; return { fehlt: leer, angaben: l, offen, gelesen: !!angaben, fertig: !leer.length && !offen };
   }
 
