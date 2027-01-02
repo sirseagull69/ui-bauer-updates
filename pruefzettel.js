@@ -4,7 +4,9 @@
   const ZEICHEN = { nbsp: ' ', amp: '&', quot: '"', lt: '<', gt: '>', apos: "'", euro: '€', auml: 'ä', ouml: 'ö', uuml: 'ü', Auml: 'Ä', Ouml: 'Ö', Uuml: 'Ü', szlig: 'ß', ndash: '–', mdash: '—', bdquo: '„', ldquo: '“', rdquo: '”', copy: '©', middot: '·', eacute: 'é' };
   const klar = t => t.replace(/&shy;|&#173;|\u00ad/g, '').replace(/&([A-Za-z]+);/g, (m, n) => Object.prototype.hasOwnProperty.call(ZEICHEN, n) ? ZEICHEN[n] : m).replace(/&#(\d{1,6});/g, (m, n) => String.fromCodePoint(Math.min(0x10ffff, +n))).replace(/\u00a0/g, ' ');
   // Sichtbare Texte einer Seite, Stück für Stück
-  const texte = html => String(html || '').replace(/<!--[\s\S]*?-->|<(script|style|svg)\b[\s\S]*?<\/\1>/gi, ' ').replace(/<\/?(?:b|i|em|strong|span|a|small|wbr)\b[^>]*>/gi, '').split(/<[^>]+>/).map(t => klar(t).replace(/\s+/g, ' ').trim()).filter(Boolean);
+  // Stehen zwei Elemente ohne Leerzeichen nebeneinander, sind das auf der Seite meist zwei Zeilen: „17 Uhr“ und „Samstag“, nicht „17 UhrSamstag“. Einzelne Buchstaben (Überschriften, die sich aufbauen) bleiben ein Wort
+  const IN = '(?:b|i|em|strong|span|a|small|wbr)\\b[^>]*', NAHT = new RegExp('([\\p{L}\\p{N}][\\p{L}\\p{N}.!?)]+)((?:<\\/' + IN + '>)+)(?=(?:<' + IN + '>)+[\\p{L}\\p{N}]{2})', 'gu'), STOSS = new RegExp('([\\p{Ll}\\p{N}][.!?]?)((?:<\\/?' + IN + '>)+)(?=\\p{Lu}\\p{Ll})', 'gu');
+  const texte = html => String(html || '').replace(/<!--[\s\S]*?-->|<(script|style|svg)\b[\s\S]*?<\/\1>/gi, ' ').replace(NAHT, '$1$2<br>').replace(STOSS, '$1$2<br>').replace(/<\/?(?:b|i|em|strong|span|a|small|wbr)\b[^>]*>/gi, '').split(/<[^>]+>/).map(t => klar(t).replace(/\s+/g, ' ').trim()).filter(Boolean);
   function glatt(t) { return String(t || '').replace(/[„“”"‚‘’'»«]/g, '').replace(/[\u2013\u2014]/g, '-').replace(/\s+/g, ' ').trim().toLowerCase(); }
   // Steht der Text da, und zwar nicht nur als Teil eines längeren Wortes oder einer längeren Zahl?
   const WORT = /[\p{L}\p{N}]/u;
@@ -36,7 +38,7 @@
   function gezaehlt(html, quelle, bekannt) {
     const jahr = String(new Date().getFullYear()), aus = [], da = new Set();
     for (const roh of texte(html)) { const t = satz(roh.replace(LEER, ' ').replace(/\s+/g, ' ').trim()), g = glatt(t); if (!hatWert(t) || da.has(g) || !roh.includes(t)) continue; da.add(g);
-      if (/^\D{0,2}\d{1,2}\D{0,2}$/.test(t) && !/[€%]/.test(t) || /©|copyright/i.test(t) && zahlen(t).every(z => z === jahr)) continue; // Nummern vor Schritten, Jahr in der Fußzeile
+      if (t === jahr || /^\D{0,2}\d{1,2}\D{0,2}$/.test(t) && !/[€%]/.test(t) || /©|copyright/i.test(t) && zahlen(t).every(z => z === jahr)) continue; // Nummern vor Schritten, Jahr in der Fußzeile
       let rest = g; for (const b of bekannt) { const k = glatt(b.s); if (k) rest = rest.split(k).join(' '); } if (!hatWert(rest)) continue;
       aus.push({ t: sorte(t), s: t, q: belegt(t, quelle) ? umfeld(t, quelle) : '' }); }
     return aus.slice(0, 20);
@@ -69,6 +71,8 @@ Antworte NUR mit JSON: {"angaben":[{"art":"1 bis 2 Wörter, zum Beispiel Name od
     selbst.forEach(x => dazu(x, 'selbst')); (angaben || []).forEach(x => dazu(x, x.q ? 'gesagt' : 'fremd'));
     gemeldet.forEach(s => { const g = glatt(s); if (!l.some(y => y.id.includes(g))) dazu({ t: 'Angabe', s }, 'fremd'); });
     gezaehlt(html, quelle, l.map(x => ({ s: x.text }))).forEach(x => dazu(x, x.q ? 'gesagt' : 'fremd'));
+    // Steckt eine Zahl von dir schon in einer längeren Angabe von dir, reicht eine Anmerkung
+    for (let i = l.length; i--;) { const x = l[i]; if (x.art === 'gesagt' && hatWert(x.text) && l.some(y => y !== x && y.art === 'gesagt' && y.id.length > x.id.length && y.id.length < 90 && steht(y.id, x.id))) l.splice(i, 1); }
     fotos.forEach(f => { const id = 'foto:' + f.datei + ':' + glatt(f.name); l.push({ id, name: f.video ? 'Video' : 'Foto', text: f.name, datei: f.datei, beleg: '', art: f.eigen ? 'eigen' : 'foto', ok: !!f.eigen || ja.has(id) }); });
     ohne.forEach(n => l.push({ id: 'ohne:' + n, name: n, text: n === 'Video' ? 'Kein Video dabei' : 'Keine Fotos dabei', beleg: '', art: 'ohne', ok: ja.has('ohne:' + n) }));
     const rang = { ohne: 0, fremd: 0, foto: 1, gesagt: 2, eigen: 3, selbst: 3 }, leer = fehlt(html); l.sort((a, b) => rang[a.art] - rang[b.art]);
