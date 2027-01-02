@@ -83,7 +83,7 @@ Antworte NUR mit JSON: {"angaben":[{"art":"1 bis 2 Wörter, zum Beispiel Name od
   // Der ganze Stand für die Anzeige.
   // fotos: Fotos und Videos auf der Seite ({datei, name, eigen, video}). Eigene brauchen keinen Haken, freie sind nur Beispiele. ohne: was ganz fehlt, „Foto“ oder „Video“
   // angaben: von Claude gelesen (fehlt bei älteren Projekten). selbst: vom Nutzer eingetragen. gemeldet: als ausgedacht gemeldet. haken: abgehakte Kennungen
-  function stand({ html, quelle, angaben, selbst = [], gemeldet = [], haken = [], fotos = [], ohne = [] }) {
+  function stand({ html, quelle, angaben, selbst = [], gemeldet = [], haken = [], fotos = [], ohne = [], altseite = null }) {
     const da = glatt(texte(html).join(' ')), l = [], ja = new Set(haken), dazu = (x, art) => { const id = glatt(x.s); if (!steht(da, id) || l.some(y => y.id === id)) return; l.push(Object.assign({ id, name: x.t, text: x.s, beleg: art === 'gesagt' ? x.q : '', art, ok: art === 'selbst' || !!x.wort || ja.has(id) }, x.w ? { gegen: x.w } : null, x.wort ? { wort: true } : null)); };
     selbst.forEach(x => dazu(x, 'selbst')); (angaben || []).forEach(x => dazu(x, x.q ? 'gesagt' : 'fremd'));
     gemeldet.forEach(s => { const g = glatt(s); if (!l.some(y => y.id.includes(g))) dazu({ t: 'Angabe', s }, 'fremd'); });
@@ -91,7 +91,9 @@ Antworte NUR mit JSON: {"angaben":[{"art":"1 bis 2 Wörter, zum Beispiel Name od
     const worte = new Set(glatt(quelle).match(/\p{L}{2,}/gu) || []), wie = t => t.length <= 40 && (glatt(t).match(/\p{L}{2,}/gu) || []).every(w => worte.has(w)), eng = t => glatt(t).replace(/\s*-\s*/g, '-'), q = eng(quelle); gezaehlt(html, quelle, l.map(x => ({ s: x.text }))).forEach(x => dazu(angaben && x.q && (steht(q, eng(x.s)) || /^(Zahl|Jahr)$/.test(x.t) && wie(x.s)) ? Object.assign(x, { wort: true }) : x, x.q ? 'gesagt' : 'fremd'));
     // Steckt eine Zahl von dir schon in einer längeren Angabe von dir, reicht eine Anmerkung
     for (let i = l.length; i--;) { const x = l[i]; if (x.art === 'gesagt' && hatWert(x.text) && l.some(y => y !== x && y.art === 'gesagt' && y.id.length > x.id.length && y.id.length < 90 && steht(y.id, x.id))) l.splice(i, 1); }
-    fotos.forEach(f => { const id = 'foto:' + f.datei + ':' + glatt(f.name); l.push({ id, name: f.video ? 'Video' : 'Foto', text: f.name, datei: f.datei, beleg: '', art: f.eigen ? 'eigen' : 'foto', ok: !!f.eigen || ja.has(id) }); });
+    fotos.forEach(f => { const id = 'foto:' + f.datei + ':' + glatt(f.name); l.push(Object.assign({ id, name: f.video ? 'Video' : 'Foto', text: f.name, datei: f.datei, beleg: '', art: f.eigen ? 'eigen' : 'foto', ok: !!f.eigen || ja.has(id) }, f.alt ? { alt: f.alt } : null)); });
+    // Was nur auf der alten Website stand, hat der Nutzer nicht selbst gesagt: Das steht dabei
+    if (altseite && altseite.text) { const dort = glatt(altseite.text), selber = glatt(String(quelle).split(altseite.text).join(' ')); l.forEach(x => { const b = glatt(x.beleg); if (x.art === 'gesagt' && b && dort.includes(b) && !selber.includes(b)) x.alt = altseite.adresse; }); }
     ohne.forEach(n => l.push({ id: 'ohne:' + n, name: n, text: n === 'Video' ? 'Kein Video dabei' : 'Keine Fotos dabei', beleg: '', art: 'ohne', ok: ja.has('ohne:' + n) }));
     const rang = { ohne: 0, fremd: 0, foto: 1, gesagt: 2, eigen: 3, selbst: 3 }, leer = fehlt(html); l.sort((a, b) => rang[a.art] - rang[b.art]);
     const offen = l.filter(x => !x.ok).length; return { fehlt: leer, angaben: l, offen, gelesen: !!angaben, fertig: !leer.length && !offen };

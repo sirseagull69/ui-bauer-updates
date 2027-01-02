@@ -63,7 +63,7 @@ function createLaeufe({ ordner, verlauf, bauen, speicher, an = () => {}, melden 
       try { Object.assign(r, { ziel: e.id }, verlauf.sichern(e)); } catch (x) { console.error('Verlauf: ' + x.message); } return r;
     }
     const id = l.rettung ? l.rettung.id : neueId(); l.rettung = null; fs.rmSync(RET, { force: true }); if (!l.merken) return Object.assign(r, { id });
-    try { (r.others || []).forEach(nummern); Object.assign(r, { id }, verlauf.sichern(Object.assign({ id, n: 1, geraet: l.device, verstanden: r.verstanden, art: r.art, vorgefuehrt: r.vorgefuehrt, weiter: r.weiter, nachgefragt: r.nachgefragt, zeiten: r.zeiten, stil: r.stil, bilder: l.bilder, ask: l.ask, alts: r.others }, r.best))); } catch (x) { console.error('Verlauf: ' + x.message); Object.assign(r, { id }); }
+    try { (r.others || []).forEach(nummern); Object.assign(r, { id }, verlauf.sichern(Object.assign({ id, n: 1, geraet: l.device, verstanden: r.verstanden, art: r.art, vorgefuehrt: r.vorgefuehrt, weiter: r.weiter, nachgefragt: r.nachgefragt, zeiten: r.zeiten, stil: r.stil, altseite: r.altseite, bilder: l.bilder, ask: l.ask, alts: r.others }, r.best))); } catch (x) { console.error('Verlauf: ' + x.message); Object.assign(r, { id }); }
     return r;
   }
   function beenden(l, r) { if (l.fertig) return; l.fertig = r; l.log = []; melden(l.id, ++l.nr, null, r, kurz(l)); setTimeout(() => alle.delete(l.id), NACH).unref(); }

@@ -4,7 +4,7 @@ const path = require('path'), fs = require('fs');
 const { runClaude } = require('./runner');
 const { createEngine, SYSTEM } = require('./engine');
 const { einbetten, daten: schriftDaten } = require('./schriften');
-const { inspect } = require('./inspector'), { fotos } = require('./fotos'), { abschotten, eigene } = require('./schutz'), { createOnline } = require('./online'), { createTurbo } = require('./turbo');
+const { inspect } = require('./inspector'), { fotos } = require('./fotos'), { altseite } = require('./altseite'), { abschotten, eigene } = require('./schutz'), { createOnline } = require('./online'), { createTurbo } = require('./turbo');
 
 const runs = new Map();
 let win, sysFile, workDir, stateFile, updater = null, updating = false;
@@ -131,7 +131,7 @@ app.whenReady().then(() => {
     const tb = opts.turbo === true ? turbo.bau({ ersatz: normal, melden: x => emit({ stage: 'turbo', usd: x.usd, grund: x.grund }) }) : null;
     const ask = async o => { const r = tb ? tb.start(Object.assign({ onModel: name => emit({ stage: 'model', name }) }, o)) : normal(o); kids.add(r); try { return await r.promise; } finally { kids.delete(r); } };
     const balken = v => { if (win && !win.isDestroyed()) win.setProgressBar(v); }; balken(2);
-    try { const eng = createEngine({ ask, inspect: (h, on) => inspect(einbetten(h), ac.signal, on), fotos: s => fotos(s, ac.signal), emit, signal: ac.signal, enough: () => genug, antworten: () => gesagt }); const r = await (kind === 'edit' ? eng.edit(opts) : eng.build(opts)); if (tb) r.turbo = { usd: tb.kosten(), grund: tb.grund() }; melden(kind === 'edit' ? 'Änderung ist fertig' : '„' + r.best.name + '“ ist fertig', String(opts.wish || opts.ask || '').slice(0, 120)); return r; }
+    try { const eng = createEngine({ ask, inspect: (h, on) => inspect(einbetten(h), ac.signal, on), fotos: s => fotos(s, ac.signal), altseite: (a, melden) => altseite(a, { signal: ac.signal, melden }), emit, signal: ac.signal, enough: () => genug, antworten: () => gesagt }); const r = await (kind === 'edit' ? eng.edit(opts) : eng.build(opts)); if (tb) r.turbo = { usd: tb.kosten(), grund: tb.grund() }; melden(kind === 'edit' ? 'Änderung ist fertig' : '„' + r.best.name + '“ ist fertig', String(opts.wish || opts.ask || '').slice(0, 120)); return r; }
     catch (x) { if (!ac.signal.aborted) melden('Das hat nicht geklappt', (x && x.message) || ''); return { error: (x && x.message) || 'Das hat nicht geklappt.', aborted: ac.signal.aborted }; }
     finally { ac.abort(); runs.delete(id); balken(-1); }
   });

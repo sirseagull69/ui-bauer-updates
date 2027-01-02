@@ -11,7 +11,7 @@ ARG CLAUDE_CODE=2.1.358
 RUN npm install -g --no-audit --no-fund @anthropic-ai/claude-code@${CLAUDE_CODE} && claude --version | grep -F "${CLAUDE_CODE}" && npm cache clean --force
 COPY heim/builder/package.json heim/builder/package-lock.json ./
 RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
-COPY package.json index.html engine.js punkte.js pruefzettel.js styles.js schriften.js antworten.js turbo.js online.js runner.js fotos.js schutz.js ./
+COPY package.json index.html engine.js punkte.js pruefzettel.js styles.js schriften.js antworten.js turbo.js online.js runner.js fotos.js altseite.js schutz.js ./
 COPY fonts ./fonts
 COPY schriften ./schriften
 COPY start ./start

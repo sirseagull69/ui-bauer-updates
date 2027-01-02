@@ -13,7 +13,7 @@
     "start": "electron .",
     "dist": "electron-builder --win nsis --publish never",
     "release": "electron-builder --win nsis --publish always",
-    "test": "node test/ablauf.js && node test/online.js && node test/turbo.js && node test/antworten.js && electron test/pruefer.js && electron test/stelle.js && electron test/zettel.js"
+    "test": "node test/ablauf.js && node test/online.js && node test/turbo.js && node test/antworten.js && electron test/altseite.js && electron test/pruefer.js && electron test/stelle.js && electron test/zettel.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",
@@ -31,6 +31,7 @@
       "pruefzettel.js",
       "inspector.js",
       "fotos.js",
+      "altseite.js",
       "schutz.js",
       "online.js",
       "turbo.js",
