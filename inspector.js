@@ -45,7 +45,7 @@ function audit(phone) {
   if (clip.length) out.push({ k: 'schnitt', text: 'Text wird abgeschnitten: ' + clip.slice(0, 4).join(', ') });
   const ctl = all.filter(e => e.matches('button,[role=button],[role=tab],a[href],input,select,textarea') && vis(e));
   if (phone) { const t = ctl.filter(e => { if (getComputedStyle(e).display === 'inline') return false; const r = (e.closest('label') || e).getBoundingClientRect(); return r.height < 36 || r.width < 24; }).map(name); if (t.length) out.push({ k: 'tippen', text: 'Am Handy zu klein zum Tippen (' + t.length + '): ' + t.slice(0, 4).join(', ') }); }
-  const mute = ctl.filter(e => !(e.getAttribute('aria-label') || e.getAttribute('aria-labelledby') || e.title || (e.innerText || '').trim() || (e.labels && e.labels.length) || e.placeholder || /submit|button|hidden/.test(e.type) && e.value)).map(name);
+  const mute = ctl.filter(e => !(e.getAttribute('aria-label') || e.getAttribute('aria-labelledby') || e.title || (e.innerText || '').trim() || e.querySelector('img[alt]:not([alt=""]),[aria-label],svg title') || (e.labels && e.labels.length) || e.placeholder || /submit|button|hidden/.test(e.type) && e.value)).map(name);
   if (mute.length) out.push({ k: 'name', text: 'Bedienelement ohne Beschriftung: ' + mute.slice(0, 4).join(', ') });
   if (/lorem ipsum/i.test(document.body.innerText)) out.push({ k: 'lorem', hard: true, text: 'Lorem ipsum im Text' });
   return out;
