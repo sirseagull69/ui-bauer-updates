@@ -7,6 +7,8 @@ app.setAppPath(path.join(__dirname, '..')); require('../main.js');
 // ANTWORT = Nummer der Antwort, die auf jede Rückfrage geklickt wird (0 ist die vorgewählte). SPAET=1 antwortet erst, wenn die Entwürfe schon entstehen, DICHT=1 macht beim Nachbessern alle 5 Sekunden ein Bild
 // AUFTRAGDATEI = Auftrag aus einer Datei, MODUS = fast oder strong, NURBAU=1 ohne Änderung, ZETTEL=1 legt je Entwurf Seite, Bilder und Prüfzettel ab
 const AUFTRAG = process.env.AUFTRAGDATEI ? fs.readFileSync(process.env.AUFTRAGDATEI, 'utf8').trim() : process.env.AUFTRAG || 'Website für eine Fahrradwerkstatt in Leipzig, die zeigt, wie lange eine Reparatur gerade dauert', AENDERUNG = process.env.AENDERUNG || 'Mach die Überschrift kürzer';
+// VIDEO=1 legt zur Änderung ein kurzes, selbst gezeichnetes Video dazu
+const VIDEO = `(async()=>{const c=document.createElement('canvas');c.width=1280;c.height=720;const x=c.getContext('2d'),r=new MediaRecorder(c.captureStream(25),{mimeType:'video/webm'}),l=[];r.ondataavailable=e=>l.push(e.data);r.start();for(let i=0;i<75;i++){x.fillStyle='#8a6b4a';x.fillRect(0,0,1280,720);x.fillStyle='#e8d5b5';x.fillRect(i*14,300,320,120);await new Promise(f=>setTimeout(f,40))}await new Promise(f=>{r.onstop=f;r.stop()});await bilderDazu([new File([new Blob(l,{type:'video/webm'})],'Hobel.webm',{type:'video/webm'})]);return neu.length+' '+(neu[0]||{}).video})()`;
 const warte = ms => new Promise(r => setTimeout(r, ms)), B = { fehler: [], schritte: [] }, t0 = Date.now(), s = () => Math.round((Date.now() - t0) / 1000);
 app.whenReady().then(async () => {
   let w; while (!(w = BrowserWindow.getAllWindows()[0])) await warte(200); const c = w.webContents, js = x => c.executeJavaScript(x, true);
@@ -24,14 +26,16 @@ app.whenReady().then(async () => {
     if (process.env.MODUS) await js(`D.set.mode=${JSON.stringify(process.env.MODUS)};render()`);
     await tippen(AUFTRAG); await warte(700); B.tempoTippen = await tempo(); await bild('1-start-tippen');
     await js(`$('f').requestSubmit()`); await warte(8000); B.tempoBauen = await tempo(); B.bau = await fertig('2-bau', 15 * 60e3); await warte(3500); await bild('3-ergebnis');
+    B.rand = await js(`build()&&zettelPflicht(build())?R.liste.map(x=>({name:x.name,text:x.text||x.marken.join(),art:x.art||'fehlt',ok:!!x.ok,gefunden:!!R.orte[x.k]})):null`);
     B.sekundenBau = s(); B.eintrag = await js(`(b=>({weiter:b.weiter,nachgefragt:b.nachgefragt,zeiten:b.zeiten,maengel:b.issues}))(build()||{})`); fs.writeFileSync(path.join(ziel, 'bau.html'), await js(`(build()||{}).html||''`)); B.meldung = await js(`$('msg').textContent`); B.mass = await js(`(r=>[Math.round(r.width),Math.round(r.height)])($('frame').getBoundingClientRect())`); B.ueberlauf = await js('document.documentElement.scrollWidth-innerWidth');
     if (B.bau !== 'done') B.fehler.push('Bau endet mit ' + B.bau + ': ' + await js(`$('note').textContent`));
     if (B.bau === 'done' && process.env.ZETTEL) { B.verstanden = await js('build().verstanden'); B.entwuerfe = []; const namen = await js(`[...$('alts').children].map(k=>k.dataset.v)`); // zuletzt wieder der gewählte
-      for (const [i, v] of (namen.length ? namen.concat(await js(`build().name+'#'+build().nr`)) : ['']).entries()) { const letzter = i === namen.length; if (v) await js(`[...$('alts').children].find(k=>k.dataset.v===${JSON.stringify(v)}).click()`); await js(`blickAuf('zettel')`); await warte(3500); const n = '7-entwurf-' + (letzter ? 'gewaehlt' : i + 1); await bild(n);
+      for (const [i, v] of (namen.length ? namen.concat(await js(`build().name+'#'+build().nr`)) : ['']).entries()) { const letzter = i === namen.length; if (v) await js(`[...$('alts').children].find(k=>k.dataset.v===${JSON.stringify(v)}).click()`); await js(`blickAuf('sicht')`); await warte(3500); const n = '7-entwurf-' + (letzter ? 'gewaehlt' : i + 1); await bild(n);
         if (!letzter || !namen.length) { fs.writeFileSync(path.join(ziel, n + '.html'), await js('fuellen(build().html,bilderVon(build()))')); B.entwuerfe.push(await js(`(b=>({name:b.name,nr:b.nr,score:b.score,why:b.why,maengel:b.issues,gelesen:b.zettel,zettel:zettelPflicht(b)?zettelVon(b):null}))(build())`)); }
-        for (let y = 1; letzter && y < 9 && await js(`(p=>{const a=p.scrollTop;p.scrollTop+=p.clientHeight-40;return p.scrollTop>a})($('pruefz'))`); y++) { await warte(300); await bild(n + '-' + y); } }
+        for (let y = 1; letzter && y < 9 && await js(`(x=>{if(!x)return false;randZu(x.k);return true})(R.liste.filter(x=>x.art!=='ohne')[${y}])`); y++) { await warte(1200); await bild(n + '-' + y); } }
       fs.writeFileSync(path.join(ziel, 'eintrag.json'), await js(`JSON.stringify({eintrag:build(),bilder:bilderVon(build()).map(x=>BILD.get(x))})`)); }
-    if (B.bau === 'done' && !process.env.NURBAU) { await tippen(AENDERUNG); await js(`$('f').requestSubmit()`); await warte(2000); B.aenderung = await fertig('4-aenderung', 8 * 60e3); await warte(3500); await bild('5-geaendert');
+    if (B.bau === 'done' && !process.env.NURBAU) { if (process.env.VIDEO) B.video = await js(VIDEO);
+      await tippen(AENDERUNG); await js(`$('f').requestSubmit()`); await warte(2000); B.aenderung = await fertig('4-aenderung', 8 * 60e3); await warte(3500); await bild('5-geaendert'); fs.writeFileSync(path.join(ziel, 'geaendert.html'), await js(`(build()||{}).html||''`)); B.randDanach = await js(`R.liste.map(x=>[x.name,x.text||'',x.art||'fehlt',!!R.orte[x.k]])`);
       await js(`D.set.aussehen='dark';aussehen()`); await warte(1500); await bild('6-dunkel'); }
   } catch (e) { B.fehler.push(String(e && e.stack || e)); }
   fs.writeFileSync(path.join(ziel, 'bericht.json'), JSON.stringify(B, null, 1)); console.log(JSON.stringify(B, null, 1)); app.exit(B.fehler.length ? 1 : 0);
