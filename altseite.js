@@ -24,7 +24,7 @@ async function createTor({ aufloesen = h => dns.lookup(h, { all: true }).then(l 
 }
 
 // Bildagenturen: Die Lizenz gehört dem Betrieb vielleicht gar nicht mehr, oder sie gilt nicht für eine neue Seite. Solche Bilder kommen nie mit
-const AGENTUR = /shutterstock|istock|getty.?images|adobe.?stock|fotolia|deposit.?photos|dreamstime|123rf|alamy|bigstock|stocksy|envato|unsplash|pexels|pixabay|photocase|westend61|stock.?(?:photo|foto)/i;
+const AGENTUR = /shutterstock|istock|getty.?images|adobe.?stock|fotolia|deposit.?photos|dreamstime|123rf|alamy|bigstock|stocksy|envato|unsplash|pexels|pixabay|photocase|westend61|stock.?(?:photo|foto)|-\d{5,9}_(?:\d{3,4})\.(?:jpe?g|png|webp)/i; // das letzte ist die Namensart von Pixabay
 const KEINE = /datenschutz|privacy|cookie|\bagb\b|terms|widerruf|log-?in|anmeld|register|warenkorb|cart|checkout|konto|account|suche\b|search|feed|wp-admin|\.(?:pdf|zip|jpe?g|png|webp|gif|docx?|xlsx?|mp4)(?=\s|$)/i;
 const rang = t => /impressum|imprint|legal/i.test(t) ? 100 : /kontakt|contact|anfahrt/i.test(t) ? 90 : /leistung|produkt|angebot|service|speise|karte|sortiment|kurse/i.test(t) ? 80 : /über|ueber|about|unternehmen|firma|team|geschichte|historie/i.test(t) ? 70 : /galerie|referenz|projekt|preis|zeiten/i.test(t) ? 60 : 30;
 const IMPRESSUM = /impressum|imprint/i, SPERRE = /captcha|verify (?:that )?you are (?:a )?human|just a moment|attention required|access denied|zugriff verweigert|unusual traffic|sind sie ein mensch/i;
@@ -32,6 +32,8 @@ const ohneWww = h => String(h).toLowerCase().replace(/^www\./, ''), schluessel =
 // Dasselbe Bild in mehreren Größen zählt einmal
 const gleich = u => { let p = u; try { p = decodeURIComponent(new URL(u).pathname); } catch (e) {} return p.split('/').pop().toLowerCase().replace(/[-_](?:\d{2,4}w|\d{2,4}x\d{2,4}|scaled|\d{3,4})(?=\.\w+$)/, '').replace(/\.\w+$/, '') || u; };
 const grund = (t, art) => Object.assign(new Error(t), { altseite: true, art });
+// Grob geschätzt, denn viele Seiten geben ihre Sprache falsch an
+const englisch = t => { const z = re => (String(t).match(re) || []).length; return z(/\b(?:the|and|of|for|with|our|are|you)\b/gi) > 2 * z(/\b(?:der|die|das|und|für|mit|wir|ist|sie|von)\b/gi) + 4; };
 const warte = ms => new Promise(r => setTimeout(r, ms)), frist = (p, ms) => Promise.race([p, new Promise((_, n) => setTimeout(() => n(new Error('frist')), ms))]);
 
 // Läuft in der fremden Seite, in einer eigenen Welt: Die Seite kann nicht hineinpfuschen. Rollt einmal durch, denn vieles lädt erst dann
@@ -41,7 +43,7 @@ const ERNTE = async () => {
   const bild = (u, x) => { u = url(u); if (!u || bilder.size > 120) return; const a = bilder.get(u); if (!a || a.flaeche < x.flaeche) bilder.set(u, Object.assign({ url: u }, x)); };
   const groesste = s => String(s || '').split(/,\s+/).map(t => { const m = t.trim().split(/\s+/); return [m[0], parseFloat(m[1]) || 1]; }).sort((a, b) => b[1] - a[1])[0];
   for (const e of document.querySelectorAll('body *')) {
-    const r = e.getBoundingClientRect(), kopf = !!e.closest('header,nav,[class*=header i],[id*=header i],[class*=logo i],[id*=logo i]') || r.top < 160, x = { alt: (e.alt || e.title || e.getAttribute('aria-label') || '').slice(0, 120), flaeche: Math.round(r.width * r.height), kopf, w: e.naturalWidth || 0, h: e.naturalHeight || 0 };
+    const r = e.getBoundingClientRect(), kopf = !!e.closest('header,nav,[class*=header i],[id*=header i],[class*=logo i],[id*=logo i]') || r.top < 160, x = { alt: (e.alt || e.title || e.getAttribute('aria-label') || '').slice(0, 120), flaeche: Math.round(r.width * r.height), kopf, heim: kopf && !!(a => a && /^\/(?:index\.\w+)?$/.test(a.pathname) && a.host === location.host)(e.closest('a[href]')), w: e.naturalWidth || 0, h: e.naturalHeight || 0 };
     if (e.tagName === 'IMG') { const g = [e, ...(e.closest('picture') ? e.closest('picture').querySelectorAll('source') : [])].map(q => groesste(q.srcset || q.dataset.srcset)).filter(q => q && q[0]).sort((a, b) => b[1] - a[1])[0]; bild(g ? g[0] : e.dataset.src || e.currentSrc || e.src, x); }
     else if (r.width > 200 && r.height > 120) { const m = /url\(["']?([^"')]+)["']?\)/.exec(getComputedStyle(e).backgroundImage); if (m) bild(m[1], x); }
   }
@@ -96,12 +98,12 @@ async function altseite(adresse, { signal, melden = () => {}, tor: torOpt, dauer
     host = ohneWww(new URL(s0.url).hostname); const seiten = [s0], gesehen = new Set([schluessel(s0.url)]), liste = [];
     const sammeln = s => { for (const l of s.links) { let u; try { u = new URL(l.url); } catch (e) { continue; } u.hash = ''; const k = schluessel(u.href); if (ohneWww(u.hostname) !== host || gesehen.has(k) || KEINE.test(u.pathname + ' ' + l.text) || s0.lang !== 'en' && /^\/(?:en|fr|es|it|nl|pl)(?:\/|$)/i.test(u.pathname)) continue; gesehen.add(k); liste.push({ url: u.href, r: rang(l.text + ' ' + u.pathname), nr: liste.length }); } liste.sort((a, b) => b.r - a.r || a.nr - b.nr); };
     sammeln(s0); melden({ adresse: host, n: 1 }); let begonnen = 1;
-    const arbeiter = async w => { while (liste.length && begonnen < SEITEN && rest() > 40000) { const l = liste.shift(); begonnen++; try { const s = await lesen(w, l.url); if (ohneWww(new URL(s.url).hostname) === host) { seiten.push(Object.assign(s, { r: l.r, nr: l.nr })); sammeln(s); melden({ adresse: host, n: seiten.length }); } } catch (e) { halt(); } } };
+    const arbeiter = async w => { while (liste.length && begonnen < SEITEN && rest() > 40000) { const l = liste.shift(); begonnen++; try { const s = await lesen(w, l.url); if (ohneWww(new URL(s.url).hostname) === host && (englisch(s0.text) || !englisch(s.text))) { seiten.push(Object.assign(s, { r: l.r, nr: l.nr })); sammeln(s); melden({ adresse: host, n: seiten.length }); } } catch (e) { halt(); } } };
     await Promise.all([arbeiter(w0), arbeiter(neuesFenster(ses)), arbeiter(neuesFenster(ses))]); halt(); seiten.sort((a, b) => (b === s0) - (a === s0) || b.r - a.r || a.nr - b.nr);
     const text = (s0.beschreibung ? s0.beschreibung + '\n\n' : '') + alsText(seiten);
 
     // Bilder: erst das Logo, dann reihum von jeder Seite das größte, damit nicht zwölf vom selben Ort kommen
-    const da = new Set(); let agentur = 0; const je = seiten.map(s => s.bilder.filter(b => { const k = gleich(b.url), name = b.url + ' ' + b.alt; if (da.has(k)) return false; da.add(k); if (AGENTUR.test(name)) { agentur++; return false; } b.logo = b.kopf && /logo|brand/i.test(name + (b.alt && s.titel.toLowerCase().includes(b.alt.toLowerCase()) ? ' logo' : '')); return !/flag|icon|sprite|pixel|badge|favicon|spacer/i.test(gleich(b.url)) && (b.logo || b.flaeche > 20000 || b.w * b.h > 90000); }).sort((a, b) => b.flaeche - a.flaeche));
+    const da = new Set(); let agentur = 0; const je = seiten.map(s => s.bilder.filter(b => { const k = gleich(b.url), name = b.url + ' ' + b.alt; if (da.has(k)) return false; da.add(k); if (AGENTUR.test(name)) { agentur++; return false; } b.logo = b.heim && b.flaeche > 0 && b.flaeche < 90000 || b.kopf && /logo|brand/i.test(name + (b.alt && s.titel.toLowerCase().includes(b.alt.toLowerCase()) ? ' logo' : '')); return !/flag|icon|sprite|pixel|badge|favicon|spacer/i.test(gleich(b.url)) && (b.logo || b.flaeche > 20000 || b.w * b.h > 90000); }).sort((a, b) => b.flaeche - a.flaeche));
     const logos = [].concat(...je).filter(b => b.logo).slice(0, 2), reihe = []; for (let i = 0; i < 6 && reihe.length < 20; i++) for (const l of je) { const b = l.filter(x => !logos.includes(x))[i]; if (b) reihe.push(b); }
     const holen = async (u, mb) => { const r = await frist(ses.fetch(u, { signal, credentials: 'omit' }), 15000); if (!r.ok) throw new Error(String(r.status)); if (Number(r.headers.get('content-length')) > mb * 1048576) throw Object.assign(new Error('gross'), { mb: Math.ceil(Number(r.headers.get('content-length')) / 1048576) }); const b = Buffer.from(await frist(r.arrayBuffer(), 25000)); if (b.length > mb * 1048576) throw Object.assign(new Error('gross'), { mb: Math.ceil(b.length / 1048576) }); return [b, String(r.headers.get('content-type') || '').split(';')[0].trim().toLowerCase()]; };
     const atelier = neuesFenster(leer); await atelier.loadURL('data:text/html,<meta charset=utf-8>'); const wandeln = (b, t) => frist(atelier.webContents.executeJavaScript(`(${WANDELN})(${JSON.stringify(b.toString('base64'))},${JSON.stringify(t)})`), 30000);

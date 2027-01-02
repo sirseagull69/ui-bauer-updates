@@ -1010,8 +1010,8 @@ function renderDone(b){
   if (!A.hidden){ const l = [b].concat(b.alts).sort((x, y) => (x.nr || 0) - (y.nr || 0)), sig = b.id + l.map(a => a.nr + a.name + a.html.length).join('|'); A.classList.toggle('phone', b.geraet === 'phone');
     if (altSig !== sig){ altSig = sig; A.replaceChildren(...l.map(a => { const k = neuesEl('button'), html = a.html; k.type = 'button'; k.dataset.v = a.name + '#' + a.nr; k.append(kleinbild(neuesEl('span', 'bild'), async () => ({html, bilder:b.bilder}), b.geraet === 'phone'), neuesEl('span', '', a.name)); return k; })); }
     [...A.children].forEach(k => { k.disabled = !!busy; k.setAttribute('aria-pressed', k.dataset.v === b.name + '#' + b.nr); k.onclick = () => { // Entwurf tauschen
-      const i = b.alts.findIndex(a => a.name + '#' + a.nr === k.dataset.v); if (i < 0 || busy) return; const a = nummern(b.alts[i]); b.alts[i] = Object.assign({nr:b.nr, name:b.name, old:b.old}, stand(b));
-      Object.assign(b, {nr:a.nr, name:a.name, old:a.old, conv:null}, stand(a)); stapel = null; save(); msg(''); render(true); }; }); }
+      const i = b.alts.findIndex(a => a.name + '#' + a.nr === k.dataset.v); if (i < 0 || busy) return; const a = nummern(b.alts[i]); b.alts[i] = Object.assign({nr:b.nr, name:b.name, old:b.old, score:b.score, why:b.why}, stand(b));
+      Object.assign(b, {nr:a.nr, name:a.name, old:a.old, score:a.score, why:a.why, conv:null}, stand(a)); stapel = null; save(); msg(''); render(true); }; }); }
   $('undo').hidden = !(b.old && b.old.length); $('copy').textContent = b.conv && b.conv[D.set.code] ? ({react:'React',vue:'Vue'}[D.set.code]) + ' kopieren' : 'Code kopieren';
 }
 function onEvent(m){
