@@ -1,7 +1,7 @@
 {
   "name": "ui-bauer",
   "productName": "UI-Bauer",
-  "version": "2.17.2",
+  "version": "2.18.0",
   "description": "Baut aus einer Beschreibung eine Oberfläche. Nutzt das installierte Claude Code.",
   "author": "sirseagull69",
   "repository": {
@@ -13,7 +13,7 @@
     "start": "electron .",
     "dist": "electron-builder --win nsis --publish never",
     "release": "electron-builder --win nsis --publish always",
-    "test": "node test/ablauf.js && node test/online.js && node test/turbo.js && node test/antworten.js && electron test/pruefer.js && electron test/stelle.js"
+    "test": "node test/ablauf.js && node test/online.js && node test/turbo.js && node test/antworten.js && electron test/pruefer.js && electron test/stelle.js && electron test/zettel.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",
@@ -28,6 +28,7 @@
       "runner.js",
       "engine.js",
       "punkte.js",
+      "pruefzettel.js",
       "inspector.js",
       "fotos.js",
       "schutz.js",

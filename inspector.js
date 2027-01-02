@@ -22,6 +22,8 @@ function audit(phone) {
   const rgba = c => memo[c] || (cx.clearRect(0, 0, 1, 1), cx.fillStyle = '#000', cx.fillStyle = c, cx.fillRect(0, 0, 1, 1), memo[c] = [...cx.getImageData(0, 0, 1, 1).data].map((v, i) => i === 3 ? v / 255 : v));
   const over = (a, b) => [0, 1, 2].map(i => a[i] * a[3] + b[i] * (1 - a[3])).concat(1);
   const lum = c => { const f = c.slice(0, 3).map(v => (v /= 255) <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4)); return .2126 * f[0] + .7152 * f[1] + .0722 * f[2]; };
+  // Liegt unter dem Text eine Fläche oder ein Foto, das nicht sein Vorfahr ist (etwa ein Brett als eigenes Element), gilt deren Farbe, nicht die des Kastens: keine Aussage
+  const unterlegt = el => { const w = document.createRange(); w.selectNodeContents(el); const r = w.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; return all.some(e => { if (e === el || e.contains(el) || el.contains(e)) return false; const q = e.getBoundingClientRect(); if (q.left > x || q.right < x || q.top > y || q.bottom < y) return false; const c = getComputedStyle(e); return c.position !== 'fixed' && (/^(IMG|VIDEO|CANVAS|PICTURE)$/.test(e.tagName) || c.backgroundImage !== 'none' || rgba(c.backgroundColor)[3] > .1) && vis(e); }); };
   let low = [], small = [], clip = [], chars = 0, tiny = 0;
   for (const el of all) {
     const own = [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()); if (!own || el.closest('svg,script,style,noscript,option') || !vis(el)) continue;
@@ -34,7 +36,7 @@ function audit(phone) {
     if (!sure) continue;
     bg = stack.reverse().reduce((b, c) => over(c, b), [255, 255, 255, 1]);
     const a = lum(over(rgba(s.color), bg)), b = lum(bg), k = (Math.max(a, b) + .05) / (Math.min(a, b) + .05), big = size >= 24 || (size >= 18.66 && Number(s.fontWeight) >= 700);
-    if (k < (big ? 3 : 4.5) - .05) low.push(name(el) + ' ' + k.toFixed(1) + ':1');
+    if (k < (big ? 3 : 4.5) - .05 && !unterlegt(el)) low.push(name(el) + ' ' + k.toFixed(1) + ':1');
   }
   if (chars < 20) out.push({ k: 'leer', hard: true, text: 'Seite zeigt fast nichts, weder Text noch Bild' });
   if (low.length) out.push({ k: 'kontrast', hard: low.length > 3, text: 'Zu wenig Kontrast (' + low.length + ' Stellen): ' + low.slice(0, 5).join(', ') });
@@ -43,7 +45,7 @@ function audit(phone) {
   if (clip.length) out.push({ k: 'schnitt', text: 'Text wird abgeschnitten: ' + clip.slice(0, 4).join(', ') });
   const ctl = all.filter(e => e.matches('button,[role=button],[role=tab],a[href],input,select,textarea') && vis(e));
   if (phone) { const t = ctl.filter(e => { if (getComputedStyle(e).display === 'inline') return false; const r = (e.closest('label') || e).getBoundingClientRect(); return r.height < 36 || r.width < 24; }).map(name); if (t.length) out.push({ k: 'tippen', text: 'Am Handy zu klein zum Tippen (' + t.length + '): ' + t.slice(0, 4).join(', ') }); }
-  const mute = ctl.filter(e => !(e.getAttribute('aria-label') || e.getAttribute('aria-labelledby') || e.title || (e.innerText || '').trim() || (e.labels && e.labels.length) || e.placeholder || /submit|button|hidden/.test(e.type) && e.value)).map(name);
+  const mute = ctl.filter(e => !(e.getAttribute('aria-label') || e.getAttribute('aria-labelledby') || e.title || (e.innerText || '').trim() || e.querySelector('img[alt]:not([alt=""]),[aria-label],svg title') || (e.labels && e.labels.length) || e.placeholder || /submit|button|hidden/.test(e.type) && e.value)).map(name);
   if (mute.length) out.push({ k: 'name', text: 'Bedienelement ohne Beschriftung: ' + mute.slice(0, 4).join(', ') });
   if (/lorem ipsum/i.test(document.body.innerText)) out.push({ k: 'lorem', hard: true, text: 'Lorem ipsum im Text' });
   return out;
